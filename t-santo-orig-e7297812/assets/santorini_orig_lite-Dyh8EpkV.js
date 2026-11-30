@@ -1,1 +1,0 @@
-var e=new URL(`santorini_orig_lite-BzMUr0BJ.glb`,import.meta.url).href;export{e as default};
