@@ -1,1 +1,0 @@
-var e=new URL(`rpg-BiBhNuF6.glb`,import.meta.url).href;export{e as default};
