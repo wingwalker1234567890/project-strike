@@ -290,6 +290,12 @@ function nearest(x,z){const gx=Math.floor(x/GC),gz=Math.floor(z/GC);let bd=1e18,
  return bi<0?{d:1e9,i:-1}:{d:Math.sqrt(bd),i:bi}}
 const YLO=Y.map((_,i)=>{let m=1e9;for(let j=-6;j<=6;j++)m=Math.min(m,Y[(i+j+N)%N]);return m});
 function tH(x,z,n){n=n||nearest(x,z);const h=hN(x,z);if(n.i<0)return h;const base=Math.min(Y[n.i]-.5,YLO[n.i]-.62);return base+(h-base)*sstep(HW+18,HW+76,n.d)}
+/* owner 2026-12-09 (2): lavender over about a third of the land — a 120° wedge of the island seen from its centre, picked where
+   there is the most gentle, low, dry land. LAVA = wedge direction; rows run straight along it (up toward the hills), 1.8 m apart. */
+let LAVA=0;{let bs=-1;for(let k=0;k<36;k++){const a0=-Math.PI+k*Math.PI/18;let sc=0;for(let j=0;j<24;j++)for(let r=60;r<1100;r+=40){const a=a0+(j/23-.5)*3.5,x=ocx+Math.cos(a)*r,z=ocz+Math.sin(a)*r;const h=hN(x,z);if(coastD(x,z)>70&&h>4&&h<140)sc++}if(sc>bs){bs=sc;LAVA=a0}}}
+const LROW=1.8,LDX=Math.cos(LAVA),LDZ=Math.sin(LAVA);
+function lavW(x,z){const a=Math.atan2(z-ocz,x-ocx);const d=Math.abs(((a-LAVA)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);const wa=1-sstep(1.72,1.88,d);if(wa<=0)return 0;
+ const h=hN(x,z);return wa*sstep(50,85,coastD(x,z))*(1-sstep(150,185,h))*sstep(2,8,h)}
 
 /* ---------- terrain ---------- */
 const GLN=`
@@ -332,6 +338,17 @@ const terrMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,meta
 terrMat.onBeforeCompile=sh=>{sh.uniforms.mT={value:meadowT};Object.assign(sh.uniforms,{rT:{value:trT.map},rN:{value:trT.normalMap},sT:{value:tsT.map},sN:{value:tsT.normalMap},aoT:{value:aoT}});sh.uniforms.mMean={value:new THREE.Vector3(...meadowT.mean)};
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying vec3 vWN;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying vec3 vWN;uniform sampler2D mT,rT,rN,sT,sN,aoT;uniform vec3 mMean;'+GLN+'\nvec3 dl(vec3 c){return pow(c,vec3(2.2));}\n'+(QL===0?'vec3 tri(sampler2D t,vec3 p,vec3 n,float s){return dl(texture2D(t,p.xz*s).rgb);}\nvec3 triX(sampler2D t,vec3 p,vec3 n,float s){':'vec3 tri(sampler2D t,vec3 p,vec3 n,float s){')+'vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;return dl(texture2D(t,p.zy*s).rgb)*w.x+dl(texture2D(t,p.xz*s).rgb)*w.y+dl(texture2D(t,p.xy*s).rgb)*w.z;}\nvec3 at(sampler2D t,vec2 uv){float k=smoothstep(.3,.7,vn(uv*.23));return mix(dl(texture2D(t,uv).rgb),dl(texture2D(t,mat2(.8,-.6,.6,.8)*uv*1.31+.37).rgb),k);}').replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec3 tc=terr(vW,vColor,1.-vWN.y);float dc=length(cameraPosition-vW);float veg=(1.-clamp(vColor.r*2.-1.,0.,1.))*(1.-max(vColor.g,smoothstep(.45,.75,1.-vWN.y)))*(1.-vColor.b);vec3 c1=pow(texture2D(mT,vW.xz/2.5).rgb,vec3(2.2)),c2=pow(texture2D(mT,vW.xz/13.).rgb,vec3(2.2));float lm=dot(mMean,vec3(.3333));vec3 md=clamp(mix(vec3(dot(c1,vec3(.3333))/lm),c1/max(mMean,vec3(.02)),.3),0.,2.5);vec3 md2=clamp(mix(vec3(dot(c2,vec3(.3333))/lm),c2/max(mMean,vec3(.02)),.3),0.,2.5);float nf=1.-smoothstep(25.,160.,dc);tc*=mix(vec3(1.),mix(md2,md,nf),veg*(.35+.55*nf));float rockW=max(vColor.g,smoothstep(.45,.75,1.-vWN.y));float far=smoothstep(60.,320.,dc);vec3 rc=vec3(0.);if(rockW>.01){rc=far<.99?tri(rT,vW,vWN,1./9.):vec3(.332,.183,.116);if(far>.01)rc=mix(rc,tri(rT,vW,vWN,1./43.),far);rc=rc/vec3(.332,.183,.116)*dl(vec3(.56,.53,.48))*(.8+.4*fbm(vW.xz*.03));}float sW=gSoil*(1.-rockW);vec3 sc=vec3(1.);if(sW>.01){sc=(far<.99?at(sT,vW.xz/4.):dl(texture2D(sT,vW.xz/19.).rgb));if(far>.01)sc=mix(sc,dl(texture2D(sT,vW.xz/19.).rgb),far);sc/=vec3(.191,.115,.052);}tc=mix(tc,sc*tc*.95,sW*.85);tc=mix(tc,rc,rockW);float gSoilV=sW;vec2 aoUV=(vW.xz+1350.)/2700.;float aoV=texture2D(aoT,aoUV).r;tc*=mix(1.,aoV,.3);vec4 diffuseColor = vec4( tc, opacity );').replace('#include <color_fragment>','').replace('#include <normal_fragment_maps>','vec3 nG=texture2D(normalMap,vUv).xyz*2.-1.;vec3 nR=texture2D(rN,vW.xz/9.).xyz*2.-1.;vec3 nS=texture2D(sN,vW.xz/4.).xyz*2.-1.;vec3 mapN=normalize(mix(mix(nG,nS,gSoilV),nR,rockW*.8));mapN.xy*=normalScale*(1.-.6*far);normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);').replace('#include <aomap_fragment>','{float ambientOcclusion=aoV;reflectedLight.indirectDiffuse*=ambientOcclusion;reflectedLight.indirectSpecular*=ambientOcclusion;}')};
+{const ob=terrMat.onBeforeCompile;terrMat.onBeforeCompile=sh=>{ob(sh);sh.uniforms.lDir={value:new THREE.Vector2(LDX,LDZ)};
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lav;varying float vLav;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLav=lav;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLav;uniform vec2 lDir;float gLavIn=0.,gLavB=0.;')
+  .replace('vec3 tc=terr(','gLavIn=vLav;vec3 tc=terr(')
+  .replace(' c=srgb(c);',` c=srgb(c);
+ if(gLavIn>.002){vec2 pd=vec2(-lDir.y,lDir.x);float rr=dot(w,pd)/${LROW.toFixed(2)};float fw=fwidth(rr);float s=abs(fract(rr)-.5)*2.;
+  float bush=1.-smoothstep(.42,.72,s);bush=mix(bush,.55,smoothstep(.25,.6,fw));
+  float nv=vn(w*.6)*.6+vn(w*3.1)*.4;vec3 pu=srgb(mix(vec3(.46,.36,.70),vec3(.60,.47,.80),nv))*(.8+.35*vn(w*.05));
+  vec3 gp=srgb(vec3(.50,.47,.36))*(.8+.3*vn(w*1.7));vec3 lc=mix(gp,pu,bush);
+  c=mix(c,lc,gLavIn);rows*=1.-gLavIn;gSoil=mix(gSoil,.5*(1.-bush),gLavIn);gLavB=gLavIn*bush;}`)
+  .replace('float veg=(1.-clamp(','float veg=(1.-.75*gLavB)*(1.-clamp(')}}
 function terrain(size,seg,hole){
  const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);
  const p=g.attributes.position,col=[];
@@ -339,7 +356,9 @@ function terrain(size,seg,hole){
   if(hole&&Math.abs(x)<hole&&Math.abs(z)<hole)h=-90;else{const n=nearest(x,z);d=n.d;h=tH(x,z,n)}
   p.setY(i,h);col.push(d<HW+4?1:.5*(1-sstep(HW+10,HW+24,d)),Math.max(sstep(150,280,h),1-sstep(3,16,h),1-sstep(2,30,coastD(x,z))),sstep(440,560,h))}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
- const m=new THREE.Mesh(g,terrMat);m.receiveShadow=true;scene.add(m);return m}
+ g.setAttribute('lav',new THREE.Float32BufferAttribute(new Float32Array(p.count),1));
+ const m=new THREE.Mesh(g,terrMat);m.receiveShadow=true;scene.add(m);TERRS.push(m);return m}
+const TERRS=[];
 const tcx=(bx0+bx1)/2,tcz=(bz0+bz1)/2;
 terrain(2700,Q.terr,0);
 terrain(10000,110,1300);
@@ -1018,17 +1037,30 @@ const barkMat=new THREE.MeshStandardMaterial({map:barkT,roughness:.95,color:C(0x
  for(let i=0;i<N;i+=5){if(Math.sin(i*.011+1.3)<.45)continue;for(const s of[-1,1]){if(SEA[i]===s)continue;const o=s*(HW+7.5);const x=P[i].x+Nm[i].x*o,z=P[i].z+Nm[i].z*o;const n=ok(x,z,6);if(n)cyp.push([x,tH(x,z,n),z,rnd(.85,1.2)])}}
  for(const h of houses){if(Math.random()<.5)continue;for(let k=0;k<3;k++){const a=rnd(0,6.3),x=h[0]+Math.cos(a)*(h[2]+3),z=h[1]+Math.sin(a)*(h[2]+3);const n=ok(x,z,6);if(n)cyp.push([x,tH(x,z,n),z,rnd(.8,1.15)])}}
  for(let t=0;t<5200&&oak.length<Math.round(1900*Q.trees);t++){const x=rnd(bx0-650,bx1+650),z=rnd(bz0-650,bz1+650);const wood=Math.sin(x*.009+1)*Math.cos(z*.011-.5)+.3*Math.sin(x*.03+z*.02);
-  if(wood<.35&&Math.random()>.06)continue;const n=ok(x,z,13);if(!n)continue;const y=n.i<0?hN(x,z):tH(x,z,n);if(y>230)continue;oak.push([x,y,z,rnd(.7,1.4)])}
+  if(wood<.35&&Math.random()>.06)continue;if(lavW(x,z)>.3&&Math.random()>.1)continue;const n=ok(x,z,13);if(!n)continue;const y=n.i<0?hN(x,z):tH(x,z,n);if(y>230)continue;oak.push([x,y,z,rnd(.7,1.4)])}
  const vsites=[[120,1],[420,-1],[560,1],[860,-1],[1010,1],[1300,-1],[1560,1]];
  for(const [vi,s] of vsites){const a=Math.atan2(T[vi].x,T[vi].z),ca=Math.cos(a),sa=Math.sin(a);const cx=P[vi].x+Nm[vi].x*s*60,cz=P[vi].z+Nm[vi].z*s*60;
   for(let r=-11;r<=11;r++)for(let c=-16;c<=16;c++){const lx=r*3.4,lz=c*2.4;const x=cx+lx*ca+lz*sa,z=cz-lx*sa+lz*ca;const n=nearest(x,z);if(n.d<HW+9)continue;vin.push([x,tH(x,z,n),z,a])}}
- /* owner 2026-12-09: a whole hillside of lavender, Provence style — rounded purple bushes in long rows running up the slope.
-    The site: the inland side of the track, ~2/5 of the way round, where the ground climbs away from the road. */
- {const lav=[];let best=null;for(let vi=0;vi<N;vi+=12)for(const s of[-1,1]){if(SEA[vi]===s)continue;const h0=tH(P[vi].x+Nm[vi].x*s*30,P[vi].z+Nm[vi].z*s*30),h1=tH(P[vi].x+Nm[vi].x*s*110,P[vi].z+Nm[vi].z*s*110);const rise=h1-h0,mx=P[vi].x+Nm[vi].x*s*72,mz=P[vi].z+Nm[vi].z*s*72;if(rise<6||rise>26||coastD(mx,mz)<90)continue;const sc=-Math.abs(rise-16);if(!best||sc>best[2])best=[vi,s,sc]}
-  if(!best)best=[Math.floor(N*.38),SEA[Math.floor(N*.38)]===1?-1:1,0];
-  const [vi,s]=best,a=Math.atan2(Nm[vi].x*s,Nm[vi].z*s),ca=Math.cos(a),sa=Math.sin(a),cx=P[vi].x+Nm[vi].x*s*72,cz=P[vi].z+Nm[vi].z*s*72;
-  for(let r=-26;r<=26;r++)for(let c=-30;c<=30;c++){const lx=r*1.6,lz=c*.9+rnd(-.12,.12);const x=cx+lx*ca+lz*sa,z=cz-lx*sa+lz*ca;const n=nearest(x,z);if(n.d<HW+12)continue;
-   if(houses.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]+3)||coastD(x,z)<50)continue;lav.push([x+rnd(-.12,.12),tH(x,z,n),z+rnd(-.12,.12),rnd(1.15,1.45)])}
+ /* owner 2026-12-09 (2): lavender over about a third of the island (the LAVA wedge, see lavW). The ground of the whole wedge is
+    painted with purple rows (terrain shader); real 3D bushes sit on those same rows in a band beside the road, and only the
+    ones near the camera are drawn (rebuilt as the camera moves), so the field can be huge without slowing the game. */
+ {const BW=[60,80,100,120][QL],pdx=-LDZ,pdz=LDX,LC=8,cells=new Map(),near=(x,z,r)=>{for(const o of houses)if(Math.hypot(o[0]-x,o[1]-z)<o[2]+r)return 1;for(const [vi,s] of vsites){const cx=P[vi].x+Nm[vi].x*s*60,cz=P[vi].z+Nm[vi].z*s*60;if(Math.hypot(cx-x,cz-z)<48+r)return 1}return 0};
+  /* paint mask on the terrain */
+  for(const m of TERRS){const g=m.geometry,pp=g.attributes.position,la=g.attributes.lav;for(let i=0;i<pp.count;i++){const x=pp.getX(i),z=pp.getZ(i),y=pp.getY(i);if(y<-80){la.setX(i,0);continue}let w=lavW(x,z);if(w>0){const n=nearest(x,z);w*=sstep(HW+10,HW+16,n.d);if(w>0&&near(x,z,4))w=0}la.setX(i,w)}la.needsUpdate=true}
+  /* cells (8 m) of the band beside the road inside the wedge */
+  for(let i=0;i<N;i++){for(const sd of[-1,1]){for(let o=HW+12;o<=HW+12+BW;o+=6){const x=P[i].x+Nm[i].x*sd*o,z=P[i].z+Nm[i].z*sd*o;if(lavW(x,z)<.05)continue;cells.set(Math.floor(x/LC)+','+Math.floor(z/LC),0)}}}
+  const L=[];const VS=1.05;
+  for(const key of cells.keys()){const [gx,gz]=key.split(',').map(Number);const xs=[gx*LC,(gx+1)*LC],zs=[gz*LC,(gz+1)*LC];
+   let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const x of xs)for(const z of zs){const u=x*pdx+z*pdz,v=x*LDX+z*LDZ;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+   let cnt=0;for(let k=Math.floor(u0/LROW-.5);k<=Math.ceil(u1/LROW);k++){const u=(k+.5)*LROW;for(let mm=Math.floor(v0/VS);mm<=Math.ceil(v1/VS);mm++){const v=(mm+.5)*VS;
+    const x=u*pdx+v*LDX,z=u*pdz+v*LDZ;if(Math.floor(x/LC)!==gx||Math.floor(z/LC)!==gz)continue;const n=nearest(x,z);const dd=n.d-HW-12;if(dd<0||dd>BW)continue;
+    let w=lavW(x,z)*(1-.85*sstep(BW*.65,BW,dd));if(Math.random()>w*1.15)continue;
+    const h0=hN(x,z),sl=Math.hypot(hN(x+1,z)-h0,hN(x,z+1)-h0);if(sl>.42)continue;if(near(x,z,3))continue;
+    const jx=rnd(-.15,.15),jz=rnd(-.15,.15);L.push(x+jx*pdx+jz*LDX,tH(x,z,n),z+jx*pdz+jz*LDZ,rnd(0,6.28),rnd(1.15,1.45)*rnd(.9,1.08));cnt++}}
+   cells.set(key,cnt)}
+  const NL=L.length/5,LX=new Float32Array(L);
+  /* 32 m buckets for picking the bushes near the camera */
+  const BK=32,bk=new Map();for(let j=0;j<NL;j++){const k=Math.floor(LX[j*5]/BK)+','+Math.floor(LX[j*5+2]/BK);let a=bk.get(k);if(!a)bk.set(k,a=[]);a.push(j)}
   const lt=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
    for(let i=0;i<95;i++){const bx=rnd(10,246),top=rnd(14,105),lean=(bx-128)*rnd(.18,.32);x.strokeStyle=['#6d7a55','#7f8b63','#5f6d4a'][i%3];x.lineWidth=rnd(1.4,2.4);x.beginPath();x.moveTo(128+(bx-128)*.25,256);x.quadraticCurveTo(128+(bx-128)*.6,170,bx+lean*.2,top);x.stroke();
     for(let k=0;k<9;k++){const t=k/9,yy=top+t*rnd(34,52);x.fillStyle=['#9c7ee0','#b39aef','#8a6ad2','#c2acf5','#7f5fc6'][(Math.random()*5)|0];x.beginPath();x.ellipse(bx+lean*.2+rnd(-2,2),yy,rnd(2.6,4),rnd(3,4.6),0,0,7);x.fill()}}
@@ -1037,9 +1069,25 @@ const barkMat=new THREE.MeshStandardMaterial({map:barkT,roughness:.95,color:C(0x
   const lg=(()=>{const gs=[];for(let k=0;k<4;k++){const g=new THREE.PlaneGeometry(1.25,.95);g.translate(0,.47,0);g.rotateY(k*Math.PI/4);const nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);gs.push(g)}return merge(gs)})();
   const lmat=new THREE.MeshStandardMaterial({map:lt,alphaTest:.42,side:THREE.DoubleSide,roughness:.85});lmat.alphaToCoverage=true;
   lmat.onBeforeCompile=sh=>{sh.uniforms.uT=windU;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 ip=vec3(instanceMatrix[3]);transformed.xz+=vec2(sin(uT*1.7+ip.x*.4+ip.z*.3),cos(uT*1.3+ip.z*.4))*.05*max(position.y,0.);')};
-  const dm=new THREE.Object3D(),cc=new THREE.Color();const lm=new THREE.InstancedMesh(lg,lmat,Math.max(1,lav.length));lm.castShadow=QL>=2;lm.receiveShadow=true;lm.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:lt,alphaTest:.42});
-  lav.forEach((t,k)=>{dm.position.set(t[0],t[1]-.2,t[2]);dm.rotation.set(0,rnd(0,6.28),0);dm.scale.set(t[3],t[3]*rnd(.85,1.1),t[3]);dm.updateMatrix();lm.setMatrixAt(k,dm.matrix);lm.setColorAt(k,cc.setRGB(1.05,1,1.12).multiplyScalar(rnd(1.05,1.3)))});
-  scene.add(lm);window.__lav={n:lav.length,at:[cx,tH(cx,cz),cz],vi,s}}
+  const R=[110,140,170,200][QL],CAP=[9000,15000,24000,34000][QL];
+  const lm=new THREE.InstancedMesh(lg,lmat,CAP);lm.setColorAt(0,new THREE.Color(1,1,1));lm.count=0;lm.frustumCulled=false;lm.castShadow=QL>=2;lm.receiveShadow=true;lm.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:lt,alphaTest:.42});
+  lm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);lm.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  const LCOL=new Float32Array(NL),LYS=new Float32Array(NL);for(let j=0;j<NL;j++){LCOL[j]=rnd(1.05,1.3);LYS[j]=rnd(.85,1.1)}
+  const offs=[];{const r=Math.ceil(R/BK)+1;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)offs.push([a,b,a*a+b*b]);offs.sort((p,q)=>p[2]-q[2])}
+  let lcx=1e9,lcz=1e9;
+  const lavLOD=(cx,cz,force)=>{if(!force&&(cx-lcx)**2+(cz-lcz)**2<36)return;lcx=cx;lcz=cz;const gx=Math.floor(cx/BK),gz=Math.floor(cz/BK),M=lm.instanceMatrix.array,C=lm.instanceColor.array;let n=0;
+   for(const [a,b] of offs){const lst=bk.get((gx+a)+','+(gz+b));if(!lst)continue;for(const j of lst){const o=j*5,x=LX[o],z=LX[o+2],d=Math.hypot(x-cx,z-cz);if(d>R)continue;
+     const f=(1-sstep(R*.78,R,d))*LX[o+4];if(f<.05)continue;const cs=Math.cos(LX[o+3])*f,sn=Math.sin(LX[o+3])*f,q=n*16;
+     M[q]=cs;M[q+1]=0;M[q+2]=-sn;M[q+3]=0;M[q+4]=0;M[q+5]=f*LYS[j];M[q+6]=0;M[q+7]=0;M[q+8]=sn;M[q+9]=0;M[q+10]=cs;M[q+11]=0;M[q+12]=x;M[q+13]=LX[o+1]-.2;M[q+14]=z;M[q+15]=1;
+     const k=LCOL[j];C[n*3]=1.05*k;C[n*3+1]=k;C[n*3+2]=1.12*k;if(++n>=CAP)break}if(n>=CAP)break}
+   lm.count=n;lm.instanceMatrix.needsUpdate=true;lm.instanceColor.needsUpdate=true};
+  scene.add(lm);window.__lavLOD=lavLOD;
+  /* is there lavender around this point? (for the petals) */
+  window.__lavAt=(x,z)=>(cells.get(Math.floor(x/LC)+','+Math.floor(z/LC))||0)>4;
+  let area=0,tot=0;{const g=TERRS[0].geometry,la=g.attributes.lav,pp=g.attributes.position;for(let i=0;i<la.count;i++){if(coastD(pp.getX(i),pp.getZ(i))>0){tot++;if(la.getX(i)>.5)area++}}}
+  const ax=ocx+Math.cos(LAVA)*500,az=ocz+Math.sin(LAVA)*500;
+  let rb=0,ri=0;for(let i=0;i<N;i+=4){let c=0;for(const sd of[-1,1])for(let o=HW+14;o<HW+40;o+=6)c+=cells.get(Math.floor((P[i].x+Nm[i].x*sd*o)/LC)+','+Math.floor((P[i].z+Nm[i].z*sd*o)/LC))||0;if(c>rb){rb=c;ri=i}}
+  window.__lav={road:[P[ri].x,Y[ri],P[ri].z,T[ri].x,T[ri].z,ri],n:NL,cells:cells.size,landShare:+(area/tot).toFixed(3),dir:+LAVA.toFixed(3),at:[ax,tH(ax,az),az],lm}}
  const dm=new THREE.Object3D(),cc=new THREE.Color();
  const inst=(geo,mat,n,dep)=>{const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n));m.castShadow=true;m.receiveShadow=true;if(dep)m.customDepthMaterial=dep;scene.add(m);return m};
  /* cypress: a dense needle-textured column (real pine needles, Poly Haven CC0) with a ragged fringe of needle cards on its surface */
@@ -1596,6 +1644,34 @@ let pIx=0;
 function emit(x,y,z,col,size,life,vx,vy,vz,op){const p=parts[pIx++%parts.length];p.s.visible=true;p.s.position.set(x,y,z);p.s.material.color.setHex(col);p.s.material.rotation=Math.random()*6.28;Object.assign(p,{size,life,max:life,vx,vy,vz,op:op||.5,spin:rnd(-.6,.6)})}
 /* a dust billow where a car hits something: low, spreading out from the contact, more for harder hits */
 function dust(x,y,z,n,str,nx,nz){n=Math.min(14,n|0);for(let i=0;i<n;i++){const sp=rnd(.6,1.6)*Math.min(3,.6+str*.08);emit(x+rnd(-.4,.4),y+rnd(0,.4),z+rnd(-.4,.4),[0xb3a693,0xa39684,0xc2b6a2,0x958a7a][i%4],rnd(.9,1.6),rnd(1.1,2.2),((nx||0)+rnd(-1,1))*sp,rnd(.2,.9),((nz||0)+rnd(-1,1))*sp,rnd(.28,.45))}}
+/* owner 2026-12-09 (2): purple lavender petals whirl up from the roadside rows when a car drives past, get pulled into its wake,
+   flutter and spin, then settle and fade. Soft-edged petal sprites, one draw call, pool of 1200. */
+const PET=1200,petP=new Float32Array(PET*3),petC=new Float32Array(PET*3),petA=new Float32Array(PET),petR=new Float32Array(PET),petS=new Float32Array(PET),pet=[];
+for(let i=0;i<PET;i++){pet.push({life:0,max:1,vx:0,vy:0,vz:0,gy:0,ph:0,sp:0,ln:0});petP[i*3+1]=-999}
+const petG=new THREE.BufferGeometry();
+[['position',petP,3],['color',petC,3],['alpha',petA,1],['ang',petR,1],['sz',petS,1]].forEach(([n,a,k])=>petG.setAttribute(n,new THREE.BufferAttribute(a,k).setUsage(THREE.DynamicDrawUsage)));
+const petU={uS:{value:400}};
+const petM=new THREE.ShaderMaterial({uniforms:petU,transparent:true,depthWrite:false,
+ vertexShader:'attribute vec3 color;attribute float alpha,ang,sz;uniform float uS;varying vec3 vC;varying float vA,vR;void main(){vC=color;vA=alpha;vR=ang;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(sz*uS/max(.1,-mv.z),1.,48.);}',
+ fragmentShader:'varying vec3 vC;varying float vA,vR;void main(){vec2 p=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);p.x*=2.1;float d=length(p)*2.;float a=(1.-smoothstep(.6,1.,d))*vA;if(a<.02)discard;gl_FragColor=vec4(vC*(.85+.3*(1.-d)),a);}'});
+const petL=new THREE.Points(petG,petM);petL.frustumCulled=false;petL.renderOrder=4;scene.add(petL);
+let petI=0,petN=0;const petAcc=new Map();
+function petal(x,y,z,vx,vy,vz,gy){const p=pet[petI%PET],i=petI++%PET;Object.assign(p,{life:rnd(2.6,4.2),vx,vy,vz,gy,ph:rnd(0,6.28),sp:rnd(-7,7),ln:0});p.max=p.life;
+ petP[i*3]=x;petP[i*3+1]=y;petP[i*3+2]=z;const c=[[.62,.48,.86],[.72,.58,.92],[.52,.38,.78],[.80,.70,.96],[.58,.42,.82]][(Math.random()*5)|0],k=rnd(.85,1.1);petC[i*3]=c[0]*k;petC[i*3+1]=c[1]*k;petC[i*3+2]=c[2]*k;petS[i]=rnd(.11,.19);petR[i]=rnd(0,6.28);petN=PET}
+window.__petal=petal;window.__petals=dt=>{if(state==='pause')return;petU.uS.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
+ const has=window.__lavAt;if(has&&state!=='load'){for(const c of cars){const sp=Math.hypot(c.vx,c.vz);if(sp<5)continue;const dc=Math.hypot(c.pos.x-camera.position.x,c.pos.z-camera.position.z);if(dc>90)continue;
+   const fx=c.vx/sp,fz=c.vz/sp,px=-fz,pz=fx;let acc=(petAcc.get(c)||0)+dt*Math.min(150,sp*(c===player?5:1.6));
+   while(acc>=1){acc--;const sd=Math.random()<.5?-1:1,f=rnd(-6,16),o=Math.random()<.5?HW+rnd(1,6):rnd(1.5,HW);const x=c.pos.x+px*sd*o+fx*f,z=c.pos.z+pz*sd*o+fz*f;
+    if(!has(c.pos.x+px*sd*(HW+16)+fx*f,c.pos.z+pz*sd*(HW+16)+fz*f))continue;const pull=rnd(1,4.5),fw=sp*rnd(.12,.42);petal(x,c.y+rnd(.3,1.9),z,-px*sd*pull+fx*fw,rnd(.8,2.8),-pz*sd*pull+fz*fw,c.y)}
+   petAcc.set(c,acc)}}
+ if(!petN)return;let any=0;const t=windU.value,e=Math.exp(-1.4*dt);
+ for(let i=0;i<PET;i++){const p=pet[i];if(p.life<=0){if(petA[i]){petA[i]=0;petP[i*3+1]=-999}continue}any=1;p.life-=dt;const o=i*3;
+  if(p.ln>0){p.ln-=dt;petA[i]=Math.min(1,p.life/.8)*.95;continue}
+  p.vx=p.vx*e+.9*(1-e);p.vz=p.vz*e+.35*(1-e);p.vy=Math.max(-.55,p.vy-2.2*dt);
+  petP[o]+=(p.vx+Math.sin(t*5.3+p.ph)*.55)*dt;petP[o+1]+=(p.vy+Math.sin(t*7.1+p.ph*1.7)*.25)*dt;petP[o+2]+=(p.vz+Math.cos(t*4.7+p.ph)*.55)*dt;petR[i]+=p.sp*dt;
+  if(petP[o+1]<p.gy+.03&&p.vy<0){petP[o+1]=p.gy+.03;p.ln=Math.min(p.life,rnd(1,2.2));p.life=p.ln}
+  petA[i]=Math.min(1,(p.max-p.life)*6)*Math.min(1,p.life/.8)*(.65+.35*Math.abs(Math.sin(t*6+p.ph)))}
+ for(const n of['position','color','alpha','ang','sz'])petG.attributes[n].needsUpdate=true;if(!any)petN=0;window.__petLive=any?pet.filter(p=>p.life>0).length:0};
 function updParts(dt){updSparks(dt);for(const p of parts){if(!p.s.visible)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}
  const dr=Math.exp(-1.6*dt);p.vx*=dr;p.vz*=dr;p.vy=p.vy*dr+.25*dt;p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.s.material.rotation+=p.spin*dt;const k=1-p.life/p.max;const sc=p.size*(1+2.6*Math.sqrt(k));p.s.scale.set(sc,sc,1);p.s.material.opacity=p.op*Math.min(1,k*7)*(1-k)*(1-k)}}
 
@@ -1823,6 +1899,8 @@ function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const
  windU.value=now/1000;flameU.value=now/1000;for(const w of windmills)w.rotation.z-=dt*.6;for(const b of boats){b.position.y=.15+Math.sin(windU.value*1.2+b.userData.b)*.25;b.rotation.z=Math.sin(windU.value+b.userData.b)*.05}blink+=dt*4;if(blink>1)blink=0;M.red.emissiveIntensity=blink>.5?3:.1;M.blue.emissiveIntensity=blink>.5?.1:3;
  if(state!=='pause'&&state!=='menu'){update(dt/2);update(dt/2);for(const c of cars)sync(c);updHud();updAudio()}
  if(state==='menu')sync(player);
+ if(window.__lavLOD)window.__lavLOD(camera.position.x,camera.position.z);
+ if(player&&window.__petals)window.__petals(dt);
  if(window.__treeLOD){window.__lodT=(window.__lodT||0)-dt;if(window.__lodT<=0){window.__lodT=.25;window.__treeLOD(camera.position.x,camera.position.z)}}
  if(player){updCam(dt);sky.position.copy(camera.position);
   sun.target.position.set(player.pos.x,player.y,player.pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN,700)}
