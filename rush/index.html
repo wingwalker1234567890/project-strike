@@ -1022,6 +1022,24 @@ const barkMat=new THREE.MeshStandardMaterial({map:barkT,roughness:.95,color:C(0x
  const vsites=[[120,1],[420,-1],[560,1],[860,-1],[1010,1],[1300,-1],[1560,1]];
  for(const [vi,s] of vsites){const a=Math.atan2(T[vi].x,T[vi].z),ca=Math.cos(a),sa=Math.sin(a);const cx=P[vi].x+Nm[vi].x*s*60,cz=P[vi].z+Nm[vi].z*s*60;
   for(let r=-11;r<=11;r++)for(let c=-16;c<=16;c++){const lx=r*3.4,lz=c*2.4;const x=cx+lx*ca+lz*sa,z=cz-lx*sa+lz*ca;const n=nearest(x,z);if(n.d<HW+9)continue;vin.push([x,tH(x,z,n),z,a])}}
+ /* owner 2026-12-09: a whole hillside of lavender, Provence style — rounded purple bushes in long rows running up the slope.
+    The site: the inland side of the track, ~2/5 of the way round, where the ground climbs away from the road. */
+ {const lav=[];let best=null;for(let vi=0;vi<N;vi+=12)for(const s of[-1,1]){if(SEA[vi]===s)continue;const h0=tH(P[vi].x+Nm[vi].x*s*30,P[vi].z+Nm[vi].z*s*30),h1=tH(P[vi].x+Nm[vi].x*s*110,P[vi].z+Nm[vi].z*s*110);const rise=h1-h0,mx=P[vi].x+Nm[vi].x*s*72,mz=P[vi].z+Nm[vi].z*s*72;if(rise<6||rise>26||coastD(mx,mz)<90)continue;const sc=-Math.abs(rise-16);if(!best||sc>best[2])best=[vi,s,sc]}
+  if(!best)best=[Math.floor(N*.38),SEA[Math.floor(N*.38)]===1?-1:1,0];
+  const [vi,s]=best,a=Math.atan2(Nm[vi].x*s,Nm[vi].z*s),ca=Math.cos(a),sa=Math.sin(a),cx=P[vi].x+Nm[vi].x*s*72,cz=P[vi].z+Nm[vi].z*s*72;
+  for(let r=-26;r<=26;r++)for(let c=-30;c<=30;c++){const lx=r*1.6,lz=c*.9+rnd(-.12,.12);const x=cx+lx*ca+lz*sa,z=cz-lx*sa+lz*ca;const n=nearest(x,z);if(n.d<HW+12)continue;
+   if(houses.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]+3)||coastD(x,z)<50)continue;lav.push([x+rnd(-.12,.12),tH(x,z,n),z+rnd(-.12,.12),rnd(1.15,1.45)])}
+  const lt=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+   for(let i=0;i<95;i++){const bx=rnd(10,246),top=rnd(14,105),lean=(bx-128)*rnd(.18,.32);x.strokeStyle=['#6d7a55','#7f8b63','#5f6d4a'][i%3];x.lineWidth=rnd(1.4,2.4);x.beginPath();x.moveTo(128+(bx-128)*.25,256);x.quadraticCurveTo(128+(bx-128)*.6,170,bx+lean*.2,top);x.stroke();
+    for(let k=0;k<9;k++){const t=k/9,yy=top+t*rnd(34,52);x.fillStyle=['#9c7ee0','#b39aef','#8a6ad2','#c2acf5','#7f5fc6'][(Math.random()*5)|0];x.beginPath();x.ellipse(bx+lean*.2+rnd(-2,2),yy,rnd(2.6,4),rnd(3,4.6),0,0,7);x.fill()}}
+   for(let i=0;i<90;i++){x.fillStyle=['#76845c','#8a9670','#66744e'][i%3];x.beginPath();x.ellipse(rnd(40,216),rnd(170,250),rnd(3,6),rnd(1.5,3),rnd(0,3),0,7);x.fill()}
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(4,maxAni);return t})();
+  const lg=(()=>{const gs=[];for(let k=0;k<4;k++){const g=new THREE.PlaneGeometry(1.25,.95);g.translate(0,.47,0);g.rotateY(k*Math.PI/4);const nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);gs.push(g)}return merge(gs)})();
+  const lmat=new THREE.MeshStandardMaterial({map:lt,alphaTest:.42,side:THREE.DoubleSide,roughness:.85});lmat.alphaToCoverage=true;
+  lmat.onBeforeCompile=sh=>{sh.uniforms.uT=windU;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 ip=vec3(instanceMatrix[3]);transformed.xz+=vec2(sin(uT*1.7+ip.x*.4+ip.z*.3),cos(uT*1.3+ip.z*.4))*.05*max(position.y,0.);')};
+  const dm=new THREE.Object3D(),cc=new THREE.Color();const lm=new THREE.InstancedMesh(lg,lmat,Math.max(1,lav.length));lm.castShadow=QL>=2;lm.receiveShadow=true;lm.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:lt,alphaTest:.42});
+  lav.forEach((t,k)=>{dm.position.set(t[0],t[1]-.2,t[2]);dm.rotation.set(0,rnd(0,6.28),0);dm.scale.set(t[3],t[3]*rnd(.85,1.1),t[3]);dm.updateMatrix();lm.setMatrixAt(k,dm.matrix);lm.setColorAt(k,cc.setRGB(1.05,1,1.12).multiplyScalar(rnd(1.05,1.3)))});
+  scene.add(lm);window.__lav={n:lav.length,at:[cx,tH(cx,cz),cz],vi,s}}
  const dm=new THREE.Object3D(),cc=new THREE.Color();
  const inst=(geo,mat,n,dep)=>{const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n));m.castShadow=true;m.receiveShadow=true;if(dep)m.customDepthMaterial=dep;scene.add(m);return m};
  /* cypress: a dense needle-textured column (real pine needles, Poly Haven CC0) with a ragged fringe of needle cards on its surface */
@@ -1316,7 +1334,7 @@ const tyreM=new THREE.MeshStandardMaterial({color:C(0x1c1c1e),roughness:.92}),tH
 function truckCar(){const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);body.add(CARM.truck.clone(true));
  const wheels=[];for(const [x,z] of [[.83,2.24],[-.83,2.24],[.84,-1.3],[-.84,-1.3]]){const pv=new THREE.Group();pv.position.set(x,.47,z);const w=new THREE.Group();w.add(new THREE.Mesh(tyreG,tyreM),new THREE.Mesh(tHubG,tHubM));w.children.forEach(m=>m.castShadow=true);pv.add(w);g.add(pv);wheels.push({pv,w})}
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.6,6.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.set(0,.03,.45);g.add(sh);return {g,body,wheels,flames:[],bar:[],len:6.9,wid:2.5,hgt:3.3}}
-window.__rush={sparks:(...a)=>sparks(...a),CARM,cars:()=>cars,player:()=>player,cam:()=>camera};/* test hooks */
+window.__rush={sparks:(...a)=>sparks(...a),dust:(...a)=>dust(...a),CARM,cars:()=>cars,player:()=>player,cam:()=>camera};/* test hooks */
 function modelCar(md){const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);body.add(md.w.clone(true));
  const wheels=[];for(const [x,z] of [[.8,1.4],[-.8,1.4],[.8,-1.4],[-.8,-1.4]]){const pv=new THREE.Group();pv.position.set(x,.45,z);const w=new THREE.Group();pv.add(w);g.add(pv);wheels.push({pv,w})}
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(md.wid+.5,md.len+.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);return {g,body,wheels,flames:[],bar:[],len:md.len,wid:md.wid,hgt:md.hgt}}
@@ -1526,7 +1544,7 @@ function track(c,dt){
    if(imp>2.5)sparks(c.pos.x+n.x*s*1.05,c.y+.45,c.pos.z+n.z*s*1.05,imp*2.6,-n.x*s,-n.z*s,imp);
    if(c.isPlayer){c.scrape=.15;if(imp>4&&c.driftPts>40){pop('撞墙 · 漂移失败','#ff5a5a');c.driftPts=0;c.combo=0;c.comboT=0}}
    if(c.isPlayer&&imp>3){if(imp>8)c.dirty=(c.dirty||0)+1;shake=Math.max(shake,Math.min(.8,imp/25));if(imp>8)sfxHit(imp);
-    for(let q2=0;q2<2;q2++)emit(c.pos.x+n.x*s,c.y+.6,c.pos.z+n.z*s,0xffc070,.5,.35,rnd(-3,3),rnd(1,3),rnd(-3,3))}}}}
+    dust(c.pos.x+n.x*s*1.05,c.y+.25,c.pos.z+n.z*s*1.05,2+imp*.35,imp,-n.x*s,-n.z*s)}}}}
 function collide(){
  for(let a=0;a<cars.length;a++){const A=cars[a];if(!A.alive)continue;
   for(let b=a+1;b<cars.length;b++){const B=cars[b];if(!B.alive)continue;
@@ -1546,11 +1564,19 @@ function hit(A,B,j){
  else if(o.kind==='traffic'&&j>13&&o.wreck<=0)wreck(o,2.5);
  else if(pl&&o.kind==='ai'&&j>20&&o.wreck<=0)wreck(o,1.3);
  if(j>4){const x=(A.pos.x+B.pos.x)/2,z=(A.pos.z+B.pos.z)/2,y=(A.y+B.y)/2,ux=B.pos.z-A.pos.z,uz=A.pos.x-B.pos.x,ul=Math.hypot(ux,uz)||1;sparks(x,y+.5,z,j*1.6,ux/ul,uz/ul,j);sparks(x,y+.5,z,j*1.2,-ux/ul,-uz/ul,j)}
- if(j>8){const x=(A.pos.x+B.pos.x)/2,z=(A.pos.z+B.pos.z)/2,y=(A.y+B.y)/2;for(let q2=0;q2<4;q2++)emit(x,y+.8,z,0xffc070,.6,.4,rnd(-5,5),rnd(1,4),rnd(-5,5))}}
+ if(j>8){const x=(A.pos.x+B.pos.x)/2,z=(A.pos.z+B.pos.z)/2,y=(A.y+B.y)/2;dust(x,y+.2,z,4+j*.3,j)}}
 function wreck(c,t){c.wreck=t;c.spin=rnd(4,7)*(Math.random()<.5?-1:1);for(const q of[[1,0],[-1,0],[0,1],[0,-1]])sparks(c.pos.x,c.y+.6,c.pos.z,14,q[0],q[1],14);for(let q2=0;q2<8;q2++)emit(c.pos.x,c.y+1,c.pos.z,0x6a6460,2.2,1.4,rnd(-2,2),rnd(1,3),rnd(-2,2))}
 
 /* ---------- particles ---------- */
-const parts=[];for(let i=0;i<160;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xd8d4cc,transparent:true,depthWrite:false,opacity:0}));s.visible=false;scene.add(s);parts.push({s,life:0,max:1,size:1,vx:0,vy:0,vz:0})}
+/* owner 2026-12-09: the impact puffs looked fake (round glowing balls). They are now billows of dust: a soft cloud texture
+   with ragged edges, drawn normally (not glowing), coloured like the road dust, growing, slowing down, drifting up and
+   turning slowly before they thin out. */
+const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+ for(let i=0;i<26;i++){const a=Math.random()*6.28,r=Math.random()*30,cx=64+Math.cos(a)*r,cy=64+Math.sin(a)*r,R=14+Math.random()*24,g=x.createRadialGradient(cx,cy,0,cx,cy,R);
+  g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(.6,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill()}
+ const d=x.getImageData(0,0,128,128),p=d.data;for(let i=0;i<p.length;i+=4){const k=i/4,u=(k%128)/64-1,v=Math.floor(k/128)/64-1,e=Math.max(0,1-Math.hypot(u,v));p[i+3]=Math.min(255,p[i+3]*(.75+Math.random()*.5)*Math.min(1,e*2.2))}
+ x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
+const parts=[];for(let i=0;i<220;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xd8d4cc,transparent:true,depthWrite:false,opacity:0}));s.visible=false;scene.add(s);parts.push({s,life:0,max:1,size:1,vx:0,vy:0,vz:0,op:.5,spin:0})}
 /* owner 2026-12-09: real sparks when a car hits a wall, another car or is wrecked: short white-hot streaks that fly out,
    fall, bounce once on the road and cool to orange and red (additive lines, one draw call, pool of 480) */
 const SPK=480,spkP=new Float32Array(SPK*6),spkC=new Float32Array(SPK*6),spk=[];for(let i=0;i<SPK;i++)spk.push({x:0,y:0,z:0,vx:0,vy:0,vz:0,fl:0,life:0,max:1});
@@ -1567,9 +1593,11 @@ function updSparks(dt){if(!spkN)return;let any=0;for(let i=0;i<SPK;i++){const p=
   const r=1.6*k+.25,gg=k*k*1.35+.05,b=k*k*k*.9;spkC[o]=r;spkC[o+1]=gg;spkC[o+2]=b;spkC[o+3]=r*.35;spkC[o+4]=gg*.25;spkC[o+5]=b*.1}
  spkG.attributes.position.needsUpdate=spkG.attributes.color.needsUpdate=true;if(!any)spkN=0}
 let pIx=0;
-function emit(x,y,z,col,size,life,vx,vy,vz){const p=parts[pIx++%parts.length];p.s.visible=true;p.s.position.set(x,y,z);p.s.material.color.setHex(col);Object.assign(p,{size,life,max:life,vx,vy,vz})}
+function emit(x,y,z,col,size,life,vx,vy,vz,op){const p=parts[pIx++%parts.length];p.s.visible=true;p.s.position.set(x,y,z);p.s.material.color.setHex(col);p.s.material.rotation=Math.random()*6.28;Object.assign(p,{size,life,max:life,vx,vy,vz,op:op||.5,spin:rnd(-.6,.6)})}
+/* a dust billow where a car hits something: low, spreading out from the contact, more for harder hits */
+function dust(x,y,z,n,str,nx,nz){n=Math.min(14,n|0);for(let i=0;i<n;i++){const sp=rnd(.6,1.6)*Math.min(3,.6+str*.08);emit(x+rnd(-.4,.4),y+rnd(0,.4),z+rnd(-.4,.4),[0xb3a693,0xa39684,0xc2b6a2,0x958a7a][i%4],rnd(.9,1.6),rnd(1.1,2.2),((nx||0)+rnd(-1,1))*sp,rnd(.2,.9),((nz||0)+rnd(-1,1))*sp,rnd(.28,.45))}}
 function updParts(dt){updSparks(dt);for(const p of parts){if(!p.s.visible)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}
- p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;const k=1-p.life/p.max;const sc=p.size*(1+k*3);p.s.scale.set(sc,sc,1);p.s.material.opacity=.5*(1-k)}}
+ const dr=Math.exp(-1.6*dt);p.vx*=dr;p.vz*=dr;p.vy=p.vy*dr+.25*dt;p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.s.material.rotation+=p.spin*dt;const k=1-p.life/p.max;const sc=p.size*(1+2.6*Math.sqrt(k));p.s.scale.set(sc,sc,1);p.s.material.opacity=p.op*Math.min(1,k*7)*(1-k)*(1-k)}}
 
 /* ---------- mesh sync ---------- */
 let blink=0;
