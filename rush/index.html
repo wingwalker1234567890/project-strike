@@ -391,7 +391,9 @@ ribbon(HW,HW+3.5,0.03,-0.5,vergeMat,4);ribbon(-HW-3.5,-HW,-0.5,0.03,vergeMat,4);
 {const i=0,g=new THREE.Group();g.position.set(P[i].x,Y[i],P[i].z);g.rotation.y=Math.atan2(T[i].x,T[i].z);
  const pm=new THREE.MeshStandardMaterial({color:C(0xd8dbe0),metalness:.7,roughness:.35});
  for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.6,8,.6),pm);pl.position.set(s*(HW+1.8),4,0);pl.castShadow=true;g.add(pl)}
- const tex=cvs(512,96,(x,w,h)=>{x.fillStyle='#14365f';x.fillRect(0,0,w,h);x.fillStyle='#ff6a2b';x.fillRect(0,h-12,w,12);x.fillStyle='#fff';x.font='bold 54px "PingFang SC","Microsoft YaHei",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('PROJECT RUSH · 起点',w/2,h/2-4)});
+ const tex=cvs(1024,192,(x,w,h)=>{x.fillStyle='#14365f';x.fillRect(0,0,w,h);x.fillStyle='#ff6a2b';x.fillRect(0,h-24,w,24);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  /* owner 2026-12-09: the text was cut off at both ends — shrink the font until it fits inside the banner with a margin */
+  let fs=108;const font=f=>'bold '+f+'px "PingFang SC","Microsoft YaHei",sans-serif';x.font=font(fs);while(fs>40&&x.measureText('PROJECT RUSH · 起点').width>w-110){fs-=4;x.font=font(fs)}x.fillText('PROJECT RUSH · 起点',w/2,h/2-8)});
  const b=new THREE.Mesh(new THREE.BoxGeometry(2*HW+4.2,2.4,.3),[pm,pm,pm,pm,new THREE.MeshStandardMaterial({map:tex,roughness:.7}),new THREE.MeshStandardMaterial({map:tex,roughness:.7})]);
  b.position.y=8.4;b.castShadow=true;g.add(b);scene.add(g);
  const ck=cvs(256,32,(x,w,h)=>{for(let a=0;a<32;a++)for(let j=0;j<4;j++){x.fillStyle=(a+j)%2?'#f2f2f2':'#1a1a1a';x.fillRect(a*8,j*8,8,8)}});
