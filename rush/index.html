@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="gaugeW"><canvas id="gauge" width="460" height="460"></canvas><div class="nb"><div id="hN"></div></div></div>
   <div id="drift"></div><div id="pops"></div><div id="cdown" class="num"></div>
-  <div id="topBtns"><button class="sb" id="camBtn" aria-label="切换视角">◉</button><button class="sb" id="resetBtn" aria-label="复位">↺</button><button class="sb" id="pauseBtn" aria-label="暂停">II</button></div>
+  <div id="topBtns"><button class="sb" id="camBtn" aria-label="切换视角">◉</button><button class="sb" id="resetBtn" aria-label="复位">↺</button><button class="sb" id="pauseBtn" aria-label="暂停">II</button><button class="sb" id="musBtn" aria-label="背景音乐开关">♪</button></div>
 </div>
 
 <style>
@@ -173,7 +173,7 @@ body:not(.touch) .touchonly{display:none}body.touch .keys{display:none}
     <div class="lbx"><label class="nk">你的名字 <input id="nick" maxlength="12" placeholder="上榜时显示" autocomplete="off"></label>
     <div class="seg" id="lbSeg"><button data-v="race" class="on">竞速 · 最快完赛</button><button data-v="cop">追捕 · 最高分</button></div>
     <ol id="lbList" class="lbl"><li class="mute">排行榜加载中…</li></ol></div>
-    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
+    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
   </div>
 </div>
 <div id="pause" class="box" hidden><div class="in"><h2>暂停</h2><button class="go" id="resume">继续</button><button class="alt" id="restart">重新开始</button><button class="alt" id="toMenu">返回菜单</button></div></div>
@@ -1596,6 +1596,20 @@ function initAudio(){if(AC){AC.resume&&AC.resume();return}try{AC=new(window.Audi
  const so=AC.createOscillator();so.type='triangle';const sg=AC.createGain();sg.gain.value=0;so.connect(sg);sg.connect(master);so.start();
  au={master,os,lp,eg,duck,sq,wd,sc,nx,rd,so,sg,buf,gear:1,thr:0}}catch(e){AC=null}}
 function setMute(m){muted=m;if(au)au.master.gain.setTargetAtTime(m?0:.5,AC.currentTime,.05)}
+/* owner 2026-12-09: background music — "Asphalt Kings" for the race and the menu, "Redline Pursuit" for the police chase.
+   Streamed from <audio> elements through the game's master gain (so M / mute silences it too, and it works on iPad,
+   where an <audio> element's own volume cannot be set). Quieter in the menu and while paused; ♪ turns it off and on. */
+const MUS={el:{},g:null,cur:null,on:true};try{MUS.on=localStorage.getItem('rush_music')!=='off'}catch(_){}
+function musicInit(){if(MUS.g||!AC||!au)return;try{MUS.g=AC.createGain();MUS.g.gain.value=0;MUS.g.connect(au.master);
+  for(const [k,f] of [['race','music/asphalt_kings.mp3'],['cop','music/redline_pursuit.mp3']]){const a=new Audio(f);a.loop=true;a.preload='auto';a.crossOrigin='anonymous';a.setAttribute('playsinline','');AC.createMediaElementSource(a).connect(MUS.g);MUS.el[k]=a}}catch(e){MUS.g=null}}
+function musicTick(){if(!AC||!au)return;musicInit();if(!MUS.g)return;
+  const want=(state==='run'||state==='count'||state==='pause'||state==='done'||state==='over')&&mode==='cop'?'cop':'race';
+  if(MUS.cur!==want){const old=MUS.el[MUS.cur];if(old)old.pause();MUS.cur=want;const a=MUS.el[want];if(a){try{a.currentTime=0}catch(_){}const p=a.play();p&&p.catch&&p.catch(()=>{MUS.cur=null})}}
+  else{const a=MUS.el[want];if(a&&a.paused&&MUS.on){const p=a.play();p&&p.catch&&p.catch(()=>{})}}
+  const v=!MUS.on?0:state==='run'||state==='count'?.5:state==='pause'?.18:.3;MUS.g.gain.setTargetAtTime(v,AC.currentTime,.35)}
+setInterval(musicTick,250);window.__mus=MUS;
+document.getElementById('musBtn').addEventListener('click',e=>{e.preventDefault();MUS.on=!MUS.on;try{localStorage.setItem('rush_music',MUS.on?'on':'off')}catch(_){}e.currentTarget.style.opacity=MUS.on?1:.45;initAudio();musicTick()});
+document.getElementById('musBtn').style.opacity=MUS.on?1:.45;
 function burst(t,dur,type,f,q,vol){const s=AC.createBufferSource();s.buffer=au.buf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(au.master);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
 function sfxHit(j){if(!au)return;const t=AC.currentTime;burst(t,.35,'lowpass',700,1,Math.min(.9,j/20));burst(t,.12,'bandpass',2200,3,Math.min(.4,j/40))}
