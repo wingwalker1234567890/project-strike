@@ -1216,11 +1216,17 @@ stoneTex.wrapS=stoneTex.wrapT=THREE.RepeatWrapping;
  const pm=new THREE.InstancedMesh(postG,new THREE.MeshStandardMaterial({map:railC,roughnessMap:railR,color:C(0xd0d4d8),metalness:.7,roughness:1}),Math.max(1,posts.length));
  posts.forEach(([i,o],k)=>{dm.position.set(P[i].x+Nm[i].x*o,Y[i]-.1,P[i].z+Nm[i].z*o);dm.rotation.set(0,0,0);dm.updateMatrix();pm.setMatrixAt(k,dm.matrix)});pm.castShadow=true;scene.add(pm);
  const bm=new THREE.InstancedMesh(balG,balMat,Math.max(1,bals.length));bals.forEach((b,k)=>{dm.position.set(b[0],b[1],b[2]);dm.updateMatrix();bm.setMatrixAt(k,dm.matrix)});bm.castShadow=true;scene.add(bm);
+ /* owner 2026-12-09 speed feel: a white-and-red reflector on every guardrail post and pilaster, facing the traffic both ways */
+ {const rt=cvs(32,64,(x,w,h)=>{x.fillStyle='#f4f4f0';x.fillRect(0,0,w,h);x.fillStyle='#d01c1c';x.fillRect(0,h*.62,w,h*.38);x.fillStyle='rgba(255,255,255,.6)';x.fillRect(3,3,w-6,6)});
+  const rg=new THREE.BoxGeometry(.2,.3,.05);rg.translate(0,.15,0);const rmat=new THREE.MeshStandardMaterial({map:rt,roughness:.25,metalness:0,emissive:C(0x262626),emissiveMap:rt});
+  const L=[];posts.forEach(([i,o])=>L.push([P[i].x+Nm[i].x*o,Y[i]+.82,P[i].z+Nm[i].z*o,Math.atan2(T[i].x,T[i].z)]));pils.forEach(b=>L.push([b[0],b[1]+1.25,b[2],b[3]]));
+  const rm=new THREE.InstancedMesh(rg,rmat,Math.max(1,L.length));L.forEach((b,k)=>{dm.position.set(b[0],b[1],b[2]);dm.rotation.set(0,b[3],0);dm.updateMatrix();rm.setMatrixAt(k,dm.matrix)});scene.add(rm)}
  const lm=new THREE.InstancedMesh(pilG,balMat,Math.max(1,pils.length));pils.forEach((b,k)=>{dm.position.set(b[0],b[1],b[2]);dm.rotation.set(0,b[3],0);dm.updateMatrix();lm.setMatrixAt(k,dm.matrix)});lm.castShadow=true;scene.add(lm)}
 /* race props: kerbs, chevron barriers, flags, lamps, arched recesses in the retaining wall */
+const KB=new Uint8Array(N);/* track points with red-white kerbs (for the rumble) */
 {const kt=cvs(32,64,(x,w,h)=>{x.fillStyle='#d42a24';x.fillRect(0,0,w,h/2);x.fillStyle='#f4f2ee';x.fillRect(0,h/2,w,h/2)});kt.wrapT=THREE.RepeatWrapping;
  const km=new THREE.MeshStandardMaterial({map:kt,roughness:.6,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-2});
- for(const sd of[-1,1])for(const [i0,len] of runs(i=>K[i]>.2))if(len>8){const o0=sd*(HW-1),o1=sd*HW;segRib(i0,len,sd<0?[[o1,.05,0],[o0,.07,1]]:[[o0,.07,0],[o1,.05,1]],km,3)}}
+ for(const sd of[-1,1])for(const [i0,len] of runs(i=>K[i]>.2))if(len>8){for(let k=0;k<=len;k++)KB[(i0+k)%N]=1;const o0=sd*(HW-1),o1=sd*HW;segRib(i0,len,sd<0?[[o1,.05,0],[o0,.07,1]]:[[o0,.07,0],[o1,.05,1]],km,3)}}
 {const ct=cvs(256,128,(x,w,h)=>{x.fillStyle='#f2c21b';x.fillRect(0,0,w,h);x.fillStyle='#161616';for(let k=0;k<3;k++){const o=30+k*70;x.beginPath();x.moveTo(o,14);x.lineTo(o+38,64);x.lineTo(o,114);x.lineTo(o+26,114);x.lineTo(o+64,64);x.lineTo(o+26,14);x.fill()}x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,h-10,w,10)});
  const geo=new THREE.BoxGeometry(2.4,1.05,.5);geo.translate(0,.52,0);const mat=new THREE.MeshStandardMaterial({map:ct,roughness:.55});
  const list=[];for(let i=0;i<N;i+=4){if(K[i]<.3)continue;const turn=T[i].x*T[(i+12)%N].z-T[i].z*T[(i+12)%N].x;list.push([i,turn>0?1:-1])}
@@ -1647,6 +1653,21 @@ let pIx=0;
 function emit(x,y,z,col,size,life,vx,vy,vz,op){const p=parts[pIx++%parts.length];p.s.visible=true;p.s.position.set(x,y,z);p.s.material.color.setHex(col);p.s.material.rotation=Math.random()*6.28;Object.assign(p,{size,life,max:life,vx,vy,vz,op:op||.5,spin:rnd(-.6,.6)})}
 /* a dust billow where a car hits something: low, spreading out from the contact, more for harder hits */
 function dust(x,y,z,n,str,nx,nz){n=Math.min(14,n|0);for(let i=0;i<n;i++){const sp=rnd(.6,1.6)*Math.min(3,.6+str*.08);emit(x+rnd(-.4,.4),y+rnd(0,.4),z+rnd(-.4,.4),[0xb3a693,0xa39684,0xc2b6a2,0x958a7a][i%4],rnd(.9,1.6),rnd(1.1,2.2),((nx||0)+rnd(-1,1))*sp,rnd(.2,.9),((nz||0)+rnd(-1,1))*sp,rnd(.28,.45))}}
+/* owner 2026-12-09: black tyre marks on the road when a car drifts, slides or brakes hard (rear wheels; ring buffer of 3000 strips) */
+const SKN=3000,skP=new Float32Array(SKN*12),skG=new THREE.BufferGeometry();{const ix=[];for(let i=0;i<SKN;i++){const a=i*4;ix.push(a,a+1,a+2,a+2,a+1,a+3)}skG.setIndex(ix)}
+skG.setAttribute('position',new THREE.BufferAttribute(skP,3).setUsage(THREE.DynamicDrawUsage));
+const skM=new THREE.Mesh(skG,new THREE.MeshBasicMaterial({color:0x101010,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));skM.frustumCulled=false;skM.renderOrder=1;scene.add(skM);
+let skI=0;const skL=new Map();
+function skids(){for(const c of cars){if(!c.m)continue;const sp=Math.hypot(c.vx,c.vz);const slip=Math.abs(c.vl||0);
+  const on=c.air<=0&&sp>7&&(c.drifting&&slip>2.2||slip>4.5||(c.acc||0)<-24&&sp>12)&&c.wreck<=0;const L=skL.get(c);
+  const fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,bk=(c.m.len||4.6)*.3,hw=(c.m.wid||2)*.39,y=c.y-(c.slp||0)*bk+.05;
+  const pts=[-1,1].map(s=>[c.pos.x-fx*bk+rx*s*hw,c.pos.z-fz*bk+rz*s*hw]);
+  if(!on){skL.delete(c);continue}if(!L){skL.set(c,pts.map(p=>[...p,y]));continue}
+  if(Math.hypot(pts[0][0]-L[0][0],pts[0][1]-L[0][1])<.3)continue;
+  for(let w=0;w<2;w++){const a=L[w],b=pts[w],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*.15,nz=dx/l*.15,o=(skI++%SKN)*12;
+   skP.set([a[0]-nx,a[2],a[1]-nz,a[0]+nx,a[2],a[1]+nz,b[0]-nx,y,b[1]-nz,b[0]+nx,y,b[1]+nz],o)}
+  skL.set(c,pts.map(p=>[...p,y]));skG.attributes.position.needsUpdate=true}}
+window.__skids=()=>skI;window.__skidRun=()=>skids();window.__skP=skP;window.__skM=skM;
 /* owner 2026-12-09 (2): purple lavender petals whirl up from the roadside rows when a car drives past, get pulled into its wake,
    flutter and spin, then settle and fade. Soft-edged petal sprites, one draw call, pool of 1200. */
 const PET=1200,petP=new Float32Array(PET*3),petC=new Float32Array(PET*3),petA=new Float32Array(PET),petR=new Float32Array(PET),petS=new Float32Array(PET),pet=[];
@@ -1681,8 +1702,9 @@ function updParts(dt){updSparks(dt);for(const p of parts){if(!p.s.visible)contin
 /* ---------- mesh sync ---------- */
 let blink=0;
 function sync(c){const g=c.m.g;g.position.set(c.pos.x,c.y,c.pos.z);g.rotation.y=c.h;g.rotation.x=-Math.atan(c.slp||0);
- {const dt=1/60;const tp=clamp(-(c.isPlayer?c.ax:(c.acc||0))*.0032,-.06,.05),tr=clamp((c.isPlayer?-c.ay*.0042:-c.vl*.012),-.075,.075);
-  c.sPv+=((tp-c.pitch)*85-c.sPv*9)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*70-c.sRv*8)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.12,.12);c.roll=clamp(c.roll,-.12,.12)}
+ {const dt=1/60;/* owner 2026-12-09: more visible body motion — squat on throttle, dive on the brakes, lean in corners, with a little overshoot */
+  const tp=clamp(-(c.isPlayer?c.ax:(c.acc||0))*.0058+(c.boosting?-.025:0),-.1,.085),tr=clamp((c.isPlayer?-c.ay*.0078:-c.vl*.02),-.12,.12);
+  c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.16,.16);c.roll=clamp(c.roll,-.17,.17)}
  c.m.body.rotation.set(c.pitch,0,c.roll+(c.wreck>0?Math.sin(c.wreck*7)*.08:0));
  const vf=c.vfp||0;for(let i=0;i<4;i++){const w=c.m.wheels[i];w.w.rotation.x+=vf*.016/.36;if(i<2)w.pv.rotation.y=c.steer*.42}
  for(const f of c.m.flames){f.visible=c.boosting||!!window.__fb;if(c.boosting){const k=.75+Math.random()*.45;f.scale.set(.9+Math.random()*.2,1,k)}}}
@@ -1736,6 +1758,8 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  au.wd.g.gain.setTargetAtTime(run?Math.min(.28,sp*.0035):0,t,.1);au.wd.fl.frequency.setTargetAtTime(300+sp*14,t,.1);
  au.rd.g.gain.setTargetAtTime(run?Math.min(.35,sp*.005):0,t,.1);
  au.nx.g.gain.setTargetAtTime(run&&c.boosting?.13:0,t,.06);
+ if(!au.rb){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type='square';o2.type='triangle';o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(au.master);o1.start();o2.start();au.rb={g,o1,o2}}
+ {const f=Math.max(6,sp/1.5);au.rb.o1.frequency.setTargetAtTime(f,t,.03);au.rb.o2.frequency.setTargetAtTime(f*2,t,.03);au.rb.g.gain.setTargetAtTime(run&&onKerb?Math.min(.3,.12+sp*.004):0,t,.03)}
  c.scrape=(c.scrape||0)-1/60;au.sc.g.gain.setTargetAtTime(run&&c.scrape>0&&sp>6?Math.min(.3,sp*.006):0,t,.03);au.sc.fl.frequency.setTargetAtTime(1800+Math.random()*1600,t,.02);
  let cd=1e9;if(mode==='cop')for(const o of cars)if(o.kind==='police'&&o.alive&&o.wreck<=0)cd=Math.min(cd,Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z));
  au.sg.gain.setTargetAtTime(run&&cd<200?.07*(1-cd/200):0,t,.1);au.so.frequency.setTargetAtTime(Math.sin(t*5)>0?720:960,t,.02)}
@@ -1880,7 +1904,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
  camH+=wrapA(c.h-camH)*Math.min(1,dt*(c.drifting?2.6:6));
  const fx=Math.sin(camH),fz=Math.cos(camH);
  if(camMode===2){const hx=Math.sin(c.h),hz=Math.cos(c.h);camera.position.set(c.pos.x+hx*.4,c.y+1.1,c.pos.z+hz*.4);camera.lookAt(c.pos.x+hx*20,c.y+1+c.slp*20,c.pos.z+hz*20)}
- else{const want=(camMode?10:6.6)+sp*.03,hg0=camMode?3.8:2.3;
+ else{camA+=(clamp((c.ax||0)*.05,-.6,1.4)-camA)*Math.min(1,dt*2.2);const want=(camMode?10:6.6)+sp*.04+camA,hg0=(camMode?3.8:2.3)-Math.min(.45,sp*.006);
    /* owner 2026-12-09: the chase camera passed through other cars. Walk the line from the car back to the camera; if it
       enters another car's box (with a margin), pull the camera in in front of it, then ease back out once it is clear */
    let lim=want;for(const o of cars){if(o===c||!o.alive||!o.m)continue;const dx0=o.pos.x-c.pos.x,dz0=o.pos.z-c.pos.z;if(dx0*dx0+dz0*dz0>(want+8)**2)continue;
@@ -1889,11 +1913,17 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
      if(Math.abs(px*ox+pz*oz)<L&&Math.abs(px*oz-pz*ox)<W&&c.y+1.1+(hg0-1.1)*t/want<o.y+H){lim=Math.max(1.6,t-.35);break}}}
    camD=lim<camD?lim:camD+(lim-camD)*Math.min(1,dt*1.8);const dist=Math.min(want,camD),hg=hg0+(want-dist)*.12;
    camera.position.set(c.pos.x-fx*dist,c.y+hg-c.slp*dist,c.pos.z-fz*dist);camera.lookAt(c.pos.x+fx*6,c.y+1.1+c.slp*6,c.pos.z+fz*6)}
- if(c.boosting&&!c.wasB){shake=Math.max(shake,.35);camKick=1.6}c.wasB=c.boosting;camKick*=Math.exp(-2.5*dt);
+ if(c.boosting&&!c.wasB){shake=Math.max(shake,.45);camKick=2.6}c.wasB=c.boosting;camKick*=Math.exp(-2.5*dt);
  if(camMode!==2&&camKick>.01){camera.position.x-=fx*camKick;camera.position.z-=fz*camKick}
  {const r=sp/c.st.max,tt=performance.now()/1000;camera.position.y+=Math.sin(tt*47)*.012*r+Math.sin(tt*23.7)*.008*r;camera.position.x+=Math.sin(tt*31)*.006*r}
  if(shake>.01){camera.position.x+=rnd(-1,1)*shake*.4;camera.position.y+=rnd(-1,1)*shake*.3;shake*=Math.exp(-6*dt)}
- const fov=60+sp*.21+(c.boosting?14:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*(c.boosting?5:3));camera.updateProjectionMatrix()}
+ /* kerb rumble: the car chatters on the red-white kerbs */
+ onKerb=state==='run'&&KB[c.idx]&&Math.abs(c.off)>HW-1.95&&sp>6&&c.air<=0;if(onKerb){const tt=performance.now()/1000,f=sp/1.5;camera.position.y+=(Math.sin(tt*f*6.283)>0?.022:-.022)*Math.min(1,sp/25);c.sRv+=rnd(-1,1)*.9*dt*60*.05;c.sPv+=rnd(-1,1)*.5*dt*60*.05}
+ const fov=60+sp*.26+(c.boosting?22:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*(c.boosting?7:3));camera.updateProjectionMatrix();
+ /* speed blur strength: starts at about half of top speed, more with nitro; focused on the road far ahead */
+ const bt=camMode===2?0:clamp((sp/c.st.max-.42)/.58,0,1)*.05+(c.boosting?.04:0);blurS+=(bt-blurS)*Math.min(1,dt*4);
+ {const v=new THREE.Vector3(c.pos.x+Math.sin(c.h)*60,c.y+1,c.pos.z+Math.cos(c.h)*60).project(camera);blurC.set(clamp(v.x*.5+.5,.2,.8),clamp(v.y*.5+.5,.3,.8))}}
+let camA=0,blurS=0,onKerb=false;const blurC=new THREE.Vector2(.5,.56);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 let last=performance.now();const FT=[];let fpsT=0;
 function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const dt=Math.min(.05,rawDt);last=now;
@@ -1904,10 +1934,23 @@ function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const
  if(state==='menu')sync(player);
  if(window.__lavLOD)window.__lavLOD(camera.position.x,camera.position.z);
  if(player&&window.__petals)window.__petals(dt);
+ if(player&&state!=='pause'&&state!=='menu')skids();
  if(window.__treeLOD){window.__lodT=(window.__lodT||0)-dt;if(window.__lodT<=0){window.__lodT=.25;window.__treeLOD(camera.position.x,camera.position.z)}}
  if(player){updCam(dt);sky.position.copy(camera.position);
   sun.target.position.set(player.pos.x,player.y,player.pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN,700)}
- renderer.render(scene,camera)}
+ if(BLR&&QL>=1&&blurS>.004){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);BLR.mat.uniforms.s.value=blurS;BLR.mat.uniforms.c.value.copy(blurC);renderer.render(BLR.sc,BLR.cam)}
+ else renderer.render(scene,camera)}
+/* owner 2026-12-09 speed feel: radial motion blur at high speed. The scene goes into an (anti-aliased) offscreen image, then a
+   full-screen pass smears it outward from the point the car is heading for; the centre stays sharp */
+const BLR=(()=>{try{const sz=renderer.getDrawingBufferSize(new THREE.Vector2());const ms=renderer.capabilities.isWebGL2&&Q.aa;
+ const rt=ms?new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,{samples:4}):new THREE.WebGLRenderTarget(sz.x,sz.y);rt.texture.encoding=THREE.sRGBEncoding;
+ const mat=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},s:{value:0},c:{value:new THREE.Vector2(.5,.56)}},depthTest:false,depthWrite:false,toneMapped:false,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:'uniform sampler2D t;uniform float s;uniform vec2 c;varying vec2 vU;void main(){vec2 d=vU-c;float w=smoothstep(.1,.65,length(d*vec2(1.5,1.)));vec4 a=vec4(0.);for(int i=0;i<8;i++){a+=texture2D(t,vU-d*(s*w*float(i)/7.));}gl_FragColor=a/8.;}'});
+ const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);q.frustumCulled=false;const sc=new THREE.Scene();sc.add(q);
+ addEventListener('resize',()=>{const z=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(z.x,z.y)});
+ return {rt,mat,sc,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)}}catch(e){return null}})();
+window.__blur=()=>[+blurS.toFixed(3),!!BLR];
 /* ---------- class leaderboard: one shared row per signed-in player ---------- */
 let DB=null,UID=null,lbMode='race';
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
