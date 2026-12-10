@@ -173,7 +173,7 @@ body:not(.touch) .touchonly{display:none}body.touch .keys{display:none}
     <div class="lbx"><label class="nk">你的名字 <input id="nick" maxlength="12" placeholder="上榜时显示" autocomplete="off"></label>
     <div class="seg" id="lbSeg"><button data-v="race" class="on">竞速 · 最快完赛</button><button data-v="cop">追捕 · 最高分</button></div>
     <ol id="lbList" class="lbl"><li class="mute">排行榜加载中…</li></ol></div>
-    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0；低转速引擎声 "racing car engine sound loops" by domasx2 (opengameart.org)，CC0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
+    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
   </div>
 </div>
 <div id="pause" class="box" hidden><div class="in"><h2>暂停</h2><button class="go" id="resume">继续</button><button class="alt" id="restart">重新开始</button><button class="alt" id="toMenu">返回菜单</button></div></div>
@@ -1390,7 +1390,7 @@ const tyreM=new THREE.MeshStandardMaterial({color:C(0x1c1c1e),roughness:.92}),tH
 function truckCar(){const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);body.add(CARM.truck.clone(true));
  const wheels=[];for(const [x,z] of [[.83,2.24],[-.83,2.24],[.84,-1.3],[-.84,-1.3]]){const pv=new THREE.Group();pv.position.set(x,.47,z);const w=new THREE.Group();w.add(new THREE.Mesh(tyreG,tyreM),new THREE.Mesh(tHubG,tHubM));w.children.forEach(m=>m.castShadow=true);pv.add(w);g.add(pv);wheels.push({pv,w})}
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.6,6.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.set(0,.03,.45);g.add(sh);return {g,body,wheels,flames:[],bar:[],len:6.9,wid:2.5,hgt:3.3}}
-window.__rush={sparks:(...a)=>sparks(...a),dust:(...a)=>dust(...a),CARM,cars:()=>cars,player:()=>player,cam:()=>camera,physics:(...a)=>physics(...a),follow:(...a)=>follow(...a),P,T,Y,pause:v=>{state=v?'pause':'run'}};/* test hooks */
+window.__rush={sparks:(...a)=>sparks(...a),dust:(...a)=>dust(...a),CARM,cars:()=>cars,player:()=>player,cam:()=>camera,physics:(...a)=>physics(...a),cops:()=>cars.filter(c=>c.kind==="police").map(c=>[Math.round(Math.hypot(c.pos.x-player.pos.x,c.pos.z-player.pos.z)),c.alive,c.wreck>0,Math.round(Math.hypot(c.vx,c.vz)*3.6)]),st:()=>[state,mode,step,N,heatCool,raceT],spawnCop:()=>spawnCop(),follow:(...a)=>follow(...a),P,T,Y,pause:v=>{state=v?'pause':'run'}};/* test hooks */
 function modelCar(md){const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);body.add(md.w.clone(true));
  const wheels=[];for(const [x,z] of [[.8,1.4],[-.8,1.4],[.8,-1.4],[-.8,-1.4]]){const pv=new THREE.Group();pv.position.set(x,.45,z);const w=new THREE.Group();pv.add(w);g.add(pv);wheels.push({pv,w})}
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(md.wid+.5,md.len+.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);return {g,body,wheels,flames:[],bar:[],len:md.len,wid:md.wid,hgt:md.hgt}}
@@ -1442,7 +1442,7 @@ function clearCars(){cars.forEach(c=>scene.remove(c.m.g));cars=[]}
 function makePlayer(){const st=CARS[sel];player=newCar('player',st,st.color);player.name='你 (Player)';cars.push(player)}
 
 function setup(){
- clearCars();makePlayer();styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=3;finishOrder=0;resultT=0;shake=0;
+ clearCars();makePlayer();styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=mode==='cop'?1.5:3;finishOrder=0;resultT=0;shake=0;
  if(mode==='race'){
   const slots=[];for(let r=0;r<3;r++)for(const l of[-3.2,3.2])slots.push([N-12-r*7,l]);let a=0;
   for(let s=0;s<6;s++){const [i,l]=slots[s];
@@ -1457,7 +1457,11 @@ function setup(){
  $('hud').hidden=false;$('tc').hidden=!isTouch;$('bustBox').hidden=mode!=='cop';$('lb').hidden=mode==='cop';$('tr1').textContent=mode==='cop'?'热度':'圈数';$('tr3').textContent=mode==='cop'?'撞毁警车':'最佳圈速';lastHud='';player.dirty=0;$('menu').hidden=true;$('result').hidden=true;$('pause').hidden=true;
  document.body.classList.toggle('ag',isTouch&&autoGas)}
 function spawnCop(){const st={acc:27,max:(77+Math.min(5,Math.floor(raceT/40)))*diff,grip:8.4,turn:2.3};const c=newCar('police',st,0);
- const back=Math.floor(rnd(110,170));place(c,player.idx-back,clamp(player.off+rnd(-3,3),-5.3,5.3),Math.min(60,Math.hypot(player.vx,player.vz)+10));c.prog=player.prog-back;c.nitro=.6;cars.push(c);sync(c)}
+ /* owner 2026-12-10: "警车追逐模式，为啥没有警车" — cops used to appear 270–420 m behind you (out of sight) and needed minutes to
+    catch up. Now the first one comes in 45–70 m behind with its siren, and later ones either close behind or waiting ahead */
+ const ps=Math.hypot(player.vx,player.vz),have=cars.filter(o=>o.kind==='police').length,ahead=have>0&&Math.random()<.4;
+ const back=ahead?-Math.floor(rnd(70,110)):Math.floor(rnd(18,28)+(have?rnd(0,12):0));
+ place(c,player.idx-back,clamp(player.off+rnd(-3,3),-5.3,5.3),ahead?Math.min(18,ps):Math.min(80,ps+12));c.prog=player.prog-back;c.nitro=.8;cars.push(c);sync(c)}
 
 /* ---------- input ---------- */
 const keys={},tch={};
@@ -1510,7 +1514,7 @@ function aiInput(c,dt){
   const df=wrapA(Math.atan2(tx-c.pos.x,tz-c.pos.z)-c.h);
   return {steer:clamp(df*3,-1,1),gas:Math.abs(df)<1.7?1:.4,brake:0,hb:Math.abs(df)>.9&&sp>22,nitro:dd>18&&Math.abs(df)<.35&&c.nitro>.2}}
  if(c.prog-player.prog>20)return follow(c,clamp(player.off,-5,5),18);
- const inp=follow(c,clamp(player.off,-5,5),c.st.max);inp.nitro=c.nitro>.3&&dd>150;return inp}
+ const inp=follow(c,clamp(player.off,-5,5),c.st.max*(dd>120?1.18:1));inp.nitro=c.nitro>.3&&dd>90;return inp}
 
 /* ---------- physics ---------- */
 function physics(c,inp,dt){
@@ -1592,7 +1596,9 @@ function track(c,dt){
  const va=c.vx*t.x+c.vz*t.z,gv=slope*va;
  const gE=9.81*(1+(c.isPlayer||c.kind==='ai'?va*va/4900:0));/* gravity plus aerodynamic downforce (about 1 g extra at 250 km/h for a GT3 car) */
  if(c.air<=0){if(va*va*kap<-gE*1.15&&Math.abs(va)>28){c.air=1e-3;c.vy=gv;c.y=ty+.01}else{c.vy=gv;c.y=ty}}
- else{c.air+=dt;c.vy-=gE*dt;c.y+=c.vy*dt;if(c.y<=ty){if(c.isPlayer&&c.air>.2){shake=Math.max(shake,Math.min(.6,(gv-c.vy)*.06));c.sPv-=Math.min(2.5,(gv-c.vy)*.12)}c.y=ty;c.vy=gv;c.air=0}}
+ else{c.air+=dt;c.vy-=gE*dt;c.y+=c.vy*dt;if(c.y<=ty){if(c.isPlayer&&c.air>.2){shake=Math.max(shake,Math.min(.6,(gv-c.vy)*.06));c.sPv-=Math.min(2.5,(gv-c.vy)*.12)}
+   /* owner 2026-12-10: a hard landing bottoms out the car — the underbody scrapes the road and throws sparks */
+   if(c.air>.25&&gv-c.vy>5){const v=Math.hypot(c.vx,c.vz)||1;sparks(c.pos.x,ty+.08,c.pos.z,Math.min(40,Math.round((gv-c.vy)*3)),-c.vx/v,-c.vz/v,Math.min(1.4,(gv-c.vy)*.08));if(c.isPlayer)sfxHit(Math.min(14,(gv-c.vy)*1.2))}c.y=ty;c.vy=gv;c.air=0}}
  const d=(c.pos.x-p.x)*n.x+(c.pos.z-p.z)*n.z;c.off=d;
  const fx=Math.sin(c.h),fz=Math.cos(c.h),cs=Math.abs(fx*t.x+fz*t.z),sn=Math.abs(fx*n.x+fz*n.z);const ext=sn*2.3+cs*1.0;const lim=Math.max(1,HW+.5-ext);
  if(Math.abs(d)>lim){const s=Math.sign(d);c.pos.x-=n.x*(d-s*lim);c.pos.z-=n.z*(d-s*lim);
@@ -1705,9 +1711,12 @@ function updParts(dt){updSparks(dt);for(const p of parts){if(!p.s.visible)contin
 let blink=0;
 function sync(c){const g=c.m.g;g.position.set(c.pos.x,c.y,c.pos.z);g.rotation.y=c.h;g.rotation.x=-Math.atan(c.slp||0);
  {const dt=1/60;/* owner 2026-12-09: more visible body motion — squat on throttle, dive on the brakes, lean in corners, with a little overshoot */
-  const tp=clamp(-(c.isPlayer?c.ax:(c.acc||0))*.0058+(c.boosting?-.025:0),-.1,.085),tr=clamp((c.isPlayer?-c.ay*.0078:-c.vl*.02),-.12,.12);
-  c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.16,.16);c.roll=clamp(c.roll,-.17,.17)}
+  const tp=clamp(-(c.isPlayer?c.ax:(c.acc||0))*.0058+(c.boosting?-.025:0),-.1,.085),tr=clamp((c.isPlayer?-c.ay*.0062:-c.vl*.016),-.075,.075);
+  c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.1,.1);c.roll=clamp(c.roll,-.095,.095)}
  c.m.body.rotation.set(c.pitch,0,c.roll+(c.wreck>0?Math.sin(c.wreck*7)*.08:0));
+ /* owner 2026-12-10: the leaning side of the body went into the road in corners — the body is raised by as much as the roll and
+    pitch would lower its edges, so it leans over the wheels instead of sinking */
+ {const b=c.m.body;if(b.userData.y0===undefined)b.userData.y0=b.position.y;b.position.y=b.userData.y0+Math.abs(Math.sin(c.roll))*(c.m.wid||2)*.42+Math.abs(Math.sin(c.pitch))*(c.m.len||4.6)*.3}
  const vf=c.vfp||0;for(let i=0;i<4;i++){const w=c.m.wheels[i];w.w.rotation.x+=vf*.016/.36;if(i<2)w.pv.rotation.y=c.steer*.42}
  for(const f of c.m.flames){f.visible=c.boosting||!!window.__fb;if(c.boosting){const k=.75+Math.random()*.45;f.scale.set(.9+Math.random()*.2,1,k)}}}
 
@@ -1727,11 +1736,17 @@ function initAudio(){if(AC){AC.resume&&AC.resume();return}try{AC=new(window.Audi
  const so=AC.createOscillator();so.type='triangle';const sg=AC.createGain();sg.gain.value=0;so.connect(sg);sg.connect(master);so.start();
  au={master,os,lp,eg,duck,sq,wd,sc,nx,rd,so,sg,buf,gear:1,thr:0,mixG};
  /* owner 2026-12-10: real engine recordings replace the synth once they are loaded — "Car Engine Loop 96kHz, 4s" by qubodup
-    (CC-BY 3.0) for the mid and high revs, and a CC0 loop by domasx2 for idle and low revs. Both are pitched with the rpm and
-    cross-faded; the old synth stays as a fallback if the files can't be loaded. */
+    (CC-BY 3.0), pitched with the rpm (see below). Earlier a second CC0 loop was
+    cross-faded in too (removed 2026-12-10). The old synth stays as a fallback if the file cannot be loaded. */
  const ld=u=>fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
- Promise.all([ld('audio/engine_lo.wav'),ld('audio/engine_hi.wav')]).then(([lo,hi])=>{const mk=(b,f0)=>{const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.f0=f0;const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(lp);s.start();return {s,g}};
-  au.smp=[mk(lo,43.6),mk(hi,87)];window.__smp=1;mixG.gain.setTargetAtTime(0,AC.currentTime,.1);lp.Q.value=.7}).catch(()=>{})}catch(e){AC=null}}
+ /* owner 2026-12-10: "一直国威国威" — the low loop (0.84 s) repeated audibly and beat against the second recording. Now only the
+    qubodup recording is used, and to hide its 4 s loop it is played by two voices: every 2–3.5 s a new voice starts at a random
+    point of the recording and cross-fades over the old one, so no pattern repeats. */
+ ld('audio/engine_hi.wav').then(hi=>{const E={buf:hi,f0:87,rate:1,v:[],nextT:0,g:AC.createGain()};E.g.gain.value=0;E.g.connect(lp);
+  E.spawn=t=>{const s=AC.createBufferSource();s.buffer=hi;s.loop=true;s.playbackRate.value=E.rate;const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(E.g);s.start(t,Math.random()*hi.duration);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.45);for(const o of E.v){o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.45);o.s.stop(t+.5)}
+   E.v=[{s,g}];E.nextT=t+2+Math.random()*1.5};
+  E.spawn(AC.currentTime+.02);au.smp=E;window.__smp=1;mixG.gain.setTargetAtTime(0,AC.currentTime,.1);lp.Q.value=.7}).catch(()=>{})}catch(e){AC=null}}
 function setMute(m){muted=m;if(au)au.master.gain.setTargetAtTime(m?0:.5,AC.currentTime,.05)}
 /* owner 2026-12-09: background music — "Asphalt Kings" for the race and the menu, "Redline Pursuit" for the police chase.
    Streamed from <audio> elements through the game's master gain (so M / mute silences it too, and it works on iPad,
@@ -1761,7 +1776,7 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  if(run&&au.thr>0&&thr===0&&rpm>.6&&sp>20)sfxPops(2+((Math.random()*3)|0));au.thr=thr;
  if(c.boosting&&!au.wb)sfxNitro();au.wb=c.boosting;
  const f0=34+rpm*150+(c.boosting?12:0);for(const o of au.os)o.frequency.setTargetAtTime(f0*o.m,t,.03);
- if(au.smp){const x=sstep(58,96,f0);[[au.smp[0],Math.cos(x*Math.PI/2)],[au.smp[1],Math.sin(x*Math.PI/2)]].forEach(([l,w])=>{l.s.playbackRate.setTargetAtTime(clamp(f0/l.s.f0,.5,2.6),t,.03);l.g.gain.setTargetAtTime(w*(1.5+thr*.9),t,.05)});
+ if(au.smp){const E=au.smp;E.rate=clamp(f0/E.f0,.5,2.4);if(t>E.nextT)E.spawn(t+.02);for(const o of E.v)o.s.playbackRate.setTargetAtTime(E.rate,t,.03);E.g.gain.setTargetAtTime(1.5+thr*.9,t,.05);
   au.lp.frequency.setTargetAtTime(600+rpm*3800+thr*3200,t,.05)}else
  au.lp.frequency.setTargetAtTime(260+rpm*2100+thr*900,t,.05);au.eg.gain.setTargetAtTime(run?.07+thr*.08+(c.boosting?.05:0):0,t,.08);
  const slip=Math.abs(c.vl||0);au.sq.g.gain.setTargetAtTime(run&&(c.drifting||slip>5)&&sp>10?Math.min(.22,slip*.018):0,t,.05);au.sq.fl.frequency.setTargetAtTime(1300+slip*40+Math.sin(t*17)*120,t,.05);
@@ -1859,7 +1874,7 @@ function update(dt){
   heatCool-=dt;const want=1+heat(),have=cars.filter(c=>c.kind==='police').length;
   if(have<want&&heatCool<=0){spawnCop();heatCool=4;if(have===0)pop('警察来了！','#ff3040')}
   let near=0,dmin=1e9;for(const o of cars){if(o.kind!=='police'||o.wreck>0)continue;const d=Math.hypot(o.pos.x-player.pos.x,o.pos.z-player.pos.z);dmin=Math.min(dmin,d);if(d<12)near++;
-   if(d>480){const back=Math.floor(rnd(110,150));place(o,player.idx-back,clamp(player.off,-5,5),Math.hypot(player.vx,player.vz));o.prog=player.prog-back}}
+   if(d>320){const back=Math.floor(rnd(30,50));place(o,player.idx-back,clamp(player.off,-5,5),Math.hypot(player.vx,player.vz)+6);o.prog=player.prog-back}}
   const psp=Math.hypot(player.vx,player.vz);
   if(near&&psp<14)bust=Math.min(1,bust+dt*.45*near);else bust=Math.max(0,bust-dt*(dmin>40?.35:.15));
   if(bust>=1)finish(false);else if(raceT>=180)finish(true)}
