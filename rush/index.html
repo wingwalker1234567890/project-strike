@@ -173,7 +173,7 @@ body:not(.touch) .touchonly{display:none}body.touch .keys{display:none}
     <div class="lbx"><label class="nk">你的名字 <input id="nick" maxlength="12" placeholder="上榜时显示" autocomplete="off"></label>
     <div class="seg" id="lbSeg"><button data-v="race" class="on">竞速 · 最快完赛</button><button data-v="cop">追捕 · 最高分</button></div>
     <ol id="lbList" class="lbl"><li class="mute">排行榜加载中…</li></ol></div>
-    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
+    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0；低转速引擎声 "racing car engine sound loops" by domasx2 (opengameart.org)，CC0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0</p>
   </div>
 </div>
 <div id="pause" class="box" hidden><div class="in"><h2>暂停</h2><button class="go" id="resume">继续</button><button class="alt" id="restart">重新开始</button><button class="alt" id="toMenu">返回菜单</button></div></div>
@@ -1725,7 +1725,13 @@ function initAudio(){if(AC){AC.resume&&AC.resume();return}try{AC=new(window.Audi
  const mk=(type,f,qq)=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=qq;const g=AC.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(master);s.start();return {g,fl}};
  const sq=mk('bandpass',1700,6),wd=mk('lowpass',600,.7),sc=mk('bandpass',2600,2),nx=mk('highpass',1400,.7),rd=mk('lowpass',160,1);
  const so=AC.createOscillator();so.type='triangle';const sg=AC.createGain();sg.gain.value=0;so.connect(sg);sg.connect(master);so.start();
- au={master,os,lp,eg,duck,sq,wd,sc,nx,rd,so,sg,buf,gear:1,thr:0}}catch(e){AC=null}}
+ au={master,os,lp,eg,duck,sq,wd,sc,nx,rd,so,sg,buf,gear:1,thr:0,mixG};
+ /* owner 2026-12-10: real engine recordings replace the synth once they are loaded — "Car Engine Loop 96kHz, 4s" by qubodup
+    (CC-BY 3.0) for the mid and high revs, and a CC0 loop by domasx2 for idle and low revs. Both are pitched with the rpm and
+    cross-faded; the old synth stays as a fallback if the files can't be loaded. */
+ const ld=u=>fetch(u).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)));
+ Promise.all([ld('audio/engine_lo.wav'),ld('audio/engine_hi.wav')]).then(([lo,hi])=>{const mk=(b,f0)=>{const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.f0=f0;const g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(lp);s.start();return {s,g}};
+  au.smp=[mk(lo,43.6),mk(hi,87)];window.__smp=1;mixG.gain.setTargetAtTime(0,AC.currentTime,.1);lp.Q.value=.7}).catch(()=>{})}catch(e){AC=null}}
 function setMute(m){muted=m;if(au)au.master.gain.setTargetAtTime(m?0:.5,AC.currentTime,.05)}
 /* owner 2026-12-09: background music — "Asphalt Kings" for the race and the menu, "Redline Pursuit" for the police chase.
    Streamed from <audio> elements through the game's master gain (so M / mute silences it too, and it works on iPad,
@@ -1755,6 +1761,8 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  if(run&&au.thr>0&&thr===0&&rpm>.6&&sp>20)sfxPops(2+((Math.random()*3)|0));au.thr=thr;
  if(c.boosting&&!au.wb)sfxNitro();au.wb=c.boosting;
  const f0=34+rpm*150+(c.boosting?12:0);for(const o of au.os)o.frequency.setTargetAtTime(f0*o.m,t,.03);
+ if(au.smp){const x=sstep(58,96,f0);[[au.smp[0],Math.cos(x*Math.PI/2)],[au.smp[1],Math.sin(x*Math.PI/2)]].forEach(([l,w])=>{l.s.playbackRate.setTargetAtTime(clamp(f0/l.s.f0,.5,2.6),t,.03);l.g.gain.setTargetAtTime(w*(1.5+thr*.9),t,.05)});
+  au.lp.frequency.setTargetAtTime(600+rpm*3800+thr*3200,t,.05)}else
  au.lp.frequency.setTargetAtTime(260+rpm*2100+thr*900,t,.05);au.eg.gain.setTargetAtTime(run?.07+thr*.08+(c.boosting?.05:0):0,t,.08);
  const slip=Math.abs(c.vl||0);au.sq.g.gain.setTargetAtTime(run&&(c.drifting||slip>5)&&sp>10?Math.min(.22,slip*.018):0,t,.05);au.sq.fl.frequency.setTargetAtTime(1300+slip*40+Math.sin(t*17)*120,t,.05);
  au.wd.g.gain.setTargetAtTime(run?Math.min(.28,sp*.0035):0,t,.1);au.wd.fl.frequency.setTargetAtTime(300+sp*14,t,.1);
