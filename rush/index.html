@@ -138,7 +138,7 @@ h3{margin:16px 0 8px;font-size:15px;color:var(--mut);font-weight:500}
 .go{display:block;width:100%;margin-top:18px;min-height:58px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--mag),#ff9a2e);font-size:22px;font-weight:700;color:#fff;box-shadow:0 6px 24px rgba(255,106,43,.45)}
 .go:focus-visible,.seg button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .help{color:var(--mut);font-size:14px;margin:12px 0 0}
-body:not(.touch) .touchonly{display:none}body.touch .keys{display:none}
+body:not(.touch) .touchonly{display:none}body.gyro .tb[data-k=left],body.gyro .tb[data-k=right]{display:none}body.touch .keys{display:none}
 .box{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(10,14,22,.6);padding:18px}
 .box .in{width:min(440px,100%);padding:26px;border-radius:18px;background:var(--pan);border:1px solid rgba(255,255,255,.2);text-align:center}
 .box h2{margin:0 0 8px;font-size:40px;line-height:1.1;color:#fff}
@@ -164,6 +164,11 @@ body:not(.touch) .touchonly{display:none}body.touch .keys{display:none}
     <div class="seg" id="qSeg"><button data-v="0">低</button><button data-v="1">中</button><button data-v="2">高</button><button data-v="3">超高</button></div>
     <label class="tg"><input type="checkbox" id="fpsTg">显示帧率与渲染统计</label>
     <label class="tg touchonly"><input type="checkbox" id="autoGas" checked>自动油门（只管转向、漂移和氮气）</label>
+    <div class="touchonly"><h3>转向方式</h3>
+    <div class="seg" id="steerSeg"><button data-v="btn" class="on">按钮 ◀ ▶</button><button data-v="gyro">倾斜设备<small>陀螺仪 · 像方向盘一样左右倾斜</small></button></div>
+    <div class="seg" id="gsSeg" hidden><button data-v="0.7">柔和</button><button data-v="1" class="on">标准</button><button data-v="1.4">灵敏</button></div>
+    <p class="help" id="gyroMsg" hidden></p></div>
+    <label class="tg" id="vibL" hidden><input type="checkbox" id="vibTg" checked>震动反馈（安卓手机；iPhone / iPad 的浏览器不支持）</label>
     <button id="startBtn" class="go">开始比赛</button>
     <p class="help keys">W / ↑ 油门 · S / ↓ 刹车倒车 · A D / ← → 转向 · 空格 漂移 · Shift 氮气 · C 视角 · R 复位 · P 暂停 · M 静音</p>
     <p class="help touchonly">左手 ◀ ▶ 转向，右手 漂移 / 氮气 / 刹车。横屏玩体验更好。</p>
@@ -1360,6 +1365,12 @@ const CARM={};{const gl=new THREE.GLTFLoader(LM);
  for(const [k,f,ry] of [['tbird','car/tbird.glb',Math.PI/2],['ural','car/ural.glb',0],['opel','car/opel.glb',0]]){LM.itemStart(k);gl.load(f,r=>{const o=r.scene;o.rotation.y=ry;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
   o.traverse(m=>{if(m.isMesh){m.castShadow=true;const mt=m.material;if(mt.map)mt.map.anisotropy=Math.min(4,maxAni);if(mt.transmission){mt.transmission=0;mt.transparent=true;mt.opacity=.55;mt.depthWrite=false}}});
   const sz=bb.getSize(new THREE.Vector3());(CARM.models=CARM.models||[]).push({k,w,len:sz.z,wid:sz.x,hgt:sz.y});LM.itemEnd(k)},undefined,e=>{console.error(e);LM.itemEnd(k)})}
+ /* owner 2026-12-11: the owner's Smart (yellow/black, plate 8888) as a car the player can pick; scaled to a real Smart forfour
+    (3.49 m long), front +z */
+ LM.itemStart('smart');gl.load('car/smart.glb',r=>{const o=r.scene;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
+  o.scale.setScalar(3.49/(bb.max.z-bb.min.z));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+  o.traverse(m=>{if(m.isMesh){m.castShadow=true;const mt=m.material;if(mt.map)mt.map.anisotropy=Math.min(4,maxAni)}});
+  const sz=bb.getSize(new THREE.Vector3());CARM.smart={k:'smart',w,len:sz.z,wid:sz.x,hgt:sz.y};LM.itemEnd('smart');if(state==='menu')showroom()},undefined,e=>{console.error(e);LM.itemEnd('smart')});
  /* owner 2026-12-09: sixteen more everyday cars for the traffic (one file, one node per car, already at real size, front +z) */
  LM.itemStart('traffic16');gl.load('car/traffic16.glb',r=>{for(const n of r.scene.children.slice()){const w=new THREE.Group();w.add(n);w.updateMatrixWorld(true);{const b0=new THREE.Box3().setFromObject(w);n.position.x-=(b0.min.x+b0.max.x)/2;n.position.z-=(b0.min.z+b0.max.z)/2;n.position.y-=b0.min.y}/* keep the node's own transform: mesh quantisation stores its offset and scale there */
    n.traverse(m=>{if(m.isMesh){m.castShadow=true;if(m.material.map)m.material.map.anisotropy=Math.min(4,maxAni)}});
@@ -1396,6 +1407,7 @@ function modelCar(md){const g=new THREE.Group(),body=new THREE.Group();g.rotatio
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(md.wid+.5,md.len+.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);return {g,body,wheels,flames:[],bar:[],len:md.len,wid:md.wid,hgt:md.hgt}}
 function makeCar(col,kind){
  if(kind==='traffic'&&(CARM.models&&CARM.models.length||CARM.truck)){const pool=(CARM.models||[]).slice();const r=Math.floor(Math.random()*(pool.length+(CARM.truck?1:0)));return r<pool.length?modelCar(pool[r]):truckCar()}
+ if(kind==='player'&&CARS[sel].model&&CARM[CARS[sel].model])return modelCar(CARM[CARS[sel].model]);
  if((kind==='player'||kind==='ai')&&CARM.hi&&CARM.lo)return glbCar(col,kind,kind==='player'&&col===CARS[0].color);
  const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);
  const sport=kind==='player'||kind==='ai';
@@ -1427,7 +1439,8 @@ function makeCar(col,kind){
 const CARS=[
  {name:'疾风 GT',desc:'均衡 · 新手首选',brk:86,color:0x2a62c9,acc:24,max:74,grip:7.6,turn:2.1},
  {name:'赤焰 V8',desc:'极速 · 直道之王',brk:80,color:0xb3121b,acc:22,max:81,grip:6.6,turn:1.9},
- {name:'紫电 S',desc:'操控 · 漂移专家',brk:92,color:0x6a2d9a,acc:26,max:71,grip:8.8,turn:2.4}];
+ {name:'紫电 S',desc:'操控 · 漂移专家',brk:92,color:0x6a2d9a,acc:26,max:71,grip:8.8,turn:2.4},
+ {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart'}];
 const AICOL=[0xe8b512,0xe9e9ec,0x18181b,0xd8571b,0x2f8a5a],AINAME=['Marco','Elise','Luca','Sofia','Matteo'];
 const TRCOL=[0x8a8f99,0x3d4a66,0xc9c2b0,0x5a2f3a,0x2f5a4a,0xdedede,0x2a2a30,0x7a5a2a,0x9a2a22,0x4a6a8a];
 const LANES=[-5.3,0,5.3];
@@ -1442,7 +1455,7 @@ function clearCars(){cars.forEach(c=>scene.remove(c.m.g));cars=[]}
 function makePlayer(){const st=CARS[sel];player=newCar('player',st,st.color);player.name='你 (Player)';cars.push(player)}
 
 function setup(){
- clearCars();makePlayer();styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=mode==='cop'?1.5:3;finishOrder=0;resultT=0;shake=0;
+ clearCars();makePlayer();styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=mode==='cop'?1.5:3;finishOrder=0;window.__gyroCenter();resultT=0;shake=0;
  if(mode==='race'){
   const slots=[];for(let r=0;r<3;r++)for(const l of[-3.2,3.2])slots.push([N-12-r*7,l]);let a=0;
   for(let s=0;s<6;s++){const [i,l]=slots[s];
@@ -1477,10 +1490,33 @@ document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;
  const on=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}tch[k]=1;b.classList.add('on')};
  const off=()=>{tch[k]=0;b.classList.remove('on')};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
+/* owner 2026-12-11: tilt steering (gyroscope) for phones and iPads, and vibration feedback on Android.
+   The tilt is worked out from the gravity direction in the plane of the screen, whichever way the device is turned, so it is
+   the same on iOS and Android and works whether the device is held upright or tipped back. Steering = how far the screen is
+   tilted left/right from where it was held when the race started (small dead zone, then proportional, full lock at ~26°). */
+const GY={on:false,k:+(store.gs||1),tilt:0,zero:0,ok:0};
+function gyroTilt(e){const d2r=Math.PI/180,b=e.beta*d2r,g=e.gamma*d2r;const dx=Math.sin(g)*Math.cos(b),dy=-Math.sin(b),dz=-Math.cos(g)*Math.cos(b);
+ let o=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);o=((o%360)+360)%360*d2r;
+ const sx=Math.cos(o)*dx-Math.sin(o)*dy,sy=Math.sin(o)*dx+Math.cos(o)*dy;return Math.atan2(sx,Math.hypot(sy,dz))/d2r}
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;GY.tilt=gyroTilt(e);GY.ok=performance.now()});
+function gyroSteer(){if(!GY.on||performance.now()-GY.ok>800)return null;let a=GY.tilt-GY.zero;const dz=2.2,full=26/GY.k;
+ const m=Math.max(0,Math.abs(a)-dz)/(full-dz);return -Math.sign(a)*Math.min(1,Math.pow(m,1.25))}
+window.__gyroCenter=()=>{GY.zero=clamp(GY.tilt,-15,15)};
+function setSteer(v,fromClick){const msg=$('gyroMsg');
+ const apply=on=>{GY.on=on;document.body.classList.toggle('gyro',on);$('gsSeg').hidden=!on;document.querySelectorAll('#steerSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(on?'gyro':'btn')));store.steer=on?'gyro':'btn';save()};
+ if(v!=='gyro'){apply(false);msg.hidden=true;return}
+ const ask=window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function';
+ if(ask&&fromClick){DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted'){apply(true);msg.hidden=false;msg.textContent='已开启：开赛时手里拿着的角度就是“正中”。'}else{apply(false);msg.hidden=false;msg.textContent='没有得到“运动与方向”权限，仍用按钮转向。要开启，请重新打开这个页面再选一次并点“允许”。'}}).catch(()=>{apply(false);msg.hidden=false;msg.textContent='这台设备不能使用陀螺仪，仍用按钮转向。'})}
+ else if(ask){apply(false)}/* iOS asks again after a reload: needs a tap */
+ else{apply(true);msg.hidden=false;msg.textContent='已开启：开赛时手里拿着的角度就是“正中”。';setTimeout(()=>{if(!GY.ok){apply(false);msg.textContent='没有读到陀螺仪数据，仍用按钮转向。'}},1500)}}
+/* vibration: Android browsers only (Safari on iPhone / iPad has no vibration for web pages) */
+const canVib=isTouch&&typeof navigator.vibrate==='function';let vibOn=store.vib!==false,vibT=0;
+function buzz(p){if(!canVib||!vibOn)return;const n=performance.now();if(n-vibT<70)return;vibT=n;try{navigator.vibrate(p)}catch(e){}}
 function pInput(){
  const L=keys.ArrowLeft||keys.KeyA||tch.left,R=keys.ArrowRight||keys.KeyD||tch.right,br=keys.ArrowDown||keys.KeyS||tch.brake;
  const gas=keys.ArrowUp||keys.KeyW||tch.gas||(isTouch&&autoGas&&!br);
- return {gas:gas?1:0,brake:br?1:0,steer:(L?1:0)-(R?1:0),hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
+ const gs=(L||R)?null:gyroSteer();
+ return {gas:gas?1:0,brake:br?1:0,steer:gs!==null?gs:(L?1:0)-(R?1:0),analog:gs!==null,hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
 function resetPlayer(){if(!player||!(state==='run'||state==='count'))return;place(player,player.idx,clamp(player.off,-5.3,5.3));player.drifting=false;shake=0}
 
 /* ---------- AI ---------- */
@@ -1532,7 +1568,7 @@ function physics(c,inp,dt){
  if(vf>maxS)vf-=(vf-maxS)*1.6*dt;
  if(c.isPlayer){/* owner 2026-12-09: "方向盘一打就过头". Keys / touch buttons are on-off, so the wheel is turned in gradually (slower the
    faster you go, like NFS on a keyboard) and comes back to centre quickly; a tap now gives a small correction, not a swerve */
-  const ps=Math.abs(vf),tgt=inp.steer,back=tgt===0||tgt*c.steer<0;const rate=back?7.5:3.2/(1+ps/45);const d=tgt-c.steer;c.steer+=clamp(d,-rate*dt,rate*dt)}
+  const ps=Math.abs(vf),tgt=inp.steer,back=tgt===0||tgt*c.steer<0;const rate=inp.analog?(back?9:6/(1+ps/60)):back?7.5:3.2/(1+ps/45);const d=tgt-c.steer;c.steer+=clamp(d,-rate*dt,rate*dt)}
  else c.steer+=(inp.steer-c.steer)*Math.min(1,dt*5);
  if(c.isPlayer&&c.wreck<=0&&c.air<=.12){playerDyn(c,inp,vf,vl,v0,fx,fz,rx,rz,dt);track(c,dt);return}
  if(c.isPlayer&&c.wreck<=0){/* airborne: no tyre contact, so no steering, throttle or braking; the car keeps its momentum and yaw rate, with only air drag */
@@ -1764,7 +1800,7 @@ document.getElementById('musBtn').addEventListener('click',e=>{e.preventDefault(
 document.getElementById('musBtn').style.opacity=MUS.on?1:.45;
 function burst(t,dur,type,f,q,vol){const s=AC.createBufferSource();s.buffer=au.buf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(au.master);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
-function sfxHit(j){if(!au)return;const t=AC.currentTime;burst(t,.35,'lowpass',700,1,Math.min(.9,j/20));burst(t,.12,'bandpass',2200,3,Math.min(.4,j/40))}
+function sfxHit(j){buzz(Math.round(Math.min(160,25+j*7)));if(!au)return;const t=AC.currentTime;burst(t,.35,'lowpass',700,1,Math.min(.9,j/20));burst(t,.12,'bandpass',2200,3,Math.min(.4,j/40))}
 /* owner 2026-12-10: "换挡声太频繁、太重复" — every shift now sounds a little different: how deep and long the engine dips, the
    pitch of the clunk, and now and then a turbo "pssh" or an exhaust crackle instead of the same click every time */
 function sfxShift(hard){const t=AC.currentTime,dip=rnd(.22,.5)*(hard?.8:1.2),len=rnd(.12,.22);au.duck.gain.cancelScheduledValues(t);au.duck.gain.setValueAtTime(Math.min(.7,dip),t);au.duck.gain.linearRampToValueAtTime(1,t+len);
@@ -1781,9 +1817,9 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  if(sp>gear*gs*1.0&&gear<5&&okT)gear++;else if(gear>1&&sp<(gear-1)*gs-.18*gs&&okT)gear--;if(sp<3)gear=1;
  const w=clamp((sp-(gear-1)*gs)/gs,-.2,1.12),rpm=clamp(gear===1?.15+w*.85:.32+w*.68,.12,1.08);c.gear=gear;
  const run=state==='run'||state==='count'||state==='done';const thr=run?(window.__auto?1:pInput().gas):0;
- if(gear!==au.gear)au.gT=t;if(run&&gear>au.gear&&sp>8&&t-(au.sT||0)>1.4){sfxShift(thr>.6);au.sT=t}au.gear=gear;
+ if(gear!==au.gear)au.gT=t;if(run&&gear>au.gear&&sp>8&&t-(au.sT||0)>1.4){sfxShift(thr>.6);au.sT=t;buzz(12)}au.gear=gear;
  if(run&&au.thr>0&&thr===0&&rpm>.6&&sp>20)sfxPops(2+((Math.random()*3)|0));au.thr=thr;
- if(c.boosting&&!au.wb)sfxNitro();au.wb=c.boosting;
+ if(c.boosting&&!au.wb){sfxNitro();buzz([35,40,60])}au.wb=c.boosting;
  const f0=34+rpm*150+(c.boosting?12:0);for(const o of au.os)o.frequency.setTargetAtTime(f0*o.m,t,.03);
  if(au.smp){const E=au.smp;E.rate=clamp(f0/E.f0,.5,2.4);if(t>E.nextT)E.spawn(t+.02);for(const o of E.v)o.s.playbackRate.setTargetAtTime(E.rate,t,.03);E.g.gain.setTargetAtTime(1.5+thr*.9,t,.05);
   au.lp.frequency.setTargetAtTime(600+rpm*3800+thr*3200,t,.05)}else
@@ -1793,7 +1829,7 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  au.rd.g.gain.setTargetAtTime(run?Math.min(.35,sp*.005):0,t,.1);
  au.nx.g.gain.setTargetAtTime(run&&c.boosting?.13:0,t,.06);
  if(!au.rb){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type='square';o2.type='triangle';o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(au.master);o1.start();o2.start();au.rb={g,o1,o2}}
- {const f=Math.max(6,sp/1.5);au.rb.o1.frequency.setTargetAtTime(f,t,.03);au.rb.o2.frequency.setTargetAtTime(f*2,t,.03);au.rb.g.gain.setTargetAtTime(run&&onKerb?Math.min(.3,.12+sp*.004):0,t,.03)}
+ {const f=Math.max(6,sp/1.5);au.rb.o1.frequency.setTargetAtTime(f,t,.03);au.rb.o2.frequency.setTargetAtTime(f*2,t,.03);au.rb.g.gain.setTargetAtTime(run&&onKerb?Math.min(.3,.12+sp*.004):0,t,.03);if(run&&onKerb&&t-(au.kv||0)>.13){au.kv=t;buzz(14)}}
  c.scrape=(c.scrape||0)-1/60;au.sc.g.gain.setTargetAtTime(run&&c.scrape>0&&sp>6?Math.min(.3,sp*.006):0,t,.03);au.sc.fl.frequency.setTargetAtTime(1800+Math.random()*1600,t,.02);
  let cd=1e9;if(mode==='cop')for(const o of cars)if(o.kind==='police'&&o.alive&&o.wreck<=0)cd=Math.min(cd,Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z));
  au.sg.gain.setTargetAtTime(run&&cd<200?.07*(1-cd/200):0,t,.1);au.so.frequency.setTargetAtTime(Math.sin(t*5)>0?720:960,t,.02)}
@@ -1912,11 +1948,15 @@ function bestLine(){const r=store['race'+sel];$('crLine').textContent=(store.cr|
 
 $('carList').innerHTML=CARS.map((c,i)=>{const col='#'+c.color.toString(16).padStart(6,'0');
  return `<button class="card${i?'':' on'}" data-i="${i}" style="--c:${col}"><span class="sw"></span><span><b>${c.name}</b><small>${c.desc}</small></span><span>
- <span class="st">速度<i style="--w:${Math.round(c.max/81*100)}%"></i></span><span class="st">加速<i style="--w:${Math.round(c.acc/26*100)}%"></i></span><span class="st">操控<i style="--w:${Math.round((c.grip+c.turn*3)/(8.8+7.2)*100)}%"></i></span><span class="st">制动<i style="--w:${c.brk}%"></i></span></span></button>`}).join('');
+ <span class="st">速度<i style="--w:${Math.round(c.max/81*100)}%"></i></span><span class="st">加速<i style="--w:${Math.round(c.acc/26*100)}%"></i></span><span class="st">操控<i style="--w:${Math.min(100,Math.round((c.grip+c.turn*3)/(8.8+7.2)*100))}%"></i></span><span class="st">制动<i style="--w:${c.brk}%"></i></span></span></button>`}).join('');
 $('carList').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;sel=+b.dataset.i;document.querySelectorAll('.card').forEach(x=>x.classList.toggle('on',x===b));showroom();bestLine()});
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v)})}
 seg('modeSeg',v=>{mode=v;$('startBtn').textContent=v==='race'?'开始比赛':'开始追捕'});
 seg('diffSeg',v=>{diff=+v});
+seg('steerSeg',v=>setSteer(v,true));seg('gsSeg',v=>{GY.k=+v;store.gs=+v;save()});
+document.querySelectorAll('#gsSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===GY.k));
+if(isTouch&&store.steer==='gyro')setSteer('gyro',false);
+if(canVib){$('vibL').hidden=false;$('vibTg').checked=vibOn;$('vibTg').addEventListener('change',e=>{vibOn=e.target.checked;store.vib=vibOn;save();if(vibOn)buzz(40)})}
 document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===QL));
 seg('qSeg',v=>{store.q=+v;save();if(+v!==QL){$('load').hidden=false;$('load').textContent='正在切换画质…';setTimeout(()=>location.reload(),60)}});
 $('fpsTg').checked=!!store.fps;$('fps').hidden=!store.fps;$('fpsTg').addEventListener('change',e=>{store.fps=e.target.checked;save();$('fps').hidden=!store.fps});
