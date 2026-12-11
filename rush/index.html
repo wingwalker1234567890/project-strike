@@ -121,7 +121,7 @@ body.touch #bustBox{top:132px}
 h1{margin:0;font-size:clamp(44px,8vw,76px);line-height:1.02;color:#fff;text-shadow:0 4px 24px rgba(255,106,43,.55)}
 .sub{margin:6px 0 12px;color:#ffd9a8;font-size:16px}
 h3{margin:16px 0 8px;font-size:15px;color:var(--mut);font-weight:500}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card{text-align:left;padding:10px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);min-height:44px}
 .card.on{border-color:var(--mag);background:rgba(255,106,43,.12)}
 .card b{display:block;font-size:17px}.card small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
@@ -1496,7 +1496,13 @@ document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;
    tilted left/right from where it was held when the race started (small dead zone, then proportional, full lock at ~26°). */
 const GY={on:false,k:+(store.gs||1),tilt:0,zero:0,ok:0};
 function gyroTilt(e){const d2r=Math.PI/180,b=e.beta*d2r,g=e.gamma*d2r;const dx=Math.sin(g)*Math.cos(b),dy=-Math.sin(b),dz=-Math.cos(g)*Math.cos(b);
- let o=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);o=((o%360)+360)%360*d2r;
+ /* owner 2026-12-11: on the iPad in landscape the car kept pulling left — the reported screen angle can't be trusted there.
+    Which way the screen is turned now comes from gravity itself (the device edge that points up), checked against the
+    page's own shape (wider than tall = landscape); the browser's angle is only used when the device lies nearly flat. */
+ const land=innerWidth>innerHeight;let o;
+ if(land&&Math.abs(dx)>.25)o=dx<0?90:270;else if(!land&&Math.abs(dy)>.25)o=dy<0?0:180;
+ else{o=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(window.orientation||0);o=((o%360)+360)%360}
+ GY.o=o;o*=d2r;
  const sx=Math.cos(o)*dx-Math.sin(o)*dy,sy=Math.sin(o)*dx+Math.cos(o)*dy;return Math.atan2(sx,Math.hypot(sy,dz))/d2r}
 addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;GY.tilt=gyroTilt(e);GY.ok=performance.now()});
 function gyroSteer(){if(!GY.on||performance.now()-GY.ok>800)return null;let a=GY.tilt-GY.zero;const dz=2.2,full=26/GY.k;
