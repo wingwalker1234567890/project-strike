@@ -2137,11 +2137,68 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
  {const v=new THREE.Vector3(c.pos.x+Math.sin(c.h)*60,c.y+1,c.pos.z+Math.cos(c.h)*60).project(camera);blurC.set(clamp(v.x*.5+.5,.2,.8),clamp(v.y*.5+.5,.3,.8))}}
 let camA=0,blurS=0,onKerb=false;const blurC=new THREE.Vector2(.5,.56);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+/* ---------- surf: foam and spray where the sea meets the coast, the sea stacks and the moored boats ---------- */
+const SURF=(()=>{const pts=[];
+ // coastline: walk around the island, find the outermost place where the ground leaves the sea
+ const M=QL<1?2200:3600;
+ for(let k=0;k<M;k++){const a=-Math.PI+k/M*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a),R0=coastR(a);let r=R0+120,prev=hN(ocx+ca*r,ocz+sa*r);
+  for(r=R0+118;r>R0-120;r-=2){const h=hN(ocx+ca*r,ocz+sa*r);if(h>=0&&prev<0){let lo=r,hi=r+2;for(let it=0;it<10;it++){const m=(lo+hi)/2;hN(ocx+ca*m,ocz+sa*m)>=0?lo=m:hi=m}
+    const x=ocx+ca*lo,z=ocz+sa*lo,e=.8,gx=hN(x+e,z)-hN(x-e,z),gz=hN(x,z+e)-hN(x,z-e),gl=Math.hypot(gx,gz)||1;pts.push([x,z,-gx/gl,-gz/gl]);break}prev=h}}
+ // sea stacks
+ for(const [sx,sz,sr] of STACKS){const n=Math.max(24,Math.round(sr*2*Math.PI/1.6));for(let k=0;k<n;k++){const a=k/n*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);let r=sr;
+  if(hN(sx+ca*r,sz+sa*r)>=0)continue;for(;r>1;r-=.5)if(hN(sx+ca*r,sz+sa*r)>=0)break;if(r<=1)continue;pts.push([sx+ca*r,sz+sa*r,ca,sa])}}
+ // moored boats: an oval around each hull (they only bob up and down, so the foam can stay put)
+ for(const b of boats){const ry=b.rotation.y;b.rotation.y=0;b.updateMatrixWorld(true);const bb=new THREE.Box3();b.traverse(o=>{if(o.isMesh&&o.geometry){o.geometry.computeBoundingBox();const q=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);if(q.min.y<1.2)bb.union(q)}});b.rotation.y=ry;b.updateMatrixWorld(true);
+  if(bb.isEmpty())continue;const cx=(bb.min.x+bb.max.x)/2-b.position.x,cz=(bb.min.z+bb.max.z)/2-b.position.z,hx=(bb.max.x-bb.min.x)/2,hz=(bb.max.z-bb.min.z)/2,c=Math.cos(ry),sn=Math.sin(ry);
+  const n=Math.max(10,Math.round((hx+hz)*2.2));for(let k=0;k<n;k++){const a=k/n*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a),ex=Math.sign(ca)*Math.abs(ca)**.4,ez=Math.sign(sa)*Math.abs(sa)**.4,lx=cx+ex*hx,lz=cz+ez*hz,nx=Math.sign(ca)*Math.abs(ca)**1.6/hx,nz=Math.sign(sa)*Math.abs(sa)**1.6/hz,nl=Math.hypot(nx,nz)||1;
+   const wx=lx*c+lz*sn,wz=-lx*sn+lz*c,wnx=(nx*c+nz*sn)/nl,wnz=(-nx*sn+nz*c)/nl;pts.push([b.position.x+wx,b.position.z+wz,wnx,wnz,1])}}
+ const geo=new THREE.PlaneGeometry(7,5.5);geo.rotateX(-Math.PI/2);geo.translate(0,0,2.4);
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false,
+  uniforms:{uTime:{value:0},fogC:{value:scene.fog.color}},
+  vertexShader:'attribute float aPh;varying vec2 vUv;varying float vPh;varying vec3 vW;void main(){vUv=uv;vPh=aPh;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform float uTime;uniform vec3 fogC;varying vec2 vUv;varying float vPh;varying vec3 vW;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){float y=1.-vUv.y;float cyc=fract(uTime*.12+vPh);float front=.15+.75*sqrt(cyc);float life=1.-smoothstep(.55,1.,cyc);
+   float nz=n2(vW.xz*1.5+uTime*.25)*.6+n2(vW.xz*3.9-uTime*.4)*.4;
+   float band=smoothstep(front+.18,front-.05,y)*smoothstep(front-.55,front-.1,y);
+   float lace=smoothstep(.42,.72,nz+band*.45)*band*life;
+   float edge=smoothstep(.28,0.,y)*(.45+.55*nz)*(.6+.4*sin(uTime*1.7+vPh*6.3));
+   float a=max(lace,edge)*smoothstep(0.,.18,vUv.x)*smoothstep(1.,.82,vUv.x);
+   float holes=n2(vW.xz*6.5+vec2(uTime*.3,-uTime*.2))*.65+n2(vW.xz*13.-uTime*.5)*.35;a*=smoothstep(.32,.62,holes+edge*.25);
+   float d=distance(vW,cameraPosition);a*=1.-smoothstep(380.,620.,d);if(a<.02)discard;
+   vec3 col=mix(vec3(.93,.97,1.),fogC,smoothstep(500.,4200.,d));gl_FragColor=vec4(col,min(.92,a*1.1));}`});
+ const foam=new THREE.InstancedMesh(geo,mat,Math.max(1,pts.length)),ph=new Float32Array(pts.length),Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
+ pts.forEach(([x,z,nx,nz,bt],i)=>{E.set(0,Math.atan2(nx,nz),0);Q.setFromEuler(E);const sc=bt?.32:1;S.set((.8+Math.random()*.5)*sc,1,(.8+Math.random()*.4)*sc);Mx.compose(V.set(x,.05,z),Q,S);foam.setMatrixAt(i,Mx);
+  ph[i]=((x*.031+z*.017)%1+1)%1*.6+Math.random()*.4});
+ geo.setAttribute('aPh',new THREE.InstancedBufferAttribute(ph,1));foam.instanceMatrix.needsUpdate=true;foam.frustumCulled=false;foam.renderOrder=2;foam.name='surf-foam';scene.add(foam);
+ // spray: bursts of droplets thrown up where the wave hits, only near the camera
+ const SP=QL<1?500:1200,pos=new Float32Array(SP*3).fill(-9999),al=new Float32Array(SP),sz=new Float32Array(SP),vel=new Float32Array(SP*3),life=new Float32Array(SP);
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('alpha',new THREE.BufferAttribute(al,1));sg.setAttribute('sz',new THREE.BufferAttribute(sz,1));
+ const smat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{uS:{value:innerHeight*.6}},
+  vertexShader:'attribute float alpha,sz;uniform float uS;varying float vA;void main(){vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(sz*uS/max(.1,-mv.z),1.,64.);}',
+  fragmentShader:'varying float vA;void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.;float a=(1.-smoothstep(.35,1.,d))*vA;if(a<.02)discard;gl_FragColor=vec4(.95,.98,1.,a);}'});
+ const spray=new THREE.Points(sg,smat);spray.frustumCulled=false;spray.renderOrder=3;spray.name='surf-spray';scene.add(spray);
+ const bk=new Map();pts.forEach((q,i)=>{const k=Math.floor(q[0]/60)+','+Math.floor(q[1]/60);(bk.get(k)||bk.set(k,[]).get(k)).push(i)});
+ let si=0,acc=0;
+ function tick(dt,t){mat.uniforms.uTime.value=t;smat.uniforms.uS.value=innerHeight*.6/Math.tan(camera.fov*Math.PI/360);
+  const cx=camera.position.x,cz=camera.position.z;acc+=dt;
+  // a few bursts a second from shore spots within ~120 m
+  while(acc>.09){acc-=.09;const near=[];const gx=Math.floor(cx/60),gz=Math.floor(cz/60);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=bk.get((gx+a)+','+(gz+b));if(l)near.push(l)}
+   if(!near.length)break;const l=near[Math.floor(Math.random()*near.length)],q=pts[l[Math.floor(Math.random()*l.length)]];if(q[4]&&Math.random()<.7)continue;
+   const d=Math.hypot(q[0]-cx,q[1]-cz);if(d>130)continue;const n=q[4]?4:10+Math.floor(Math.random()*12);
+   for(let j=0;j<n;j++){const k=si++%SP,o=.6+Math.random()*1.4,up=(q[4]?1.2:2.6)+Math.random()*(q[4]?1:3.2);
+    pos[k*3]=q[0]+q[2]*o+(Math.random()-.5)*2.2;pos[k*3+1]=.2;pos[k*3+2]=q[1]+q[3]*o+(Math.random()-.5)*2.2;
+    vel[k*3]=q[2]*(.6+Math.random()*1.4)+(Math.random()-.5);vel[k*3+1]=up;vel[k*3+2]=q[3]*(.6+Math.random()*1.4)+(Math.random()-.5);life[k]=1;sz[k]=.25+Math.random()*.45}}
+  for(let k=0;k<SP;k++){if(life[k]<=0){al[k]=0;continue}life[k]-=dt*.75;vel[k*3+1]-=9.8*dt*.55;pos[k*3]+=vel[k*3]*dt;pos[k*3+1]+=vel[k*3+1]*dt;pos[k*3+2]+=vel[k*3+2]*dt;
+   if(pos[k*3+1]<0)life[k]=0;al[k]=Math.max(0,Math.min(1,life[k]*2.2))*.75;sz[k]*=1+dt*.5}
+  sg.attributes.position.needsUpdate=true;sg.attributes.alpha.needsUpdate=true;sg.attributes.sz.needsUpdate=true}
+ window.__surf={n:pts.length,boatsN:pts.filter(q=>q[4]).length,pts,R:()=>[renderer,scene,camera]};return{tick,pts}})();
 let last=performance.now();const FT=[];let fpsT=0;
 function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const dt=Math.min(.05,rawDt);last=now;
  if(store.fps){FT.push(rawDt*1000);if(FT.length>120)FT.shift();fpsT-=rawDt;if(fpsT<=0){fpsT=.5;const a=FT.reduce((x,y)=>x+y,0)/FT.length,mx=Math.max(...FT),ri=renderer.info;$('fps').textContent=`${(1000/a).toFixed(0)} FPS · 帧时间 ${a.toFixed(1)} ms（最慢 ${mx.toFixed(0)}）\n画质 ${['低','中','高','超高'][QL]} · 绘制调用 ${ri.render.calls} · 三角面 ${(ri.render.triangles/1e6).toFixed(2)}M · 纹理 ${ri.memory.textures} · 几何体 ${ri.memory.geometries}`}}
  if(state==='load')return;
- windU.value=now/1000;flameU.value=now/1000;for(const w of windmills)w.rotation.z-=dt*.6;for(const b of boats){b.position.y=.15+Math.sin(windU.value*1.2+b.userData.b)*.25;b.rotation.z=Math.sin(windU.value+b.userData.b)*.05}blink+=dt*4;if(blink>1)blink=0;M.red.emissiveIntensity=blink>.5?3:.1;M.blue.emissiveIntensity=blink>.5?.1:3;
+ windU.value=now/1000;flameU.value=now/1000;for(const w of windmills)w.rotation.z-=dt*.6;for(const b of boats){b.position.y=.15+Math.sin(windU.value*1.2+b.userData.b)*.25;b.rotation.z=Math.sin(windU.value+b.userData.b)*.05}SURF.tick(dt,windU.value);blink+=dt*4;if(blink>1)blink=0;M.red.emissiveIntensity=blink>.5?3:.1;M.blue.emissiveIntensity=blink>.5?.1:3;
  if(state!=='pause'&&state!=='menu'){update(dt/2);update(dt/2);for(const c of cars)sync(c);updHud();updAudio()}
  mpTick(dt);
  if(state==='menu')sync(player);
