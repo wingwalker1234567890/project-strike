@@ -1765,14 +1765,23 @@ document.getElementById('musBtn').style.opacity=MUS.on?1:.45;
 function burst(t,dur,type,f,q,vol){const s=AC.createBufferSource();s.buffer=au.buf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(au.master);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
 function sfxHit(j){if(!au)return;const t=AC.currentTime;burst(t,.35,'lowpass',700,1,Math.min(.9,j/20));burst(t,.12,'bandpass',2200,3,Math.min(.4,j/40))}
-function sfxShift(){const t=AC.currentTime;au.duck.gain.cancelScheduledValues(t);au.duck.gain.setValueAtTime(.25,t);au.duck.gain.linearRampToValueAtTime(1,t+.16);burst(t,.09,'bandpass',260,2,.5);burst(t+.02,.05,'highpass',3000,1,.12)}
+/* owner 2026-12-10: "换挡声太频繁、太重复" — every shift now sounds a little different: how deep and long the engine dips, the
+   pitch of the clunk, and now and then a turbo "pssh" or an exhaust crackle instead of the same click every time */
+function sfxShift(hard){const t=AC.currentTime,dip=rnd(.22,.5)*(hard?.8:1.2),len=rnd(.12,.22);au.duck.gain.cancelScheduledValues(t);au.duck.gain.setValueAtTime(Math.min(.7,dip),t);au.duck.gain.linearRampToValueAtTime(1,t+len);
+ const r=Math.random();burst(t,rnd(.06,.11),'bandpass',rnd(180,340),rnd(1.5,3),rnd(.25,.45)*(hard?1:.6));
+ if(r<.3)burst(t+.01,rnd(.18,.3),'highpass',rnd(2500,4200),.8,rnd(.06,.11));
+ else if(r<.5&&hard)sfxPops(1+((Math.random()*2)|0));
+ else if(r<.7)burst(t+.02,.04,'highpass',rnd(2600,3600),1,rnd(.05,.1))}
 function sfxPops(n){const t=AC.currentTime;for(let k=0;k<n;k++){const tt=t+.05+k*rnd(.05,.12);burst(tt,.05,'bandpass',rnd(500,900),1.5,rnd(.25,.5))}}
 function sfxNitro(){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(900,t+.5);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+.6);const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=900;o.connect(f);f.connect(g);g.connect(au.master);o.start(t);o.stop(t+.65);burst(t,.5,'highpass',1500,.7,.25)}
-function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,c.vfp||0),gs=c.st.max/6;
- const gear=Math.min(6,Math.floor(sp/gs)+1),w=(sp-(gear-1)*gs)/gs,rpm=gear===1?.15+w*.85:.32+w*.68;c.gear=gear;
+function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,c.vfp||0),gs=c.st.max/5;
+ /* 5 gears with hysteresis: no shift up and down again when the speed hovers at a gear boundary, and at least 0.9 s per gear */
+ if(!au.gT)au.gT=0;let gear=au.gear||1;const okT=t-au.gT>.9;
+ if(sp>gear*gs*1.0&&gear<5&&okT)gear++;else if(gear>1&&sp<(gear-1)*gs-.18*gs&&okT)gear--;if(sp<3)gear=1;
+ const w=clamp((sp-(gear-1)*gs)/gs,-.2,1.12),rpm=clamp(gear===1?.15+w*.85:.32+w*.68,.12,1.08);c.gear=gear;
  const run=state==='run'||state==='count'||state==='done';const thr=run?(window.__auto?1:pInput().gas):0;
- if(run&&gear>au.gear&&sp>8)sfxShift();au.gear=gear;
+ if(gear!==au.gear)au.gT=t;if(run&&gear>au.gear&&sp>8&&t-(au.sT||0)>1.4){sfxShift(thr>.6);au.sT=t}au.gear=gear;
  if(run&&au.thr>0&&thr===0&&rpm>.6&&sp>20)sfxPops(2+((Math.random()*3)|0));au.thr=thr;
  if(c.boosting&&!au.wb)sfxNitro();au.wb=c.boosting;
  const f0=34+rpm*150+(c.boosting?12:0);for(const o of au.os)o.frequency.setTargetAtTime(f0*o.m,t,.03);
