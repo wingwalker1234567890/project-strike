@@ -4429,6 +4429,19 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
         float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
         float fbm(vec2 p){ return vn(p) * 0.5 + vn(p * 2.1) * 0.27 + vn(p * 4.3) * 0.15 + vn(p * 8.7) * 0.08; }
+        // oil brush dabs: on a jittered grid every dab gets its own direction (following the form where it is clear), length
+        // and bristle texture; the height field they make is what the impasto lighting reads
+        float brush(vec2 p, float cs, float an0, bool sky){ float h = 0.0;
+          for (int L2 = 0; L2 < 2; L2++) { vec2 off = vec2(float(L2) * 0.5); vec2 cl = floor(p / cs + off);
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 id = cl + vec2(float(i), float(j)), rnd = vec2(h21(id + float(L2) * 13.1), h21(id + 7.7 + float(L2)));
+              vec2 ce = (id - off + 0.5 + (rnd - 0.5) * 0.7) * cs;
+              float a = sky ? 0.15 * (rnd.x - 0.5) : an0 + (rnd.y - 0.5) * 0.9;
+              vec2 d = p - ce; vec2 lc = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y);
+              float len = cs * (0.9 + rnd.x * 0.7), wid = cs * (0.32 + rnd.y * 0.15);
+              float e = (lc.x * lc.x) / (len * len) + (lc.y * lc.y) / (wid * wid);
+              float m = smoothstep(1.0, 0.55, e) * (0.55 + 0.45 * vn(vec2(lc.x * 0.08, lc.y * 1.1 + rnd.x * 40.0)));
+              h = max(h, m * (0.6 + 0.4 * rnd.y)); } }
+          return h; }
         // painted sky: cleaner, bluer gradient and flat two-tone cumulus clouds fixed in the world (not on the screen)
         vec3 paintSky(vec3 c){ vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
           float L = dot(c, vec3(0.299, 0.587, 0.114)), blue = smoothstep(0.0, 0.12, c.b - c.r); vec3 g = mix(vec3(L), c, 1.3);
@@ -4463,10 +4476,19 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
             // oil painting (owner's reference, 2026-12-12: a 19th-century Italian piazza): strokes that drag the paint along,
             // warm sunlit ochres against deep umber shade, a saturated blue sky with thick white clouds, thick paint in the lights
             vec2 px = gl_FragCoord.xy; bool sky = d0 >= 0.99999;
-            float an = fbm(px * 0.006 + wp.xz * 0.02) * 6.2832; vec2 dir = vec2(cos(an), sin(an)) * (0.9 + 0.6 * uW) / uRes;
-            vec3 col = c.rgb * 0.36; col += texture2D(tDiffuse, vUv + dir).rgb * 0.2 + texture2D(tDiffuse, vUv - dir).rgb * 0.2;
-            col += texture2D(tDiffuse, vUv + dir * 2.0).rgb * 0.12 + texture2D(tDiffuse, vUv - dir * 2.0).rgb * 0.12;   // paint dragged along the stroke
-            if (sky) col = paintSky(c.rgb);
+            // owner 2026-12-12 ("doesn't look like oil at all"): 1) Kuwahara filter - each pixel takes the calmest of four
+            // neighbouring patches, which turns detail into flat dabs of paint with crisp edges; 2) bristle strokes laid along
+            // the forms, lit from the upper left so the thick paint casts tiny ridges and grooves (impasto)
+            vec2 st = (1.25 + 0.75 * uW) / uRes; vec3 m0 = vec3(0.0), m1 = m0, m2 = m0, m3 = m0, q0 = m0, q1 = m0, q2 = m0, q3 = m0;
+            for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { vec2 o = vec2(float(i), float(j)) * st;
+              vec3 a0 = texture2D(tDiffuse, vUv + vec2(-o.x, -o.y)).rgb, a1 = texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb, a2 = texture2D(tDiffuse, vUv + vec2(-o.x, o.y)).rgb, a3 = texture2D(tDiffuse, vUv + o).rgb;
+              m0 += a0; q0 += a0 * a0; m1 += a1; q1 += a1 * a1; m2 += a2; q2 += a2 * a2; m3 += a3; q3 += a3 * a3; }
+            m0 /= 9.0; m1 /= 9.0; m2 /= 9.0; m3 /= 9.0;
+            float v0 = dot(q0 / 9.0 - m0 * m0, vec3(1.0)), v1 = dot(q1 / 9.0 - m1 * m1, vec3(1.0)), v2 = dot(q2 / 9.0 - m2 * m2, vec3(1.0)), v3 = dot(q3 / 9.0 - m3 * m3, vec3(1.0));
+            vec3 col = m0; float vb = v0; if (v1 < vb) { vb = v1; col = m1; } if (v2 < vb) { vb = v2; col = m2; } if (v3 < vb) { col = m3; }
+            float gx = dot(m1 + m3 - m0 - m2, vec3(0.333)), gy = dot(m2 + m3 - m0 - m1, vec3(0.333));
+            float an = abs(gx) + abs(gy) > 0.05 ? atan(gy, gx) + 1.5708 : fbm(px * 0.003) * 3.1416;   // strokes follow the form where an edge is clear
+            if (sky) col = paintSky(col);
             float L = dot(col, vec3(0.299, 0.587, 0.114));
             col = mix(vec3(L), col, 1.18);
             vec3 umber = vec3(0.3, 0.19, 0.1) * (0.35 + L * 1.1), sun = col * vec3(1.06, 1.0, 0.88) + vec3(0.035, 0.02, 0.0);
@@ -4475,7 +4497,11 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
               vec3 cob = mix(vec3(0.66, 0.74, 0.86), vec3(0.16, 0.36, 0.78), smoothstep(0.0, 0.55, sd.y)); float cl = smoothstep(0.75, 0.95, L);
               col = mix(cob, mix(vec3(0.97, 0.95, 0.9), vec3(0.85, 0.82, 0.86), 1.0 - smoothstep(0.85, 1.0, L)), cl); }   // cobalt sky, thick white clouds
             float mist = sky ? 0.0 : smoothstep(80.0, 400.0, z); col = mix(col, vec3(0.86, 0.8, 0.68) * (0.7 + L * 0.4), mist * 0.45);
-            float imp = fbm(px * 0.09 + vec2(an, 0.0)); col *= 1.0 + (imp - 0.5) * 0.16 * smoothstep(0.35, 0.8, L);   // impasto ridges in the lights
+            { float cs = 9.0 * (0.8 + 0.4 * uW), h = brush(px, cs, an, sky), hx = brush(px + vec2(1.5, 0.0), cs, an, sky), hy = brush(px + vec2(0.0, 1.5), cs, an, sky);
+              float thick = 0.6 + 0.9 * smoothstep(0.25, 0.85, L);                                   // more paint in the lights
+              float relief = dot(vec2(h - hx, h - hy), normalize(vec2(-0.7, 0.7))) * 2.2 * thick;
+              col *= 1.0 + clamp(relief, -0.3, 0.3) * (sky ? 0.6 : 1.0);
+              col *= 0.95 + 0.1 * h; }                                                                     // separate brush dabs with bristle ridges (impasto)
             col = mix(col, col * vec3(1.03, 1.0, 0.88), 0.5);                                        // aged varnish
             col *= 1.0 - clamp(line * uStr, 0.0, 1.0) * 0.22;                                        // soft painted edges, no outline
             gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a); return;
