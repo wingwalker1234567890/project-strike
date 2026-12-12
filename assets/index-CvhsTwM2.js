@@ -4392,7 +4392,8 @@ void main() {
           // the world is painted in ink by the depth-aware pass before this; here the gun and arms (drawn after it) follow
           float L = lum(c), mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float acc = smoothstep(0.5, 0.72, (mx - mn) / max(mx, 0.001)) * smoothstep(0.22, 0.38, c.r - c.g) * smoothstep(-0.05, 0.08, c.b - c.g);
-          vec3 g = vec3(0.95, 0.93, 0.87) * (0.08 + 0.92 * smoothstep(0.02, 0.85, L));
+          float Lp = min(L / 0.93, 0.92); Lp = Lp < 0.3 ? 0.27 + Lp * 0.1 : Lp;           // world pixels pass unchanged; the gun's black lifts to the world's darkest grey
+          vec3 g = vec3(0.95, 0.93, 0.87) * Lp;
           c = mix(g, c, acc * 0.85);
         }
         c = mix(o, c, uMix);                       // player's own adjustments, on top of any style
@@ -4455,9 +4456,9 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
             float k = 1.0 - L; k = clamp((k - 0.12) / 0.8, 0.0, 1.0);
             float layered = smoothstep(0.1, 0.35, k) * 0.3 + smoothstep(0.35, 0.62, k) * 0.35 + smoothstep(0.62, 0.88, k) * 0.35;
             float t = mix(k, layered, 0.65) * (0.9 + 0.2 * fbm(wp.xz * 0.15 + wp.y * 0.1));          // slightly uneven washes
-            float mist = sky ? 1.0 : smoothstep(22.0, 230.0, z);
+            float mist = sky ? 1.0 : smoothstep(30.0, 260.0, z);
             if (sea) { t *= 0.7; mist = max(mist, smoothstep(25.0, 90.0, z) * 0.6); }                // water: pale, mist lies on it further out
-            t = pow(t, 1.3) * 0.95;                                                                    // leave big areas light, keep the darks as accents
+            t = 0.08 + 0.72 * smoothstep(0.0, 0.85, t);   // owner: no blown-out white, no dead black - lights keep a pale wash, darks stay a deep grey
             t *= 1.0 - mist * 0.82;
             if (sky) { vec4 sv = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 sd = normalize((uCamWorld * vec4(sv.xyz / sv.w, 0.0)).xyz);
               t = (0.07 + 0.05 * fbm(sd.xz / (sd.y + 0.3) * 2.0)) * (1.0 - smoothstep(0.0, 0.5, sd.y)); }   // faint grey wash near the horizon
@@ -4466,7 +4467,7 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
             vec3 tint = mix(paper, mix(vec3(L), c.rgb, 1.2) * 1.15 + 0.12, 0.75) * (1.0 - t * 0.35);
             col = mix(col, tint, acc * (1.0 - mist * 0.6) * 0.85);
             float brush = smoothstep(0.25, 0.6, fbm(px * 0.035 + vec2(z * 0.3, 0.0)));                  // dry, broken brush stroke
-            col = mix(col, vec3(0.07, 0.07, 0.08), clamp(line * uStr * (0.45 + 0.55 * brush) * (1.0 - mist * 0.8), 0.0, 0.95));
+            col = mix(col, vec3(0.17, 0.17, 0.18), clamp(line * uStr * (0.45 + 0.55 * brush) * (1.0 - mist * 0.8), 0.0, 0.9));
             gl_FragColor = vec4(col, c.a); return;
           }
           vec3 ink = mix(c.rgb * uDark, uInk, 0.35);
