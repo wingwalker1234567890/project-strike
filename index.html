@@ -70,73 +70,28 @@
 </div>
 
 <div id="mainMenu" class="menu hidden">
-  <div class="card">
-    <div class="langrow">🌐 <select id="langSel" aria-label="Language"></select></div>
+  <div class="card mm">
+    <div class="mmtop"><div class="langrow">🌐 <select id="langSel" aria-label="Language"></select></div><button class="mmset" id="setOpen" type="button">⚙ <span class="mmL" data-k="settings"></span></button></div>
     <div class="logoimg brand" role="img" aria-label="Malta Dai Art Studio"></div>
     <h1>PROJECT <span>STRIKE</span></h1>
-    <div class="sub"><span data-i18n="sub_mode"></span> · <span class="by" data-i18n="by"></span></div>
+    <div class="sub"><span class="by" data-i18n="by"></span></div>
     <div id="chalBanner" class="hidden"></div>
     <div id="onlineNow" class="hidden" style="margin:-4px 0 10px;font:600 13px system-ui,sans-serif;color:#9fe07a;cursor:pointer" title=""></div>
-    <button class="btn alt tutbtn" id="exploreBtn"><span data-i18n="ex_btn"></span><small class="badge" data-i18n="ex_badge"></small></button>
-    <button class="btn" id="startBtn" data-i18n="btn_single"></button>
-    <button class="btn alt zombiebtn" id="zombieBtn"><span data-i18n="btn_zombie"></span><small data-i18n="btn_zombie_sub"></small></button>
-<a class="btn alt rushbtn" id="rushBtn" href="rush/" style="text-align:center;text-decoration:none;box-sizing:border-box;background:linear-gradient(90deg,#45c8ff33,#ff2f6d26);border:1px solid #45c8ff73;position:relative;overflow:visible">PROJECT RUSH <small style="opacity:.75;letter-spacing:1px;margin-left:6px">赛车</small><span class="newtag" aria-label="新">NEW</span></a>
-<style>.newtag{position:absolute;top:-9px;right:-8px;padding:2px 7px;border-radius:9px;background:linear-gradient(135deg,#ff3b5c,#ff8a2b);color:#fff;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:1px;box-shadow:0 2px 8px #ff3b5c80;transform:rotate(8deg);animation:newp 1.6s ease-in-out infinite;pointer-events:none}@keyframes newp{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}</style>
+    <div class="tiles">
+      <button class="btn tile" id="singleTile" type="button" data-play="solo"><span data-i18n="btn_single"></span></button>
+      <button class="btn alt tile" id="mpTile" type="button"><span data-i18n="mp_summary"></span><small class="mmL" data-k="mp_sub"></small></button>
+      <button class="btn alt tile zombiebtn" id="zombieTile" type="button" data-play="zombie"><span data-i18n="btn_zombie"></span><small data-i18n="btn_zombie_sub"></small></button>
     <button class="btn alt partnerbtn" id="partnerBtn"><span data-i18n="btn_partner"></span><small id="affMenu"></small></button>
+<a class="btn alt rushbtn" id="rushBtn" href="rush/" style="text-align:center;text-decoration:none;box-sizing:border-box;background:linear-gradient(90deg,#45c8ff33,#ff2f6d26);border:1px solid #45c8ff73;position:relative;overflow:visible">PROJECT RUSH <small style="opacity:.75;letter-spacing:1px;margin-left:6px">赛车</small><span class="newtag" aria-label="新">NEW</span></a>
+    <button class="btn alt tutbtn" id="exploreBtn"><span data-i18n="ex_btn"></span><small class="badge" data-i18n="ex_badge"></small></button>
+    </div>
+<style>.newtag{position:absolute;top:-9px;right:-8px;padding:2px 7px;border-radius:9px;background:linear-gradient(135deg,#ff3b5c,#ff8a2b);color:#fff;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:1px;box-shadow:0 2px 8px #ff3b5c80;transform:rotate(8deg);animation:newp 1.6s ease-in-out infinite;pointer-events:none}@keyframes newp{0%,100%{transform:rotate(8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}</style>
+    <button class="btn alt tutbtn" id="tutBtn"><span data-i18n="tut_btn"></span><small id="tutBadge" class="badge hidden" data-i18n="tut_badge"></small></button>
     <button class="linkbtn hidden" id="replayBtn" data-i18n="story_replay"></button>
     <div id="storyList" class="hidden"></div>
-    <button class="linkbtn" id="shareGameBtn" data-i18n="share_btn"></button>
-    <button class="btn alt tutbtn" id="tutBtn"><span data-i18n="tut_btn"></span><small id="tutBadge" class="badge hidden" data-i18n="tut_badge"></small></button>
-    <details id="mpBox" class="mp"><summary><span data-i18n="mp_summary"></span> <small data-i18n="mp_summary_small"></small></summary>
-      <div id="mpForm">
-        <div class="row"><label data-i18n="nickname"></label><input id="mpName" class="inp" maxlength="12" autocomplete="off"></div>
-        <button class="btn" id="mpQuick" data-i18n="quick_join"></button>
-        <div class="mplist"><div class="mplh"><b data-i18n="room_list"></b><button class="lnk" id="mpRefresh" data-i18n="refresh"></button></div><div id="mpRooms"></div></div>
-        <div class="row"><label data-i18n="mode"></label><div class="seg" data-opt="mpmode"><button data-v="tdm" data-i18n="tdm"></button><button data-v="ffa" data-i18n="ffa"></button></div></div>
-        <div class="row"><label></label><label class="chk"><input type="checkbox" id="mpPublic" checked> <span data-i18n="public_room"></span></label></div>
-        <div class="row"><label></label><button class="btn alt" id="mpHost" data-i18n="create_room"></button></div>
-        <div class="row"><label data-i18n="room_code"></label><input id="mpCode" class="inp code" maxlength="4" data-i18n-ph="code_ph" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="mpJoin" data-i18n="join"></button></div>
-      </div>
-      <div id="mpReady" class="hidden">
-        <div class="mpcode"><span data-i18n="room"></span> <b id="mpReadyCode"></b></div>
-        <div class="mptxt" id="mpReadyTxt"></div>
-        <div class="row"><input id="mpLink" class="inp" readonly><button class="btn alt" id="mpCopy" data-i18n="copy_invite"></button></div>
-        <button class="btn" id="mpEnter" data-i18n="enter"></button>
-        <button class="btn alt" id="mpCancel" data-i18n="leave_room"></button>
-      </div>
-      <div id="mpMsg" class="mpmsg"></div>
-      <p class="mpnote" data-i18n="mp_note"></p>
-    </details>
     <div id="embedWarn" class="warn hidden"><span data-i18n="embed_warn"></span><a id="openNew" href="https://wingwalker1234567890.github.io/project-strike/" target="_blank" rel="noopener" data-i18n="open_full"></a><span class="url">https://wingwalker1234567890.github.io/project-strike/</span></div>
     <div id="texStatus" style="font-size:12px;opacity:.6;min-height:16px;text-align:center"></div>
-    <div class="row"><label data-i18n="map"></label><div class="seg" data-opt="map"><button data-v="valletta" data-i18n="map_valletta"></button><button data-v="desert" data-i18n="map_desert"></button><button data-v="venice" data-i18n="map_venice"></button><button data-v="santorini" data-i18n="map_santorini"></button><button data-v="mercury" data-i18n="map_mercury"></button></div></div>
-    <div class="row"><label data-i18n="quality"></label><div class="seg" data-opt="quality"><button data-v="high" data-i18n="q_high"></button><button data-v="performance" data-i18n="q_perf"></button><button data-v="mobile" data-i18n="q_mobile"></button></div></div>
-    <div class="row"><label data-i18n="ao"></label><div class="seg" data-opt="ao"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="on_exp"></button></div></div>
-    <div class="row"><label data-i18n="difficulty"></label><div class="seg" data-opt="diff"><button data-v="easy" data-i18n="easy"></button><button data-v="normal" data-i18n="normal"></button><button data-v="hard" data-i18n="hard"></button></div></div>
-    <div class="row"><label data-i18n="view"></label><div class="seg" data-opt="view"><button data-v="fpp" data-i18n="view_fpp"></button><button data-v="tpp" data-i18n="view_tpp"></button></div></div>
-    <div class="row"><label data-i18n="music"></label><div class="seg" data-opt="music"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="gore_on"></button></div></div>
-    <div class="row"><label data-i18n="style"></label><div class="seg" data-opt="style" style="flex-wrap:wrap"><button data-v="off" data-i18n="st_off"></button><button data-v="anime" data-i18n="st_anime"></button><button data-v="film" data-i18n="st_film"></button><button data-v="comic" data-i18n="st_comic"></button><button data-v="water" data-i18n="st_water"></button><button data-v="ink" data-i18n="st_ink"></button></div></div>
-    <details class="adjbox"><summary data-i18n="adj"></summary><div class="styleAdj"></div></details>
-    <style>.adjbox{margin:4px 0 10px;font-size:13px}.adjbox summary{cursor:pointer;opacity:.85;padding:4px 0}.adjrow{display:flex;align-items:center;gap:10px;margin:6px 0}.adjrow span{width:84px;flex:none;opacity:.85}.adjrow input{flex:1}.adjrow b{width:44px;text-align:right;font-weight:600}.adjreset{margin-top:6px;padding:6px 14px;font-size:12px}</style>
-    <div class="row"><label data-i18n="gore"></label><div class="seg" data-opt="gore"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="gore_on"></button><button data-v="max" data-i18n="gore_max"></button></div></div>
-    <div class="row" id="todRow"><label data-i18n="tod"></label><div class="seg" data-opt="tod"><button data-v="slow" data-i18n="tod_slow"></button><button data-v="normal" data-i18n="tod_normal"></button><button data-v="fast" data-i18n="tod_fast"></button><button data-v="day" data-i18n="tod_day"></button></div></div>
-    <div class="row" id="crowdRow"><label data-i18n="crowd"></label><div class="seg" data-opt="crowd"><button data-v="off" data-i18n="off"></button><button data-v="low" data-i18n="crowd_low"></button><button data-v="mid" data-i18n="crowd_mid"></button><button data-v="high" data-i18n="crowd_high"></button></div></div>
-    <div class="row" id="hlRow"><label data-i18n="hl"></label><div class="seg" data-opt="hl"><button data-v="auto" data-i18n="hl_auto"></button><button data-v="on" data-i18n="hl_on"></button><button data-v="off" data-i18n="off"></button></div></div>
-    <div class="row"><label id="sensLbl" data-i18n="sens_mouse"></label><input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1" style="flex:1"></div>
-    <button class="btn alt gbtn" data-gb data-i18n="guestbook_btn"></button>
-    <div class="keys kb">
-      <span><b>WASD</b><span data-i18n="k_move"></span></span><span><b data-i18n="k_mouse"></b><span data-i18n="k_look"></span></span>
-      <span><b data-i18n="k_lmb"></b><span data-i18n="k_fire"></span></span><span><b data-i18n="k_rmb"></b><span data-i18n="k_aim"></span></span>
-      <span><b>Space</b><span data-i18n="k_jump"></span></span><span><b>Shift</b><span data-i18n="k_sprint"></span></span>
-      <span><b>Ctrl / C</b><span data-i18n="k_crouch"></span></span><span><b>Q / E</b><span data-i18n="k_lean"></span></span><span><b>Alt / ⌥</b><span data-i18n="k_walk"></span></span>
-      <span><b>R</b><span data-i18n="k_reload"></span></span>
-      <span><b>1–5</b><span data-i18n="k_weapons"></span></span><span><b>6 / G</b><span data-i18n="k_nade"></span></span><span><b>Esc</b><span data-i18n="k_pause"></span></span>
-    </div>
-    <div class="keys tc">
-      <span><b data-i18n="t_left"></b><span data-i18n="t_left_d"></span></span><span><b data-i18n="t_right"></b><span data-i18n="t_right_d"></span></span>
-      <span><b data-i18n="t_red"></b><span data-i18n="t_red_d"></span></span><span><b data-i18n="t_aim"></b><span data-i18n="t_aim_d"></span></span>
-      <span><b data-i18n="t_jc"></b><span data-i18n="t_jc_d"></span></span><span><b data-i18n="t_rw"></b><span data-i18n="t_rw_d"></span></span>
-    </div>
+    <div class="mmlinks"><button class="linkbtn" id="shareGameBtn" data-i18n="share_btn"></button><button class="btn alt gbtn" data-gb data-i18n="guestbook_btn"></button></div>
     <details class="credits"><summary data-i18n="credits"></summary>
       <p><span data-i18n="cr_intro_a"></span><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><span data-i18n="cr_intro_b"></span></p>
       <ul>
@@ -172,6 +127,75 @@
       <p><button id="tmManageBtn" class="linkbtn" data-i18n="cs_manage"></button></p>
       <p data-i18n="cr_mp"></p>
     </details>
+
+    <div class="sheet hidden" id="playSheet"><div class="card">
+      <div class="shtop"><button class="shback" type="button" data-close>‹ <span class="mmL" data-k="back"></span></button><h2 id="playTitle"></h2></div>
+      <div class="shlbl mmL" data-k="choose_map"></div>
+    <div class="row"><label data-i18n="map"></label><div class="seg" data-opt="map"><button data-v="valletta" data-i18n="map_valletta"></button><button data-v="desert" data-i18n="map_desert"></button><button data-v="venice" data-i18n="map_venice"></button><button data-v="santorini" data-i18n="map_santorini"></button><button data-v="mercury" data-i18n="map_mercury"></button></div></div>
+    <div class="row"><label data-i18n="difficulty"></label><div class="seg" data-opt="diff"><button data-v="easy" data-i18n="easy"></button><button data-v="normal" data-i18n="normal"></button><button data-v="hard" data-i18n="hard"></button></div></div>
+    <button class="btn" id="startBtn"><span class="mmL" data-k="start"></span></button>
+    <button class="btn zstart" id="zombieBtn"><span class="mmL" data-k="start"></span></button>
+    </div></div>
+    <div class="sheet hidden" id="mpSheet"><div class="card">
+      <div class="shtop"><button class="shback" type="button" data-close>‹ <span class="mmL" data-k="back"></span></button><h2><span data-i18n="mp_summary"></span></h2></div>
+    <details id="mpBox" class="mp"><summary><span data-i18n="mp_summary"></span> <small data-i18n="mp_summary_small"></small></summary>
+      <div id="mpForm">
+        <div class="row"><label data-i18n="nickname"></label><input id="mpName" class="inp" maxlength="12" autocomplete="off"></div>
+        <button class="btn" id="mpQuick" data-i18n="quick_join"></button>
+        <div class="mplist"><div class="mplh"><b data-i18n="room_list"></b><button class="lnk" id="mpRefresh" data-i18n="refresh"></button></div><div id="mpRooms"></div></div>
+        <div class="row"><label data-i18n="mode"></label><div class="seg" data-opt="mpmode"><button data-v="tdm" data-i18n="tdm"></button><button data-v="ffa" data-i18n="ffa"></button></div></div>
+        <div class="row"><label></label><label class="chk"><input type="checkbox" id="mpPublic" checked> <span data-i18n="public_room"></span></label></div>
+        <div class="row"><label></label><button class="btn alt" id="mpHost" data-i18n="create_room"></button></div>
+        <div class="row"><label data-i18n="room_code"></label><input id="mpCode" class="inp code" maxlength="4" data-i18n-ph="code_ph" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="mpJoin" data-i18n="join"></button></div>
+      </div>
+      <div id="mpReady" class="hidden">
+        <div class="mpcode"><span data-i18n="room"></span> <b id="mpReadyCode"></b></div>
+        <div class="mptxt" id="mpReadyTxt"></div>
+        <div class="row"><input id="mpLink" class="inp" readonly><button class="btn alt" id="mpCopy" data-i18n="copy_invite"></button></div>
+        <button class="btn" id="mpEnter" data-i18n="enter"></button>
+        <button class="btn alt" id="mpCancel" data-i18n="leave_room"></button>
+      </div>
+      <div id="mpMsg" class="mpmsg"></div>
+      <p class="mpnote" data-i18n="mp_note"></p>
+    </details>
+    </div></div>
+    <div class="sheet hidden" id="setSheet"><div class="card">
+      <div class="shtop"><button class="shback" type="button" data-close>‹ <span class="mmL" data-k="back"></span></button><h2 class="mmL" data-k="settings"></h2></div>
+      <div class="stabs"><button type="button" data-tab="pic" class="on mmL" data-k="g_pic"></button><button type="button" data-tab="ctrl" class="mmL" data-k="g_ctrl"></button><button type="button" data-tab="snd" class="mmL" data-k="g_snd"></button><button type="button" data-tab="game" class="mmL" data-k="g_game"></button></div>
+      <div class="sgrp" data-grp="pic">
+    <div class="row"><label data-i18n="quality"></label><div class="seg" data-opt="quality"><button data-v="high" data-i18n="q_high"></button><button data-v="performance" data-i18n="q_perf"></button><button data-v="mobile" data-i18n="q_mobile"></button></div></div>
+    <div class="row"><label data-i18n="ao"></label><div class="seg" data-opt="ao"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="on_exp"></button></div></div>
+    <div class="row"><label data-i18n="style"></label><div class="seg" data-opt="style" style="flex-wrap:wrap"><button data-v="off" data-i18n="st_off"></button><button data-v="anime" data-i18n="st_anime"></button><button data-v="film" data-i18n="st_film"></button><button data-v="comic" data-i18n="st_comic"></button><button data-v="water" data-i18n="st_water"></button><button data-v="ink" data-i18n="st_ink"></button></div></div>
+    <details class="adjbox"><summary data-i18n="adj"></summary><div class="styleAdj"></div></details>
+    <style>.adjbox{margin:4px 0 10px;font-size:13px}.adjbox summary{cursor:pointer;opacity:.85;padding:4px 0}.adjrow{display:flex;align-items:center;gap:10px;margin:6px 0}.adjrow span{width:84px;flex:none;opacity:.85}.adjrow input{flex:1}.adjrow b{width:44px;text-align:right;font-weight:600}.adjreset{margin-top:6px;padding:6px 14px;font-size:12px}</style>
+      </div>
+      <div class="sgrp hidden" data-grp="ctrl">
+    <div class="row"><label data-i18n="view"></label><div class="seg" data-opt="view"><button data-v="fpp" data-i18n="view_fpp"></button><button data-v="tpp" data-i18n="view_tpp"></button></div></div>
+    <div class="row"><label id="sensLbl" data-i18n="sens_mouse"></label><input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1" style="flex:1"></div>
+    <div class="keys kb">
+      <span><b>WASD</b><span data-i18n="k_move"></span></span><span><b data-i18n="k_mouse"></b><span data-i18n="k_look"></span></span>
+      <span><b data-i18n="k_lmb"></b><span data-i18n="k_fire"></span></span><span><b data-i18n="k_rmb"></b><span data-i18n="k_aim"></span></span>
+      <span><b>Space</b><span data-i18n="k_jump"></span></span><span><b>Shift</b><span data-i18n="k_sprint"></span></span>
+      <span><b>Ctrl / C</b><span data-i18n="k_crouch"></span></span><span><b>Q / E</b><span data-i18n="k_lean"></span></span><span><b>Alt / ⌥</b><span data-i18n="k_walk"></span></span>
+      <span><b>R</b><span data-i18n="k_reload"></span></span>
+      <span><b>1–5</b><span data-i18n="k_weapons"></span></span><span><b>6 / G</b><span data-i18n="k_nade"></span></span><span><b>Esc</b><span data-i18n="k_pause"></span></span>
+    </div>
+    <div class="keys tc">
+      <span><b data-i18n="t_left"></b><span data-i18n="t_left_d"></span></span><span><b data-i18n="t_right"></b><span data-i18n="t_right_d"></span></span>
+      <span><b data-i18n="t_red"></b><span data-i18n="t_red_d"></span></span><span><b data-i18n="t_aim"></b><span data-i18n="t_aim_d"></span></span>
+      <span><b data-i18n="t_jc"></b><span data-i18n="t_jc_d"></span></span><span><b data-i18n="t_rw"></b><span data-i18n="t_rw_d"></span></span>
+    </div>
+      </div>
+      <div class="sgrp hidden" data-grp="snd">
+    <div class="row"><label data-i18n="music"></label><div class="seg" data-opt="music"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="gore_on"></button></div></div>
+      </div>
+      <div class="sgrp hidden" data-grp="game">
+    <div class="row"><label data-i18n="gore"></label><div class="seg" data-opt="gore"><button data-v="off" data-i18n="off"></button><button data-v="on" data-i18n="gore_on"></button><button data-v="max" data-i18n="gore_max"></button></div></div>
+    <div class="row" id="hlRow"><label data-i18n="hl"></label><div class="seg" data-opt="hl"><button data-v="auto" data-i18n="hl_auto"></button><button data-v="on" data-i18n="hl_on"></button><button data-v="off" data-i18n="off"></button></div></div>
+    <div class="row" id="todRow"><label data-i18n="tod"></label><div class="seg" data-opt="tod"><button data-v="slow" data-i18n="tod_slow"></button><button data-v="normal" data-i18n="tod_normal"></button><button data-v="fast" data-i18n="tod_fast"></button><button data-v="day" data-i18n="tod_day"></button></div></div>
+    <div class="row" id="crowdRow"><label data-i18n="crowd"></label><div class="seg" data-opt="crowd"><button data-v="off" data-i18n="off"></button><button data-v="low" data-i18n="crowd_low"></button><button data-v="mid" data-i18n="crowd_mid"></button><button data-v="high" data-i18n="crowd_high"></button></div></div>
+      </div>
+    </div></div>
   </div>
 </div>
 <div id="pauseMenu" class="menu hidden">
@@ -250,5 +274,127 @@
   </div>
 </div>
 <div id="onlinePanel" class="hidden" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:rgba(8,14,8,.9);color:#e8f5dc;border:1px solid rgba(140,220,120,.5);border-radius:10px;padding:12px 18px;font:600 15px/1.6 system-ui,sans-serif;min-width:260px"></div>
+<style>
+/* ---- main menu layout: mode tiles on the home card, map choice in its own sheet, settings grouped ---- */
+.card.mm{width:min(620px,94vw)}
+.mmtop{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-6px 0 4px}
+.mmtop .langrow{margin:0}
+.mmset{background:#ffffff14;color:var(--txt);border:1px solid #ffffff24;border-radius:7px;padding:6px 12px;font:700 13px system-ui,sans-serif;cursor:pointer}
+.mmset:hover,.shback:hover{background:#ffffff26}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}
+.tiles>.btn{margin:0!important;width:100%;min-height:76px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 8px!important;font-size:15px;letter-spacing:1px;line-height:1.25;text-align:center;box-sizing:border-box}
+.tiles>.btn small{display:block;margin:0!important;font-size:11px;letter-spacing:0;font-weight:600;opacity:.8}
+.tiles>.btn .badge{position:static}
+#tutBtn{width:100%;margin:2px 0 8px}
+.mmlinks{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin:6px 0 2px}
+.mmlinks .btn.gbtn{width:auto;flex:none;margin:0;padding:6px 14px;font-size:13px;letter-spacing:0;background:none;border:1px solid #ffffff24}
+.mmlinks .linkbtn{margin:0;align-self:center}
+.card.mm>.credits{text-align:center}
+.card.mm>.credits[open]{text-align:left}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;overflow-y:auto;background:#0a0908ee;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.sheet.hidden{display:none}
+.sheet>.card{margin:auto;width:min(600px,94vw)}
+.shtop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.shtop h2{margin:0;font-size:20px;letter-spacing:2px;flex:1}
+.shback{background:#ffffff14;color:var(--txt);border:1px solid #ffffff24;border-radius:7px;padding:7px 12px;font:700 14px system-ui,sans-serif;cursor:pointer;flex:none}
+.shlbl{opacity:.75;font-size:13px;margin:0 0 6px}
+#playSheet .maprow>label{display:none}
+#playSheet .maprow .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#playSheet .maprow .seg button{position:relative;aspect-ratio:16/9;padding:0;border-width:2px;background:#222 center/cover no-repeat;display:flex;align-items:flex-end;overflow:hidden;font-size:14px}
+#playSheet .maprow .seg button::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#000c)}
+#playSheet .maprow .seg button>*,#playSheet .maprow .seg button{color:#fff}
+#playSheet .maprow .seg button .mlbl{position:relative;z-index:1;width:100%;padding:6px 8px;text-align:left;text-shadow:0 1px 3px #000}
+#playSheet .maprow .seg button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#playSheet .maprow .seg button.on .mlbl{color:var(--acc)}
+#playSheet .maprow .seg button[data-v=valletta]{background-image:url(thumbs/map_valletta.jpg)}
+#playSheet .maprow .seg button[data-v=desert]{background-image:url(thumbs/map_desert.jpg)}
+#playSheet .maprow .seg button[data-v=venice]{background-image:url(thumbs/map_venice.jpg)}
+#playSheet .maprow .seg button[data-v=santorini]{background-image:url(thumbs/map_santorini.jpg)}
+#playSheet #startBtn,#playSheet #zombieBtn{width:100%;margin:14px 0 0;padding:14px;font-size:17px;letter-spacing:3px}
+#playSheet #zombieBtn{background:#7ec850;color:#10200a}
+#mpSheet .mp>summary{display:none}
+#mpSheet .mp{margin:0;border:0;padding:0;background:none}
+.stabs{display:flex;gap:6px;margin:0 0 12px;border-bottom:1px solid #ffffff1a}
+.stabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--txt);opacity:.65;padding:9px 4px;font:700 14px system-ui,sans-serif;cursor:pointer}
+.stabs button.on{opacity:1;color:var(--acc);border-bottom-color:var(--acc)}
+.sgrp.hidden{display:none}#setSheet .seg[data-opt=style]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sgrp .keys{margin-top:14px}
+.sgrp .tlEditBtn{margin-top:8px!important}
+#mainMenu.setonly>.card.mm{visibility:hidden}#mainMenu.setonly .sheet{visibility:visible}
+@media (max-width:560px),(max-height:520px){
+ .tiles{gap:7px}
+ .tiles>.btn{min-height:58px;font-size:13px;padding:7px 4px!important}
+ .sheet>.card{padding:14px 16px}
+ #playSheet .maprow .seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-height:520px){#playSheet .maprow .seg button{aspect-ratio:2/1}#playSheet #startBtn,#playSheet #zombieBtn{margin-top:8px;padding:11px}.shtop{margin-bottom:6px}}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#playSheet .maprow .seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+(() => {
+  const T = {
+    start: { en: 'Start', zh: '开始', 'zh-TW': '開始', es: 'Empezar', fr: 'Jouer', de: 'Start', it: 'Inizia', pt: 'Começar', ru: 'Начать', ja: 'スタート', ko: '시작' },
+    back: { en: 'Back', zh: '返回', 'zh-TW': '返回', es: 'Volver', fr: 'Retour', de: 'Zurück', it: 'Indietro', pt: 'Voltar', ru: 'Назад', ja: '戻る', ko: '뒤로' },
+    settings: { en: 'Settings', zh: '设置', 'zh-TW': '設定', es: 'Ajustes', fr: 'Réglages', de: 'Einstellungen', it: 'Impostazioni', pt: 'Definições', ru: 'Настройки', ja: '設定', ko: '설정' },
+    g_pic: { en: 'Graphics', zh: '画面', 'zh-TW': '畫面', es: 'Gráficos', fr: 'Graphismes', de: 'Grafik', it: 'Grafica', pt: 'Gráficos', ru: 'Графика', ja: 'グラフィック', ko: '그래픽' },
+    g_ctrl: { en: 'Controls', zh: '操作', 'zh-TW': '操作', es: 'Controles', fr: 'Commandes', de: 'Steuerung', it: 'Comandi', pt: 'Controlos', ru: 'Управление', ja: '操作', ko: '조작' },
+    g_snd: { en: 'Sound', zh: '声音', 'zh-TW': '聲音', es: 'Sonido', fr: 'Son', de: 'Ton', it: 'Audio', pt: 'Som', ru: 'Звук', ja: 'サウンド', ko: '사운드' },
+    g_game: { en: 'Gameplay', zh: '游戏', 'zh-TW': '遊戲', es: 'Juego', fr: 'Jeu', de: 'Spiel', it: 'Gioco', pt: 'Jogo', ru: 'Игра', ja: 'ゲーム', ko: '게임' },
+    choose_map: { en: 'Choose a map', zh: '选择地图', 'zh-TW': '選擇地圖', es: 'Elige un mapa', fr: 'Choisis une carte', de: 'Karte wählen', it: 'Scegli una mappa', pt: 'Escolhe um mapa', ru: 'Выбери карту', ja: 'マップを選ぶ', ko: '맵 선택' },
+    mp_sub: { en: 'Up to 8 players', zh: '最多 8 人', 'zh-TW': '最多 8 人', es: 'Hasta 8 jugadores', fr: "Jusqu'à 8 joueurs", de: 'Bis zu 8 Spieler', it: 'Fino a 8 giocatori', pt: 'Até 8 jogadores', ru: 'До 8 игроков', ja: '最大 8 人', ko: '최대 8명' },
+  };
+  const $ = (id) => document.getElementById(id), mm = $('mainMenu');
+  const lang = () => { const l = document.documentElement.lang || 'en'; return T.start[l] ? l : /^zh-(tw|hk|mo)|hant/i.test(l) ? 'zh-TW' : T.start[l.slice(0, 2)] ? l.slice(0, 2) : 'en'; };
+  function relabel() {
+    const l = lang();
+    document.querySelectorAll('.mmL').forEach((e) => { const d = T[e.dataset.k]; if (d) e.textContent = d[l] || d.en; });
+    // map names sit on the thumbnail: keep them in a span so the picture shows (the game rewrites the button text)
+    document.querySelectorAll('#playSheet .maprow .seg button').forEach((b) => {
+      if (b.firstElementChild?.classList.contains('mlbl') && b.childNodes.length === 1) return;
+      const t = b.textContent; b.textContent = ''; const s = document.createElement('span'); s.className = 'mlbl'; s.textContent = t; b.appendChild(s);
+    });
+    const open = document.querySelector('#playSheet:not(.hidden)'); if (open && mode) $('playTitle').textContent = $(mode === 'zombie' ? 'zombieTile' : 'singleTile').firstElementChild.textContent;
+  }
+  let mode = null, fromPause = false;
+  const show = (id) => { document.querySelectorAll('#mainMenu .sheet').forEach((s) => s.classList.toggle('hidden', s.id !== id)); };
+  const close = () => {
+    if (!$('mpSheet').classList.contains('hidden')) $('mpBox').open = false;
+    show(null);
+    if (fromPause) { fromPause = false; mm.classList.remove('setonly'); mm.classList.add('hidden'); $('pauseMenu').classList.remove('hidden'); }
+  };
+  const mapRow = document.querySelector('#playSheet .seg[data-opt="map"]')?.closest('.row'); mapRow && mapRow.classList.add('maprow');
+  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.play; $('startBtn').classList.toggle('hidden', mode !== 'solo'); $('zombieBtn').classList.toggle('hidden', mode !== 'zombie');
+    show('playSheet'); relabel();
+  }));
+  // picking another map reloads the page: come back to the same sheet afterwards
+  document.querySelectorAll('#playSheet .seg[data-opt="map"] button').forEach((x) => x.addEventListener('click', () => { try { sessionStorage.setItem('mmPlay', JSON.stringify([mode, Date.now()])); } catch {} }, true));
+  try { const r = JSON.parse(sessionStorage.getItem('mmPlay') || 'null'); sessionStorage.removeItem('mmPlay');
+    if (r && Date.now() - r[1] < 30000) setTimeout(() => document.querySelector(`[data-play="${r[0]}"]`)?.click(), 0); } catch {}
+  $('mpTile').addEventListener('click', () => { $('mpBox').open = true; show('mpSheet'); });
+  $('mpBox').addEventListener('toggle', () => { if ($('mpBox').open) show('mpSheet'); });
+  $('setOpen').addEventListener('click', () => show('setSheet'));
+  document.querySelectorAll('#mainMenu .sheet [data-close]').forEach((b) => b.addEventListener('click', close));
+  for (const id of ['startBtn', 'zombieBtn']) $(id).addEventListener('click', () => show(null));
+  document.querySelectorAll('#setSheet .stabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#setSheet .stabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#setSheet .sgrp').forEach((g) => g.classList.toggle('hidden', g.dataset.grp !== b.dataset.tab));
+  }));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mm.classList.contains('hidden') && document.querySelector('#mainMenu .sheet:not(.hidden)')) { e.stopPropagation(); close(); } }, true);
+  // the pause menu opens the same settings sheet
+  const pb = document.createElement('button'); pb.className = 'btn alt'; pb.id = 'pSetBtn'; pb.type = 'button'; pb.innerHTML = '⚙ <span class="mmL" data-k="settings"></span>';
+  pb.style.cssText = 'width:100%;margin:6px 0'; $('menuBtn').before(pb);
+  pb.addEventListener('click', () => { fromPause = true; $('pauseMenu').classList.add('hidden'); mm.classList.add('setonly'); mm.classList.remove('hidden'); show('setSheet'); });
+  // whenever the game hides the main menu (a match starts, or play resumes) put the sheets away
+  new MutationObserver(() => {
+    if (mm.classList.contains('hidden')) { if (!$('playSheet').classList.contains('hidden')) show(null); if (fromPause) { fromPause = false; mm.classList.remove('setonly'); show(null); } }
+  }).observe(mm, { attributes: true, attributeFilter: ['class'] });
+  // the touch-layout button is added by the game next to the picture settings: move it to the controls tab
+  const mv = () => { const b = document.querySelector('#setSheet .tlEditBtn'); const g = document.querySelector('#setSheet .sgrp[data-grp="ctrl"]'); if (b && g && b.parentElement !== g) g.querySelector('.keys')?.before(b); };
+  new MutationObserver(() => { relabel(); mv(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  new MutationObserver(mv).observe($('setSheet'), { childList: true, subtree: true });
+  relabel();
+})();
+</script>
 </body>
 </html>
