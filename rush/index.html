@@ -2159,15 +2159,17 @@ const SURF=(()=>{const pts=[];
   fragmentShader:`uniform float uTime;uniform vec3 fogC;varying vec2 vUv;varying float vPh;varying vec3 vW;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){float y=1.-vUv.y;float cyc=fract(uTime*.12+vPh);float front=.15+.75*sqrt(cyc);float life=1.-smoothstep(.55,1.,cyc);
+  void main(){float big=n2(vW.xz*.06+3.1),mid=n2(vW.xz*.22-uTime*.04);
+   float y=1.-vUv.y+(mid-.5)*.45+(n2(vW.xz*.8+uTime*.1)-.5)*.18;float reach=.6+.55*big;
+   float cyc=fract(uTime*.12+vPh*.35+n2(vW.xz*.035+9.)*1.7);float front=(.12+.75*sqrt(cyc))*reach;float life=1.-smoothstep(.45,1.,cyc);
    float nz=n2(vW.xz*1.5+uTime*.25)*.6+n2(vW.xz*3.9-uTime*.4)*.4;
-   float band=smoothstep(front+.18,front-.05,y)*smoothstep(front-.55,front-.1,y);
-   float lace=smoothstep(.42,.72,nz+band*.45)*band*life;
-   float edge=smoothstep(.28,0.,y)*(.45+.55*nz)*(.6+.4*sin(uTime*1.7+vPh*6.3));
-   float a=max(lace,edge)*smoothstep(0.,.18,vUv.x)*smoothstep(1.,.82,vUv.x);
-   float holes=n2(vW.xz*6.5+vec2(uTime*.3,-uTime*.2))*.65+n2(vW.xz*13.-uTime*.5)*.35;a*=smoothstep(.32,.62,holes+edge*.25);
+   float band=smoothstep(front+.22,front-.12,y)*smoothstep(front-.6,front-.05,y);
+   float lace=smoothstep(.34,.74,nz+band*.4)*band*life;
+   float edge=smoothstep(.3*reach+.06,0.,y)*(.35+.65*nz)*(.55+.45*sin(uTime*1.7+vPh*6.3+big*9.));
+   float a=max(lace,edge)*smoothstep(0.,.3,vUv.x)*smoothstep(1.,.7,vUv.x)*smoothstep(1.,.75,vUv.y<1.?1.-vUv.y:1.);
+   float holes=n2(vW.xz*5.5+vec2(uTime*.3,-uTime*.2))*.55+n2(vW.xz*12.-uTime*.5)*.3+n2(vW.xz*25.)*.15;a*=smoothstep(.24,.62,holes+edge*.25);
    float d=distance(vW,cameraPosition);a*=1.-smoothstep(380.,620.,d);if(a<.02)discard;
-   vec3 col=mix(vec3(.93,.97,1.),fogC,smoothstep(500.,4200.,d));gl_FragColor=vec4(col,min(.92,a*1.1));}`});
+   vec3 col=mix(vec3(.93,.97,1.),fogC,smoothstep(500.,4200.,d));gl_FragColor=vec4(col,min(.88,a*1.15));}`});
  const foam=new THREE.InstancedMesh(geo,mat,Math.max(1,pts.length)),ph=new Float32Array(pts.length),Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
  pts.forEach(([x,z,nx,nz,bt],i)=>{E.set(0,Math.atan2(nx,nz),0);Q.setFromEuler(E);const sc=bt?.32:1;S.set((.8+Math.random()*.5)*sc,1,(.8+Math.random()*.4)*sc);Mx.compose(V.set(x,.05,z),Q,S);foam.setMatrixAt(i,Mx);
   ph[i]=((x*.031+z*.017)%1+1)%1*.6+Math.random()*.4});
