@@ -4375,13 +4375,13 @@ void main() {
         } else if (uMode == 2) {     // bright anime film: vivid sky blues, glowing highlights, crisp contrast
           vec3 gl = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236, r = 5.0 + 4.0 * float(i - (i / 3) * 3);
             vec3 t = tx(uv + vec2(cos(a), sin(a)) * r / uRes); gl += max(t - 0.78, 0.0); }
-          gl /= 12.0; c = sat(c, 1.45); float L = lum(c);
+          gl /= 12.0; c = clamp(sat(min(c, vec3(1.0)), 1.45), 0.0, 1.0); float L = lum(c);
           vec3 star = vec3(0.0); for (int i = 1; i <= 6; i++) { float r = float(i) * 4.0; vec2 o1 = vec2(r, 0.0) / uRes, o2 = vec2(0.0, r) / uRes, o3 = vec2(r, r) * 0.7 / uRes, o4 = vec2(r, -r) * 0.7 / uRes;
             float w = 1.0 - float(i) / 7.0; star += (max(tx(uv + o1) - 0.92, 0.0) + max(tx(uv - o1) - 0.92, 0.0) + max(tx(uv + o2) - 0.92, 0.0) + max(tx(uv - o2) - 0.92, 0.0)) * w
               + (max(tx(uv + o3) - 0.94, 0.0) + max(tx(uv - o3) - 0.94, 0.0) + max(tx(uv + o4) - 0.94, 0.0) + max(tx(uv - o4) - 0.94, 0.0)) * w * 0.5; }
           c += star * 2.2 * uGlow;   // sparkle stars on glints of sun, like Shinkai's glass towers
           float sky = smoothstep(0.05, 0.25, c.b - c.r) * smoothstep(0.35, 0.7, L); c = mix(c, c * vec3(0.82, 1.0, 1.22), sky * 0.6);
-          c = mix(c, c * c * (3.0 - 2.0 * c), 0.3); c += gl * vec3(1.0, 0.98, 0.95) * uGlow;
+          { vec3 cc = clamp(c, 0.0, 1.0); c = mix(c, cc * cc * (3.0 - 2.0 * cc), 0.3); }   // owner 2026-12-12: the S-curve ran past 1.0 on bright sunlit walls and flipped the red channel (cyan patches) c += gl * vec3(1.0, 0.98, 0.95) * uGlow;
           c = mix(c, c * vec3(0.94, 0.98, 1.06), 0.5);                                              // clean, cool daylight (no sunset cast)
           c += vec3(0.03, 0.06, 0.13) * (1.0 - smoothstep(0.0, 0.4, L));                              // shadows: luminous blue, not black
           vec2 d = uv - 0.5; c *= 1.0 - dot(d, d) * 0.45;
