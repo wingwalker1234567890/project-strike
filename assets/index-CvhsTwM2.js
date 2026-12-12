@@ -4392,7 +4392,7 @@ void main() {
           // the world is painted in ink by the depth-aware pass before this; here the gun and arms (drawn after it) follow
           float L = lum(c), mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
           float acc = smoothstep(0.5, 0.72, (mx - mn) / max(mx, 0.001)) * smoothstep(0.22, 0.38, c.r - c.g) * smoothstep(-0.05, 0.08, c.b - c.g);
-          float Lp = min(L / 0.93, 0.92); Lp = Lp < 0.3 ? 0.27 + Lp * 0.1 : Lp;           // world pixels pass unchanged; the gun's black lifts to the world's darkest grey
+          float Lp = min(L / 0.93, 0.92); Lp = Lp < 0.22 ? 0.19 + Lp * 0.14 : Lp;           // world pixels pass unchanged; the gun's black lifts to the world's darkest grey
           vec3 g = vec3(0.95, 0.93, 0.87) * Lp;
           c = mix(g, c, acc * 0.85);
         }
@@ -4458,8 +4458,8 @@ void main()`),i=i.replace("#include <map_fragment>",`#ifdef USE_MAP
             float t = mix(k, layered, 0.65) * (0.9 + 0.2 * fbm(wp.xz * 0.15 + wp.y * 0.1));          // slightly uneven washes
             float mist = sky ? 1.0 : smoothstep(30.0, 260.0, z);
             if (sea) { t *= 0.7; mist = max(mist, smoothstep(25.0, 90.0, z) * 0.6); }                // water: pale, mist lies on it further out
-            t = 0.08 + 0.72 * smoothstep(0.0, 0.85, t);   // owner: no blown-out white, no dead black - lights keep a pale wash, darks stay a deep grey
-            t *= 1.0 - mist * 0.82;
+            t = 0.06 + 0.82 * mix(t, smoothstep(0.1, 0.85, t), 0.7);   // fuller range, still short of pure white and pure black   // owner: no blown-out white, no dead black - lights keep a pale wash, darks stay a deep grey
+            t *= 1.0 - mist * 0.76;
             if (sky) { vec4 sv = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 sd = normalize((uCamWorld * vec4(sv.xyz / sv.w, 0.0)).xyz);
               t = (0.07 + 0.05 * fbm(sd.xz / (sd.y + 0.3) * 2.0)) * (1.0 - smoothstep(0.0, 0.5, sd.y)); }   // faint grey wash near the horizon
             vec3 paper = vec3(0.95, 0.93, 0.87) * (1.0 + 0.04 * fbm(px * 0.45) - 0.02 + 0.02 * vn(px * vec2(0.015, 0.9)) - 0.01);
