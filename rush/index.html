@@ -2128,7 +2128,8 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
    camera.position.set(c.pos.x-fx*dist,c.y+hg-c.slp*dist,c.pos.z-fz*dist);camera.lookAt(c.pos.x+fx*6,c.y+1.1+c.slp*6,c.pos.z+fz*6)}
  if(c.boosting&&!c.wasB){shake=Math.max(shake,.45);camKick=2.6}c.wasB=c.boosting;camKick*=Math.exp(-2.5*dt);
  if(camMode!==2&&camKick>.01){camera.position.x-=fx*camKick;camera.position.z-=fz*camKick}
- {const r=sp/c.st.max,tt=performance.now()/1000;camera.position.y+=Math.sin(tt*47)*.012*r+Math.sin(tt*23.7)*.008*r;camera.position.x+=Math.sin(tt*31)*.006*r}
+ if(!VR.on){const r=sp/c.st.max,tt=performance.now()/1000;camera.position.y+=Math.sin(tt*47)*.012*r+Math.sin(tt*23.7)*.008*r;camera.position.x+=Math.sin(tt*31)*.006*r}
+ if(VR.on)shake=0;/* shaking the view in a headset makes people sick */
  if(shake>.01){camera.position.x+=rnd(-1,1)*shake*.4;camera.position.y+=rnd(-1,1)*shake*.3;shake*=Math.exp(-6*dt)}
  /* kerb rumble: the car chatters on the red-white kerbs */
  onKerb=state==='run'&&KB[c.idx]&&Math.abs(c.off)>HW-1.95&&sp>6&&c.air<=0;if(onKerb){const tt=performance.now()/1000,f=sp/1.5;camera.position.y+=(Math.sin(tt*f*6.283)>0?.022:-.022)*Math.min(1,sp/25);c.sRv+=rnd(-1,1)*.9*dt*60*.05;c.sPv+=rnd(-1,1)*.5*dt*60*.05}
@@ -2286,7 +2287,9 @@ function vrDrawHud(txt){const d=VR.panel.userData,c=d.ctx;c.clearRect(0,0,1024,2
 const VRst=new THREE.StereoCamera();
 function vrRender(){
  const hq=vrHead(new THREE.Quaternion()),c=player;
- const carQ=new THREE.Quaternion().setFromAxisAngle(VRy,c.h+Math.PI);
+ /* owner 2026-12-13: not from inside the car (no interior model) — from behind it, like the normal chase view;
+    updCam has just aimed the camera at the car, so the head turns on top of that */
+ const carQ=camera.quaternion.clone();
  const he=new THREE.Euler().setFromQuaternion(hq,'YXZ');
  if(!VR.aligned&&VR.ori&&VR.ori.alpha!=null){VR.off=-he.y;VR.aligned=true}/* whatever way you face when VR starts is straight ahead */
  const rel=new THREE.Quaternion().setFromAxisAngle(VRy,VR.off).multiply(hq);
@@ -2311,10 +2314,10 @@ async function vrEnter(){
  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')return}}catch(e){}
  try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
  try{await screen.orientation.lock('landscape')}catch(e){}
- VR.on=true;window.__vrOn=true;VR.aligned=false;VR.ori=null;VR.so=null;VR.prevCam=camMode;camMode=2;VR.prevGy=GY.on;GY.on=false;
+ VR.on=true;window.__vrOn=true;VR.aligned=false;VR.ori=null;VR.so=null;VR.prevCam=camMode;camMode=0;VR.prevGy=GY.on;GY.on=false;
  addEventListener('deviceorientation',vrOnOri);document.body.classList.add('vr');
  const t=document.createElement('div');t.id='vrTouch';
- t.innerHTML='<div class="vr-mid"></div><div class="vr-tip">把手机放进 VR 眼镜 · 看向哪里车就往哪里开 · 车会自动加速，按住屏幕刹车 · 手柄：左摇杆转向、RT 油门、LT 刹车、A 氮气、B 漂移、Y 复位 · 两指点按退出</div>';
+ t.innerHTML='<div class="vr-mid"></div><div class="vr-tip">把手机放进 VR 眼镜 · 从车后看 · 看向哪里车就往哪里开 · 车会自动加速，按住屏幕刹车 · 手柄：左摇杆转向、RT 油门、LT 刹车、A 氮气、B 漂移、Y 复位 · 两指点按退出</div>';
  document.body.appendChild(t);setTimeout(()=>{const q=t.querySelector('.vr-tip');q&&q.remove()},9000);
  t.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length>=2){vrExit();return}VR.brake=true},{passive:false});
  const up=e=>{e.preventDefault();e.stopPropagation();if(!e.touches.length)VR.brake=false};t.addEventListener('touchend',up,{passive:false});t.addEventListener('touchcancel',up,{passive:false})}
