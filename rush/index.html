@@ -2114,7 +2114,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
   if(state==='menu'&&innerWidth>700)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight);else camera.clearViewOffset();
   camera.fov=45;camera.updateProjectionMatrix();return}
  camera.clearViewOffset();
- camH+=wrapA(c.h-camH)*Math.min(1,dt*(c.drifting?2.6:6));
+ camH+=wrapA(c.h-camH)*Math.min(1,dt*(VR.on?2.2:c.drifting?2.6:6));
  const fx=Math.sin(camH),fz=Math.cos(camH);
  if(camMode===2){const hx=Math.sin(c.h),hz=Math.cos(c.h);camera.position.set(c.pos.x+hx*.4,c.y+1.1,c.pos.z+hz*.4);camera.lookAt(c.pos.x+hx*20,c.y+1+c.slp*20,c.pos.z+hz*20)}
  else{camA+=(clamp((c.ax||0)*.05,-.6,1.4)-camA)*Math.min(1,dt*2.2);const want=(camMode?10:6.6)+sp*.04+camA,hg0=(camMode?3.8:2.3)-Math.min(.45,sp*.006);
@@ -2132,7 +2132,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
  if(VR.on)shake=0;/* shaking the view in a headset makes people sick */
  if(shake>.01){camera.position.x+=rnd(-1,1)*shake*.4;camera.position.y+=rnd(-1,1)*shake*.3;shake*=Math.exp(-6*dt)}
  /* kerb rumble: the car chatters on the red-white kerbs */
- onKerb=state==='run'&&KB[c.idx]&&Math.abs(c.off)>HW-1.95&&sp>6&&c.air<=0;if(onKerb){const tt=performance.now()/1000,f=sp/1.5;camera.position.y+=(Math.sin(tt*f*6.283)>0?.022:-.022)*Math.min(1,sp/25);c.sRv+=rnd(-1,1)*.9*dt*60*.05;c.sPv+=rnd(-1,1)*.5*dt*60*.05}
+ onKerb=!VR.on&&state==='run'&&KB[c.idx]&&Math.abs(c.off)>HW-1.95&&sp>6&&c.air<=0;if(onKerb){const tt=performance.now()/1000,f=sp/1.5;camera.position.y+=(Math.sin(tt*f*6.283)>0?.022:-.022)*Math.min(1,sp/25);c.sRv+=rnd(-1,1)*.9*dt*60*.05;c.sPv+=rnd(-1,1)*.5*dt*60*.05}
  const fov=60+sp*.26+(c.boosting?22:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*(c.boosting?7:3));camera.updateProjectionMatrix();
  /* speed blur strength: starts at about half of top speed, more with nitro; focused on the road far ahead */
  const bt=camMode===2?0:clamp((sp/c.st.max-.42)/.58,0,1)*.05+(c.boosting?.04:0);blurS+=(bt-blurS)*Math.min(1,dt*4);
@@ -2289,7 +2289,12 @@ function vrRender(){
  const hq=vrHead(new THREE.Quaternion()),c=player;
  /* owner 2026-12-13: not from inside the car (no interior model) — from behind it, like the normal chase view;
     updCam has just aimed the camera at the car, so the head turns on top of that */
- const carQ=camera.quaternion.clone();
+ const carQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08,camH+Math.PI,0,'YXZ'));/* level horizon, slightly down at the car */
+ camera.position.y=c.y+2.25-Math.min(.45,Math.hypot(c.vx,c.vz)*.006);/* steady height: no slope bob */
+ {/* comfort vignette: the faster the view swings round or rushes, the darker the edges */
+  const now=performance.now(),dt=Math.min(.1,(now-(VR.tp||now))/1000)||.016;VR.tp=now;const yr=Math.abs(wrapA(camH-(VR.ph??camH)))/dt;VR.ph=camH;
+  const want=Math.min(.8,yr*.55+Math.max(0,Math.hypot(c.vx,c.vz)-25)*.006);VR.vig=(VR.vig||0)+(want-(VR.vig||0))*Math.min(1,dt*(want>(VR.vig||0)?8:2.5));
+  const vg=$('vrVig');if(vg)vg.style.opacity=VR.vig.toFixed(3)}
  const he=new THREE.Euler().setFromQuaternion(hq,'YXZ');
  if(!VR.aligned&&VR.ori&&VR.ori.alpha!=null){VR.off=-he.y;VR.aligned=true}/* whatever way you face when VR starts is straight ahead */
  const rel=new THREE.Quaternion().setFromAxisAngle(VRy,VR.off).multiply(hq);
@@ -2307,23 +2312,23 @@ function vrRender(){
  /* a pause, the results or the menu need the normal screen */
  if(!(state==='run'||state==='count'||state==='done')||!$('result').hidden||!$('pause').hidden)setTimeout(vrExit,0)}
 const vrOnOri=e=>{if(e.alpha!=null)VR.ori=e};/* ignore empty readings */
-function vrExit(){if(!VR.on)return;VR.on=false;window.__vrOn=false;document.body.classList.remove('vr');VR.brake=false;camMode=VR.prevCam;GY.on=VR.prevGy;
+function vrExit(){if(!VR.on)return;VR.on=false;try{if(VR.pr)renderer.setPixelRatio(VR.pr)}catch(e){}{const v=$('vrVig');v&&v.remove()}window.__vrOn=false;document.body.classList.remove('vr');VR.brake=false;camMode=VR.prevCam;GY.on=VR.prevGy;
  const t=$('vrTouch');t&&t.remove();if(VR.panel){scene.remove(VR.panel);VR.panel=null;VR.last=''}removeEventListener('deviceorientation',vrOnOri);
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 async function vrEnter(){
  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')return}}catch(e){}
  try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
  try{await screen.orientation.lock('landscape')}catch(e){}
- VR.on=true;window.__vrOn=true;VR.aligned=false;VR.ori=null;VR.so=null;VR.prevCam=camMode;camMode=0;VR.prevGy=GY.on;GY.on=false;
+ VR.on=true;window.__vrOn=true;try{VR.pr=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(VR.pr,1.25))}catch(e){}VR.aligned=false;VR.ori=null;VR.so=null;VR.prevCam=camMode;camMode=0;VR.prevGy=GY.on;GY.on=false;
  addEventListener('deviceorientation',vrOnOri);document.body.classList.add('vr');
  const t=document.createElement('div');t.id='vrTouch';
  t.innerHTML='<div class="vr-mid"></div><div class="vr-tip">把手机放进 VR 眼镜 · 从车后看 · 看向哪里车就往哪里开 · 车会自动加速，按住屏幕刹车 · 手柄：左摇杆转向、RT 油门、LT 刹车、A 氮气、B 漂移、Y 复位 · 两指点按退出</div>';
- document.body.appendChild(t);setTimeout(()=>{const q=t.querySelector('.vr-tip');q&&q.remove()},9000);
+ document.body.appendChild(t);{const v=document.createElement('div');v.id='vrVig';v.innerHTML='<i></i><i></i>';document.body.appendChild(v)}setTimeout(()=>{const q=t.querySelector('.vr-tip');q&&q.remove()},9000);
  t.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length>=2){vrExit();return}VR.brake=true},{passive:false});
  const up=e=>{e.preventDefault();e.stopPropagation();if(!e.touches.length)VR.brake=false};t.addEventListener('touchend',up,{passive:false});t.addEventListener('touchcancel',up,{passive:false})}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&VR.on)vrExit()});
 {const s=document.createElement('style');s.textContent=`body.vr *{visibility:hidden!important}body.vr #game,body.vr #game canvas,body.vr #vrTouch,body.vr #vrTouch *{visibility:visible!important}
-#vrTouch{position:fixed;inset:0;z-index:99999;touch-action:none}#vrTouch .vr-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000}
+#vrTouch{position:fixed;inset:0;z-index:99999;touch-action:none}#vrVig{position:fixed;inset:0;z-index:99998;pointer-events:none;display:flex;opacity:0}body.vr #vrVig,body.vr #vrVig i{visibility:visible!important}#vrVig i{flex:1;background:radial-gradient(ellipse 62% 70% at 50% 50%,transparent 38%,rgba(0,0,0,.55) 62%,#000 88%)}#vrTouch .vr-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000}
 #vrTouch .vr-tip{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(90vw,660px);text-align:center;background:rgba(0,0,0,.72);color:#fff;padding:10px 16px;border-radius:12px;font:600 15px system-ui,sans-serif}
 body:not(.touch) #vrBtn{display:none}#vrBtn{font-size:13px;font-weight:800}`;document.head.appendChild(s);
  const b=document.createElement('button');b.className='sb';b.id='vrBtn';b.setAttribute('aria-label','VR');b.textContent='VR';b.addEventListener('click',e=>{e.stopPropagation();vrEnter()});$('topBtns').prepend(b)}
