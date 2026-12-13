@@ -1535,6 +1535,7 @@ function setSteer(v,fromClick){const msg=$('gyroMsg');
 const canVib=isTouch&&typeof navigator.vibrate==='function';let vibOn=store.vib!==false,vibT=0;
 function buzz(p){if(!canVib||!vibOn)return;const n=performance.now();if(n-vibT<70)return;vibT=n;try{navigator.vibrate(p)}catch(e){}}
 function pInput(){
+ if(VR.on)return vrInput();
  const L=keys.ArrowLeft||keys.KeyA||tch.left,R=keys.ArrowRight||keys.KeyD||tch.right,br=keys.ArrowDown||keys.KeyS||tch.brake;
  const gas=keys.ArrowUp||keys.KeyW||tch.gas||(isTouch&&autoGas&&!br);
  const gs=(L||R)?null:gyroSteer();
@@ -2196,6 +2197,82 @@ const SURF=(()=>{const pts=[];
    if(pos[k*3+1]<0)life[k]=0;al[k]=Math.max(0,Math.min(1,life[k]*2.2))*.75;sz[k]*=1+dt*.5}
   sg.attributes.position.needsUpdate=true;sg.attributes.alpha.needsUpdate=true;sg.attributes.sz.needsUpdate=true}
  window.__surf={n:pts.length,boatsN:pts.filter(q=>q[4]).length,pts,R:()=>[renderer,scene,camera]};return{tick,pts}})();
+/* ---------- VR (owner 2026-12-13: "所有模式，都加入VR，包括赛车") ----------
+   Phone in a cardboard viewer: two eyes side by side, looking round with your head from the driver's seat.
+   Steering without a controller: look where you want to go (the car turns towards your gaze); the car drives itself
+   forward, hold the screen / viewer button to brake. With a Bluetooth controller: left stick steers, RT gas, LT brake,
+   A nitro, B drift, Y put the car back on the road. Two-finger tap or the back button leaves VR. */
+const VR={on:false,ori:null,off:0,aligned:false,so:null,brake:false,prevCam:0,prev:[],panel:null,last:''};
+function vrScreenAngle(o){let api=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:null;
+ if(api==null&&typeof window.orientation==='number')api=(window.orientation+360)%360;
+ if(innerWidth<=innerHeight)return api===180?180:0;if(api===90||api===270)return api;
+ /* iPad Safari reports 0 in landscape: work it out from which long edge points up */
+ const e=new THREE.Euler(o.beta*Math.PI/180,o.alpha*Math.PI/180,-o.gamma*Math.PI/180,'YXZ');const up=new THREE.Vector3(1,0,0).applyEuler(e).y;
+ if(up>.4)VR.so=90;else if(up<-.4)VR.so=270;return VR.so??90}
+const VRq1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),VRz=new THREE.Vector3(0,0,1),VRy=new THREE.Vector3(0,1,0);
+function vrHead(out){const o=VR.ori;if(!o||o.alpha==null)return out.identity();const d=Math.PI/180;
+ out.setFromEuler(new THREE.Euler(o.beta*d,o.alpha*d,-o.gamma*d,'YXZ')).multiply(VRq1).multiply(new THREE.Quaternion().setFromAxisAngle(VRz,-vrScreenAngle(o)*d));return out}
+function vrPad(){try{for(const g of navigator.getGamepads?navigator.getGamepads():[])if(g&&g.connected)return g}catch(e){}return null}
+let vrRel=0;/* head yaw relative to the car, + = looking left */
+function vrInput(){const gp=vrPad(),dz=v=>Math.abs(v)<.15?0:(v-Math.sign(v)*.15)/.85,bt=i=>gp&&gp.buttons[i]?gp.buttons[i].value||(gp.buttons[i].pressed?1:0):0;
+ let steer,gas,brake;
+ if(gp){steer=-dz(gp.axes[0]||0);gas=bt(7);brake=bt(6);if(bt(14))steer=1;if(bt(15))steer=-1}
+ else{const a=Math.abs(vrRel)*180/Math.PI;steer=Math.sign(vrRel)*clamp((a-4)/26,0,1);brake=VR.brake?1:0;gas=brake?0:1}
+ const press=i=>bt(i)>.5&&!VR.prev[i];if(gp){if(press(3))resetPlayer();if(press(8))setTimeout(vrExit,0);VR.prev=gp.buttons.map(b=>b.pressed)}
+ return{gas,brake,steer,analog:true,hb:bt(1)>.5,nitro:bt(0)>.5||bt(2)>.5}}
+function vrPanel(){const cv=document.createElement('canvas');cv.width=1024;cv.height=220;const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.2*220/1024),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));
+ m.renderOrder=999;m.frustumCulled=false;m.userData={cv,ctx:cv.getContext('2d'),tex};return m}
+function vrHudText(){const c=player;if(!c)return'';const sp=Math.hypot(c.vx,c.vz),t=id=>($(id)&&$(id).textContent||'').trim();
+ let a=Math.round(sp*3.6)+' km/h   ';
+ a+=mode==='race'?'第 '+t('hPos')+t('hPosN')+' 名   第 '+t('hLap')+' 圈   '+t('hTime'):t('hLap')+'   '+t('hTime');
+ a+='   氮气 '+Math.round((c.nitro||0)*100)+'%';
+ const cd=state==='count'?t('cdown'):'',pops=t('pops');return a+'\n'+[cd,pops].filter(Boolean).join('   ')}
+function vrDrawHud(txt){const d=VR.panel.userData,c=d.ctx;c.clearRect(0,0,1024,220);c.fillStyle='rgba(10,14,20,.72)';c.beginPath();c.roundRect?c.roundRect(0,0,1024,220,28):c.rect(0,0,1024,220);c.fill();
+ const [l1,l2]=txt.split('\n');c.fillStyle='#fff';c.textBaseline='top';c.textAlign='center';c.font='bold 50px system-ui,sans-serif';c.fillText(l1,512,30,980);
+ if(l2){c.fillStyle='#ffd24a';c.font='bold 64px system-ui,sans-serif';c.fillText(l2,512,108,980)}d.tex.needsUpdate=true}
+const VRst=new THREE.StereoCamera();
+function vrRender(){
+ const hq=vrHead(new THREE.Quaternion()),c=player;
+ const carQ=new THREE.Quaternion().setFromAxisAngle(VRy,c.h+Math.PI);
+ const he=new THREE.Euler().setFromQuaternion(hq,'YXZ');
+ if(!VR.aligned&&VR.ori&&VR.ori.alpha!=null){VR.off=-he.y;VR.aligned=true}/* whatever way you face when VR starts is straight ahead */
+ const rel=new THREE.Quaternion().setFromAxisAngle(VRy,VR.off).multiply(hq);
+ vrRel=wrapA(new THREE.Euler().setFromQuaternion(rel,'YXZ').y);
+ camera.quaternion.copy(carQ).multiply(rel);camera.updateMatrixWorld();
+ if(!VR.panel){VR.panel=vrPanel();scene.add(VR.panel)}
+ const txt=vrHudText();if(txt!==VR.last){VR.last=txt;vrDrawHud(txt)}
+ VR.panel.position.copy(camera.position).add(new THREE.Vector3(0,.5,-1.5).applyQuaternion(camera.quaternion));VR.panel.quaternion.copy(camera.quaternion);
+ const sz=renderer.getSize(new THREE.Vector2()),fov0=camera.fov,asp0=camera.aspect;
+ camera.fov=80;camera.aspect=sz.x/2/sz.y;camera.updateProjectionMatrix();VRst.eyeSep=.064;VRst.aspect=1;VRst.update(camera);
+ renderer.setRenderTarget(null);renderer.setScissorTest(true);renderer.clear();
+ renderer.setScissor(0,0,sz.x/2,sz.y);renderer.setViewport(0,0,sz.x/2,sz.y);renderer.render(scene,VRst.cameraL);
+ renderer.setScissor(sz.x/2,0,sz.x/2,sz.y);renderer.setViewport(sz.x/2,0,sz.x/2,sz.y);renderer.render(scene,VRst.cameraR);
+ renderer.setScissorTest(false);renderer.setViewport(0,0,sz.x,sz.y);camera.fov=fov0;camera.aspect=asp0;camera.updateProjectionMatrix();
+ /* a pause, the results or the menu need the normal screen */
+ if(!(state==='run'||state==='count'||state==='done')||!$('result').hidden||!$('pause').hidden)setTimeout(vrExit,0)}
+const vrOnOri=e=>{if(e.alpha!=null)VR.ori=e};/* ignore empty readings */
+function vrExit(){if(!VR.on)return;VR.on=false;window.__vrOn=false;document.body.classList.remove('vr');VR.brake=false;camMode=VR.prevCam;GY.on=VR.prevGy;
+ const t=$('vrTouch');t&&t.remove();if(VR.panel){scene.remove(VR.panel);VR.panel=null;VR.last=''}removeEventListener('deviceorientation',vrOnOri);
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+async function vrEnter(){
+ try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')return}}catch(e){}
+ try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ try{await screen.orientation.lock('landscape')}catch(e){}
+ VR.on=true;window.__vrOn=true;VR.aligned=false;VR.ori=null;VR.so=null;VR.prevCam=camMode;camMode=2;VR.prevGy=GY.on;GY.on=false;
+ addEventListener('deviceorientation',vrOnOri);document.body.classList.add('vr');
+ const t=document.createElement('div');t.id='vrTouch';
+ t.innerHTML='<div class="vr-mid"></div><div class="vr-tip">把手机放进 VR 眼镜 · 看向哪里车就往哪里开 · 车会自动加速，按住屏幕刹车 · 手柄：左摇杆转向、RT 油门、LT 刹车、A 氮气、B 漂移、Y 复位 · 两指点按退出</div>';
+ document.body.appendChild(t);setTimeout(()=>{const q=t.querySelector('.vr-tip');q&&q.remove()},9000);
+ t.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length>=2){vrExit();return}VR.brake=true},{passive:false});
+ const up=e=>{e.preventDefault();e.stopPropagation();if(!e.touches.length)VR.brake=false};t.addEventListener('touchend',up,{passive:false});t.addEventListener('touchcancel',up,{passive:false})}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&VR.on)vrExit()});
+{const s=document.createElement('style');s.textContent=`body.vr *{visibility:hidden!important}body.vr #game,body.vr #game canvas,body.vr #vrTouch,body.vr #vrTouch *{visibility:visible!important}
+#vrTouch{position:fixed;inset:0;z-index:99999;touch-action:none}#vrTouch .vr-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000}
+#vrTouch .vr-tip{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(90vw,660px);text-align:center;background:rgba(0,0,0,.72);color:#fff;padding:10px 16px;border-radius:12px;font:600 15px system-ui,sans-serif}
+body:not(.touch) #vrBtn{display:none}#vrBtn{font-size:13px;font-weight:800}`;document.head.appendChild(s);
+ const b=document.createElement('button');b.className='sb';b.id='vrBtn';b.setAttribute('aria-label','VR');b.textContent='VR';b.addEventListener('click',e=>{e.stopPropagation();vrEnter()});$('topBtns').prepend(b)}
+window.__vr={VR,enter:vrEnter,exit:vrExit};
 let last=performance.now();const FT=[];let fpsT=0;
 function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const dt=Math.min(.05,rawDt);last=now;
  if(store.fps){FT.push(rawDt*1000);if(FT.length>120)FT.shift();fpsT-=rawDt;if(fpsT<=0){fpsT=.5;const a=FT.reduce((x,y)=>x+y,0)/FT.length,mx=Math.max(...FT),ri=renderer.info;$('fps').textContent=`${(1000/a).toFixed(0)} FPS · 帧时间 ${a.toFixed(1)} ms（最慢 ${mx.toFixed(0)}）\n画质 ${['低','中','高','超高'][QL]} · 绘制调用 ${ri.render.calls} · 三角面 ${(ri.render.triangles/1e6).toFixed(2)}M · 纹理 ${ri.memory.textures} · 几何体 ${ri.memory.geometries}`}}
@@ -2210,7 +2287,8 @@ function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const
  if(window.__treeLOD){window.__lodT=(window.__lodT||0)-dt;if(window.__lodT<=0){window.__lodT=.25;window.__treeLOD(camera.position.x,camera.position.z)}}
  if(player){updCam(dt);sky.position.copy(camera.position);
   sun.target.position.set(player.pos.x,player.y,player.pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN,700)}
- if(BLR&&QL>=1&&blurS>.004){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);BLR.mat.uniforms.s.value=blurS;BLR.mat.uniforms.c.value.copy(blurC);renderer.render(BLR.sc,BLR.cam)}
+ if(VR.on&&player&&state!=='menu')vrRender();
+ else if(BLR&&QL>=1&&blurS>.004){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);BLR.mat.uniforms.s.value=blurS;BLR.mat.uniforms.c.value.copy(blurC);renderer.render(BLR.sc,BLR.cam)}
  else renderer.render(scene,camera)}
 /* owner 2026-12-09 speed feel: radial motion blur at high speed. The scene goes into an (anti-aliased) offscreen image, then a
    full-screen pass smears it outward from the point the car is heading for; the centre stays sharp */
