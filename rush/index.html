@@ -2197,6 +2197,58 @@ const SURF=(()=>{const pts=[];
    if(pos[k*3+1]<0)life[k]=0;al[k]=Math.max(0,Math.min(1,life[k]*2.2))*.75;sz[k]*=1+dt*.5}
   sg.attributes.position.needsUpdate=true;sg.attributes.alpha.needsUpdate=true;sg.attributes.sz.needsUpdate=true}
  window.__surf={n:pts.length,boatsN:pts.filter(q=>q[4]).length,pts,R:()=>[renderer,scene,camera]};return{tick,pts}})();
+/* ---------- Christmas (owner 2026-12-13): a decorated tree by the start, arches of coloured lights over the road, lights
+   along the start gantry and falling snow. Follows the main game's setting (Settings → Gameplay → Christmas decorations);
+   on by default from 1 December to 6 January. ---------- */
+const XM={on:(()=>{let v=null;try{v=localStorage.getItem('ps_xmas')}catch(e){}const d=new Date(),m=d.getMonth();return v==='on'?true:v==='off'?false:(m===11||(m===0&&d.getDate()<=6))})(),bulbs:null,base:null,snow:null,star:null,t:0};
+if(XM.on){const G=new THREE.Group();G.name='xmas';scene.add(G);const M4=new THREE.Matrix4(),Cc=new THREE.Color(),pal=[0xffd890,0xff2a2a,0x2aff5a,0xffc020,0x4a9cff];
+ const bulbs=[],wire=[];
+ const strand=(A,B,sag,step)=>{const L=A.distanceTo(B),n=Math.max(4,Math.round(L/step));let prev=null;for(let k=0;k<=n;k++){const f=k/n,p=A.clone().lerp(B,f);p.y-=sag*4*f*(1-f);if(prev)wire.push(prev.x,prev.y,prev.z,p.x,p.y,p.z);prev=p;if(k&&k<n)bulbs.push(p.x,p.y-.08,p.z)}};
+ const poleM=new THREE.MeshStandardMaterial({color:C(0x1d4a2a),roughness:.6,metalness:.3}),starM=new THREE.MeshStandardMaterial({color:C(0xffd34a),emissive:C(0xffb020),emissiveIntensity:2.2,metalness:.6,roughness:.3});
+ const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,r=i%2?.32:.75;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+ const starG=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false});starG.center();
+ /* arches of lights across the road */
+ for(let i=70;i<N-40;i+=100){const p=P[i],n=Nm[i],y=Y[i],W=HW+2.4,ang=Math.atan2(T[i].x,T[i].z);
+  for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,7.6,8),poleM);pl.position.set(p.x+n.x*W*s,y+3.8,p.z+n.z*W*s);pl.castShadow=true;G.add(pl);
+   /* lights wound round the pole */
+   for(let k=0;k<26;k++){const a=k*.9,h=.4+k*.27;bulbs.push(pl.position.x+Math.cos(a)*.24,y+h,pl.position.z+Math.sin(a)*.24)}}
+  const A=new THREE.Vector3(p.x-n.x*W,y+7.5,p.z-n.z*W),B=new THREE.Vector3(p.x+n.x*W,y+7.5,p.z+n.z*W);
+  strand(A,B,1.1,.45);strand(A.clone().setY(y+7.2),B.clone().setY(y+7.2),2.2,.5);
+  const st=new THREE.Mesh(starG,starM);st.position.set(p.x,y+5.2,p.z);st.rotation.y=ang;G.add(st)}
+ /* the start gantry gets a string under its banner */
+ {const p=P[0],n=Nm[0],y=Y[0],W=HW+1.8;strand(new THREE.Vector3(p.x-n.x*W,y+7.1,p.z-n.z*W),new THREE.Vector3(p.x+n.x*W,y+7.1,p.z+n.z*W),.9,.4)}
+ /* Christmas tree beside the start, on the land side */
+ {const i=26,side=SEA[i]===1?-1:1,off=HW+8.5,x=P[i].x+Nm[i].x*off*side,z=P[i].z+Nm[i].z*off*side,y=tH(x,z),H=11,R=3.2,tg=new THREE.Group();tg.position.set(x,y,z);G.add(tg);
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.42,1.6,10),new THREE.MeshStandardMaterial({color:C(0x4a2f1c),roughness:.95}));tr.position.y=.8;tg.add(tr);
+  const gm=new THREE.MeshStandardMaterial({color:C(0x1d5a2e),roughness:.85,flatShading:true}),tiers=8,y0=1.3,tl=[];
+  for(let k=0;k<tiers;k++){const f=k/tiers,yb=y0+(H-y0)*f*.9,h=(H-y0)*(.3-f*.12),r=R*(1-f*.88),g=new THREE.ConeGeometry(r,h,22,3);const pa=g.attributes.position;
+   for(let j=0;j<pa.count;j++){const X=pa.getX(j),Z=pa.getZ(j),Yy=pa.getY(j),a=Math.atan2(Z,X);if(Math.hypot(X,Z)<1e-3)continue;const w=1+.09*Math.sin(a*11+k*1.7)+.06*Math.sin(a*23+k);pa.setXYZ(j,X*w,Yy-(Yy<-h/2+.01?.15*(.5+.5*Math.sin(a*11+k*1.7)):0),Z*w)}
+   g.computeVertexNormals();const m=new THREE.Mesh(g,gm);m.position.y=yb+h/2;m.castShadow=true;tg.add(m);tl.push([yb,h,r])}
+  const bc=[0xc8102e,0xd4a017,0xc0c4cc,0x1f4fbf,0xb0128a],bb=[];for(const[yb,h,r]of tl){const n=Math.round(6+r*4);for(let j=0;j<n;j++){const a=j/n*Math.PI*2+Math.random()*.5,f=.12+Math.random()*.25;bb.push([Math.cos(a)*r*(1-f)*1.03,yb+h*f-.08,Math.sin(a)*r*(1-f)*1.03])}}
+  const bm=new THREE.InstancedMesh(new THREE.SphereGeometry(.19,12,8),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.22}),bb.length);bb.forEach((b,j)=>{bm.setMatrixAt(j,M4.makeTranslation(b[0],b[1],b[2]));bm.setColorAt(j,Cc.set(C(bc[j%5])))});tg.add(bm);
+  for(let j=0;j<220;j++){const f=j/220,yy=y0+(H-y0)*.95*f,a=f*7*Math.PI*2,t=tl.find(([yb,h])=>yy>=yb&&yy<=yb+h)||tl[tl.length-1],r=t[2]*(1-(yy-t[0])/t[1])*1.04+.06;bulbs.push(x+Math.cos(a)*r,y+yy,z+Math.sin(a)*r)}
+  const ts=new THREE.Mesh(starG,starM);ts.position.y=H+.5;tg.add(ts);XM.star=ts;
+  const paper=[0xc8102e,0x1f6fd0,0x2e8b3e,0xf2f2f2,0x7b2fbf,0xe0a010];for(let j=0;j<10;j++){const a=j/10*Math.PI*2,d=R*(.5+Math.random()*.3),w=.5+Math.random()*.4,h=.35+Math.random()*.4;
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.9),new THREE.MeshStandardMaterial({color:C(paper[j%6]),roughness:.6}));b.position.set(Math.cos(a)*d,h/2,Math.sin(a)*d);b.rotation.y=Math.random()*3;b.castShadow=true;tg.add(b);
+   const rb=new THREE.Mesh(new THREE.BoxGeometry(w*1.02,h*1.02,w*.16),new THREE.MeshStandardMaterial({color:C(0xffd34a),roughness:.35,metalness:.3}));rb.position.copy(b.position);rb.rotation.y=b.rotation.y;tg.add(rb)}}
+ if(wire.length){const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));G.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:C(0x1a1a14)})))}
+ const nb=bulbs.length/3,bm=new THREE.InstancedMesh(new THREE.SphereGeometry(.1,6,4),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}),nb),base=new Float32Array(nb*3);
+ for(let k=0;k<nb;k++){bm.setMatrixAt(k,M4.makeTranslation(bulbs[k*3],bulbs[k*3+1],bulbs[k*3+2]));Cc.set(C(pal[k%5])).multiplyScalar(2);bm.setColorAt(k,Cc);base[k*3]=Cc.r;base[k*3+1]=Cc.g;base[k*3+2]=Cc.b}
+ bm.frustumCulled=false;G.add(bm);XM.bulbs=bm;XM.base=base;
+ /* snow round the camera */
+ const SN=isTouch?1800:4500,BOX=70,pos=new Float32Array(SN*3),ph=new Float32Array(SN);for(let k=0;k<SN;k++){pos[k*3]=Math.random()*BOX;pos[k*3+1]=Math.random()*30;pos[k*3+2]=Math.random()*BOX;ph[k]=Math.random()*6.283}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));sg.setAttribute('ph',new THREE.BufferAttribute(ph,1));
+ const sm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCam:{value:new THREE.Vector3()},uS:{value:600}},transparent:true,depthWrite:false,
+  vertexShader:`attribute float ph;uniform float uT;uniform vec3 uCam;uniform float uS;varying float vA;
+   void main(){vec3 p=position;p.y-=uT*(.9+.4*fract(ph*7.31));p.x+=sin(uT*.6+ph)*.9+uT*.3;p.z+=cos(uT*.45+ph*1.7)*.7;
+    vec3 b=vec3(${BOX}.,30.,${BOX}.);vec3 o=uCam-vec3(b.x*.5,10.,b.z*.5);p=o+mod(p-o,b);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;
+    gl_PointSize=clamp(uS*(.05+.03*fract(ph*3.7))/max(d,.5),1.5,16.);vA=smoothstep(38.,18.,d)*smoothstep(.4,1.5,d);}`,
+  fragmentShader:`varying float vA;void main(){vec2 c=gl_PointCoord-.5;float a=smoothstep(.5,.1,length(c))*vA;if(a<.01)discard;gl_FragColor=vec4(1.,1.,1.,a);}`});
+ const sn=new THREE.Points(sg,sm);sn.frustumCulled=false;sn.renderOrder=5;G.add(sn);XM.snow=sn}
+function xmTick(dt){if(!XM.on)return;XM.t+=dt;const s=XM.snow;s.material.uniforms.uT.value=XM.t;s.material.uniforms.uCam.value.copy(camera.position);
+ s.material.uniforms.uS.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));if(XM.star)XM.star.rotation.y=XM.t*.6;
+ XM.tw=(XM.tw||0)+dt;if(XM.tw>.12){XM.tw=0;const bm=XM.bulbs,b=XM.base,a=bm.instanceColor.array,n=bm.count;for(let k=0;k<n*.03;k++){const i=(Math.random()*n)|0,f=Math.random()<.35?.25:1;a[i*3]=b[i*3]*f;a[i*3+1]=b[i*3+1]*f;a[i*3+2]=b[i*3+2]*f}bm.instanceColor.needsUpdate=true}}
+window.__xm=XM;XM.dbg=()=>({renderer,scene,P,Y,Nm,T});
 /* ---------- VR (owner 2026-12-13: "所有模式，都加入VR，包括赛车") ----------
    Phone in a cardboard viewer: two eyes side by side, looking round with your head from the driver's seat.
    Steering without a controller: look where you want to go (the car turns towards your gaze); the car drives itself
@@ -2285,7 +2337,7 @@ function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const
  if(player&&window.__petals)window.__petals(dt);
  if(player&&state!=='pause'&&state!=='menu')skids();
  if(window.__treeLOD){window.__lodT=(window.__lodT||0)-dt;if(window.__lodT<=0){window.__lodT=.25;window.__treeLOD(camera.position.x,camera.position.z)}}
- if(player){updCam(dt);sky.position.copy(camera.position);
+ if(player){updCam(dt);xmTick(dt);sky.position.copy(camera.position);
   sun.target.position.set(player.pos.x,player.y,player.pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN,700)}
  if(VR.on&&player&&state!=='menu')vrRender();
  else if(BLR&&QL>=1&&blurS>.004){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);BLR.mat.uniforms.s.value=blurS;BLR.mat.uniforms.c.value.copy(blurC);renderer.render(BLR.sc,BLR.cam)}
