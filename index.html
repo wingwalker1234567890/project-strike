@@ -258,10 +258,21 @@
 <div id="rotate"><div class="ph"></div><div><span data-i18n="rotate"></span><br><small style="opacity:.6;letter-spacing:1px">Rotate to landscape</small></div></div>
 <script>
   // show startup failures instead of hanging on the loading screen
-  function __fail(msg) { var l = document.getElementById('loading'); if (l && !l.classList.contains('hidden')) { l.style.flexDirection = 'column'; l.style.gap = '12px'; l.style.textAlign = 'center'; l.style.padding = '24px'; l.innerHTML = '<div>启动失败 / STARTUP ERROR</div><div style="font-size:12px;opacity:.7;letter-spacing:0;max-width:640px">' + String(msg).replace(/</g, '&lt;') + '</div><div style="font-size:12px;opacity:.7;letter-spacing:0">请用 Chrome 打开，或在本地运行 npm run dev</div>'; } }
+  function __fail(msg) { var l = document.getElementById('loading'); if (l && !l.classList.contains('hidden')) { l.style.flexDirection = 'column'; l.style.gap = '12px'; l.style.textAlign = 'center'; l.style.padding = '24px'; l.innerHTML = '<div>启动失败 / STARTUP ERROR</div><div style="font-size:12px;opacity:.7;letter-spacing:0;max-width:640px">' + String(msg).replace(/</g, '&lt;') + '</div><div style="font-size:12px;opacity:.7;letter-spacing:0">请刷新页面重试；如果还不行，请用最新版 Chrome 或 Safari 打开 · Reload the page; if it still fails, use the latest Chrome or Safari</div><button onclick="location.reload()" style="margin-top:6px;padding:8px 18px;border-radius:18px;border:1px solid #f2b33d;background:transparent;color:#fff;font-size:14px">刷新 / Reload</button>'; } }
   window.addEventListener('error', function (e) { __fail(e.message || e); });
   window.addEventListener('unhandledrejection', function (e) { __fail(e.reason && e.reason.message || e.reason); });
-  setTimeout(function () { __fail('Still not started after 30 s (WebGL unavailable or script blocked?) · 超过 30 秒仍未完成启动（可能是 WebGL 不可用或脚本被拦截）'); }, 30000);
+  // owner 2026-12-13: a slow connection or slow computer hit the old 30-second limit and showed "startup error" while the
+  // game was still downloading. Now: after 30 s check WebGL — if it really is missing, say so; otherwise just say it is
+  // still loading, and only call it a failure after 3 minutes.
+  setTimeout(function () {
+    var l = document.getElementById('loading'); if (!l || l.classList.contains('hidden')) return;
+    var gl = null; try { var c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
+    if (!gl) return __fail('WebGL unavailable · 这个浏览器现在不能显示 3D 画面（WebGL 不可用）。请在浏览器设置里打开“硬件加速”，或换用 Chrome / Safari');
+    var n = document.createElement('div'); n.id = 'slowNote'; n.style.cssText = 'font-size:13px;opacity:.75;letter-spacing:0;margin-top:10px;text-align:center';
+    n.innerHTML = '还在加载，网速或电脑较慢时可能需要一两分钟，请稍候…<br>Still loading — on a slow connection this can take a minute or two…';
+    var ld = l.querySelector('.ld') || l; ld.appendChild(n);
+    setTimeout(function () { __fail('Still not started after 3 minutes · 3 分钟仍未完成加载（网络可能中断）'); }, 150000);
+  }, 30000);
 </script>
 <div id="story" class="hidden">
   <div id="stVid" class="hidden"><video id="stVideo" playsinline preload="auto"></video><button id="stTap" class="hidden" data-i18n="story_tap"></button></div>
