@@ -217,6 +217,9 @@ const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)
 document.body.classList.toggle('touch',isTouch);
 let store={};try{store=JSON.parse(localStorage.getItem('neonrush.v1')||'{}')||{}}catch(e){store={}}
 const save=()=>{try{localStorage.setItem('neonrush.v1',JSON.stringify(store))}catch(e){}};
+/* owner 2026-12-14 "既然可以选色，赤焰紫电就没必要了": the red V8 and purple S (same body as 疾风 GT, other colours) are gone. Cars 3–6 moved
+   up to 1–4: carry their best times and chosen colours along (the removed two keep nothing; a red/purple 疾风 GT is one tap away) */
+if(!store.cars2){for(const k of['race','paint']){const old={};for(let i=0;i<7;i++)old[i]=store[k+i];for(let i=1;i<7;i++)delete store[k+i];for(let i=3;i<7;i++)if(old[i]!==undefined)store[k+(i-2)]=old[i]}store.cars2=1;save()}
 let seed=7;const srnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};const sr=(a,b)=>a+srnd()*(b-a);
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
 /* quality tiers: 0 low · 1 medium · 2 high · 3 ultra (chosen in the menu, applied on reload) */
@@ -1477,8 +1480,6 @@ function makeCar(col,kind){
 
 const CARS=[
  {name:'疾风 GT',desc:'均衡 · 新手首选',brk:86,color:0x2a62c9,acc:24,max:74,grip:7.6,turn:2.1},
- {name:'赤焰 V8',desc:'极速 · 直道之王',brk:80,color:0xb3121b,acc:22,max:81,grip:6.6,turn:1.9},
- {name:'紫电 S',desc:'操控 · 漂移专家',brk:92,color:0x6a2d9a,acc:26,max:71,grip:8.8,turn:2.4},
  {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart'},
  {name:'Countach',desc:'超跑 · 极速最高、加速最猛，弯道要早刹车',brk:84,color:0xe8eaee,acc:28,max:85,grip:7.2,turn:2.0,model:'countach'},
  {name:'LM Vision',desc:'耐力赛原型车 · 抓地力强，高速过弯稳',brk:90,color:0xf0f0f0,acc:26,max:82,grip:8.6,turn:2.2,model:'mazda'},
