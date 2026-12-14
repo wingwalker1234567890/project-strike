@@ -181,7 +181,7 @@ body:not(.touch) .touchonly{display:none}body.gyro .tb[data-k=left],body.gyro .t
     <div class="lbx"><label class="nk">你的名字 <input id="nick" maxlength="12" placeholder="上榜时显示" autocomplete="off"></label>
     <div class="seg" id="lbSeg"><button data-v="race" class="on">竞速 · 最快完赛</button><button data-v="cop">追捕 · 最高分</button></div>
     <ol id="lbList" class="lbl"><li class="mute">排行榜加载中…</li></ol></div>
-    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0 · 联机组件 PeerJS，MIT 许可</p>
+    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 警车模型 "DODGE CHARGER SRT (POLICE)" by temich (sketchfab.com/temich_)，CC BY-NC 4.0，仅限非商业使用（已去掉车内并缩小贴图）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0 · 联机组件 PeerJS，MIT 许可</p>
   </div>
 </div>
 <div id="lobby" class="ov" hidden><div class="panel">
@@ -1389,6 +1389,16 @@ const CARM={};{const gl=new THREE.GLTFLoader(LM);
  LM.itemStart('traffic16');gl.load('car/traffic16.glb',r=>{for(const n of r.scene.children.slice()){const w=new THREE.Group();w.add(n);w.updateMatrixWorld(true);{const b0=new THREE.Box3().setFromObject(w);n.position.x-=(b0.min.x+b0.max.x)/2;n.position.z-=(b0.min.z+b0.max.z)/2;n.position.y-=b0.min.y}/* keep the node's own transform: mesh quantisation stores its offset and scale there */
    n.traverse(m=>{if(m.isMesh){m.castShadow=true;if(m.material.map)m.material.map.anisotropy=Math.min(4,maxAni)}});
    w.updateMatrixWorld(true);const sz=new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3());(CARM.models=CARM.models||[]).push({k:n.name,w,len:sz.z,wid:sz.x,hgt:sz.y})}LM.itemEnd('traffic16')},undefined,e=>{console.error(e);LM.itemEnd('traffic16')});const fin=sc=>{CARM.hi=CARM.lo=sc;sc.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map)m.map.anisotropy=maxAni;if(/Glass|Windows/.test(m.name)){m.transparent=true;m.opacity=.88;m.color.multiplyScalar(.35);m.depthWrite=false}}})};
+ /* owner 2026-12-14: a real police car for the police chase — "DODGE CHARGER SRT (POLICE)" by temich (sketchfab.com/temich_),
+    CC BY-NC 4.0 (non-commercial only), credited in the menu. Interior removed, textures shrunk: 24.5 MB → 1.7 MB. Front +z,
+    scaled to a real Charger (5.04 m). The light bar is split left/right onto the red and blue flashing materials. */
+ LM.itemStart('police');gl.load('car/police.glb',r=>{const o=r.scene;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
+  o.scale.setScalar(5.04/(bb.max.z-bb.min.z));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+  o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;const mt=m.material;if(mt.map)mt.map.anisotropy=Math.min(4,maxAni);if(mt.transmission){mt.transmission=0;mt.transparent=true;mt.opacity=.55;mt.depthWrite=false}
+   if(/emerg/i.test(mt.name)){const g=m.geometry,pa=g.attributes.position,ix=g.index?g.index.array:null,nt=(ix?ix.length:pa.count)/3,L=[],R=[],v=new THREE.Vector3();w.updateMatrixWorld(true);
+    for(let t=0;t<nt;t++){let sx=0;for(let k=0;k<3;k++)sx+=v.fromBufferAttribute(pa,ix?ix[t*3+k]:t*3+k).applyMatrix4(m.matrixWorld).x;(sx<0?L:R).push(t)}/* car space (the file stores positions quantised) */
+    const ni=[];for(const t of L.concat(R))for(let k=0;k<3;k++)ni.push(ix?ix[t*3+k]:t*3+k);g.setIndex(ni);g.clearGroups();g.addGroup(0,L.length*3,0);g.addGroup(L.length*3,R.length*3,1);m.material=[M.red,M.blue]}});
+  const sz=bb.getSize(new THREE.Vector3());CARM.police={k:'police',w,len:sz.z,wid:sz.x,hgt:sz.y};LM.itemEnd('police')},undefined,e=>{console.error(e);LM.itemEnd('police')});
  const b64=window.__PACK&&__PACK['car/gt3r.glb'];
  {const tb=window.__PACK&&__PACK['car/truck.glb'];if(tb){LM.itemStart('truck');try{const s=atob(tb.slice(tb.indexOf(',')+1)),u=new Uint8Array(s.length);for(let k=0;k<s.length;k++)u[k]=s.charCodeAt(k);gl.parse(u.buffer,'',r=>{CARM.truck=r.scene;r.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map)m.map.anisotropy=maxAni;if(/cheke|neishi/.test(m.name)){m.metalness=.08;m.metalnessMap=null;m.roughness=.55;m.needsUpdate=true}}});LM.itemEnd('truck')},e=>{console.error(e);LM.itemEnd('truck')})}catch(e){LM.itemEnd('truck')}}}
  if(b64){LM.itemStart('car');try{const s=atob(b64.slice(b64.indexOf(',')+1)),u=new Uint8Array(s.length);for(let k=0;k<s.length;k++)u[k]=s.charCodeAt(k);gl.parse(u.buffer,'',r=>{fin(r.scene);LM.itemEnd('car')},e=>{console.error(e);LM.itemEnd('car')})}catch(e){console.error(e);LM.itemEnd('car')}}
@@ -1422,6 +1432,7 @@ function modelCar(md){const g=new THREE.Group(),body=new THREE.Group();g.rotatio
 function makeCar(col,kind){
  if(kind==='traffic'&&(CARM.models&&CARM.models.length||CARM.truck)){const pool=(CARM.models||[]).slice();const r=window.__mkPick!==undefined?window.__mkPick%(pool.length+(CARM.truck?1:0)):Math.floor(Math.random()*(pool.length+(CARM.truck?1:0)));const o=r<pool.length?modelCar(pool[r]):truckCar();o.mk=r;return o}
  if(kind==='player'&&CARS[sel].model&&CARM[CARS[sel].model])return modelCar(CARM[CARS[sel].model]);
+ if(kind==='police'&&CARM.police)return modelCar(CARM.police);
  if((kind==='player'||kind==='ai')&&CARM.hi&&CARM.lo)return glbCar(col,kind,kind==='player'&&col===CARS[0].color);
  const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);
  const sport=kind==='player'||kind==='ai';
