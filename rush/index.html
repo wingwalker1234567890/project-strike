@@ -1440,7 +1440,7 @@ function truckCar(){const g=new THREE.Group(),body=new THREE.Group();g.rotation.
 window.__rush={sparks:(...a)=>sparks(...a),dust:(...a)=>dust(...a),CARM,cars:()=>cars,player:()=>player,cam:()=>camera,physics:(...a)=>physics(...a),cops:()=>cars.filter(c=>c.kind==="police").map(c=>[Math.round(Math.hypot(c.pos.x-player.pos.x,c.pos.z-player.pos.z)),c.alive,c.wreck>0,Math.round(Math.hypot(c.vx,c.vz)*3.6)]),st:()=>[state,mode,step,N,heatCool,raceT],spawnCop:()=>spawnCop(),follow:(...a)=>follow(...a),P,T,Y,pause:v=>{state=v?'pause':'run'}};/* test hooks */
 function modelCar(md){const g=new THREE.Group(),body=new THREE.Group();g.rotation.order='YXZ';g.add(body);body.add(md.w.clone(true));
  const wheels=[];for(const [x,z] of [[.8,1.4],[-.8,1.4],[.8,-1.4],[-.8,-1.4]]){const pv=new THREE.Group();pv.position.set(x,.45,z);const w=new THREE.Group();pv.add(w);g.add(pv);wheels.push({pv,w})}
- const sh=new THREE.Mesh(new THREE.PlaneGeometry(md.wid+.5,md.len+.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);return {g,body,wheels,flames:[],bar:[],len:md.len,wid:md.wid,hgt:md.hgt}}
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(md.wid+.5,md.len+.6),carShM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);return {g,body,wheels,flames:[],bar:[],len:md.len,wid:md.wid,hgt:md.hgt,solid:true}}
 function makeCar(col,kind){
  if(kind==='traffic'&&(CARM.models&&CARM.models.length||CARM.truck)){const pool=(CARM.models||[]).slice();const r=window.__mkPick!==undefined?window.__mkPick%(pool.length+(CARM.truck?1:0)):Math.floor(Math.random()*(pool.length+(CARM.truck?1:0)));const o=r<pool.length?modelCar(pool[r]):truckCar();o.mk=r;return o}
  if(kind==='player'&&CARS[sel].model&&CARM[CARS[sel].model])return modelCar(CARM[CARS[sel].model]);
@@ -1798,10 +1798,13 @@ function sync(c){const g=c.m.g;g.position.set(c.pos.x,c.y,c.pos.z);g.rotation.y=
  {const dt=1/60;/* owner 2026-12-09: more visible body motion — squat on throttle, dive on the brakes, lean in corners, with a little overshoot */
   const tp=clamp(-(c.isPlayer?c.ax:(c.acc||0))*.0058+(c.boosting?-.025:0),-.1,.085),tr=clamp((c.isPlayer?-c.ay*.0062:-c.vl*.016),-.075,.075);
   c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.1,.1);c.roll=clamp(c.roll,-.095,.095)}
- c.m.body.rotation.set(c.pitch,0,c.roll+(c.wreck>0?Math.sin(c.wreck*7)*.08:0));
+ /* owner 2026-12-14 "警车为啥轮子没落地": the lift below is for cars whose wheels hang separately; on the model cars the wheels are
+    part of the body, so lifting the body lifted the wheels off the road. Those cars lean half as much and are not lifted. */
+ const sol=c.m.solid?.5:1;
+ c.m.body.rotation.set(c.pitch*sol,0,c.roll*sol+(c.wreck>0?Math.sin(c.wreck*7)*.08:0));
  /* owner 2026-12-10: the leaning side of the body went into the road in corners — the body is raised by as much as the roll and
     pitch would lower its edges, so it leans over the wheels instead of sinking */
- {const b=c.m.body;if(b.userData.y0===undefined)b.userData.y0=b.position.y;b.position.y=b.userData.y0+Math.abs(Math.sin(c.roll))*(c.m.wid||2)*.42+Math.abs(Math.sin(c.pitch))*(c.m.len||4.6)*.3}
+ {const b=c.m.body;if(b.userData.y0===undefined)b.userData.y0=b.position.y;b.position.y=c.m.solid?b.userData.y0:b.userData.y0+Math.abs(Math.sin(c.roll))*(c.m.wid||2)*.42+Math.abs(Math.sin(c.pitch))*(c.m.len||4.6)*.3}
  const vf=c.vfp||0;for(let i=0;i<4;i++){const w=c.m.wheels[i];w.w.rotation.x+=vf*.016/.36;if(i<2)w.pv.rotation.y=c.steer*.42}
  for(const f of c.m.flames){f.visible=c.boosting||!!window.__fb;if(c.boosting){const k=.75+Math.random()*.45;f.scale.set(.9+Math.random()*.2,1,k)}}}
 
