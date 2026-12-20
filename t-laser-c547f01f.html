@@ -422,5 +422,5 @@
   relabel();
 })();
 </script>
-</body>
+<script>/* test page only: the laser is given again whenever it runs out */setInterval(function(){var g=window.__game;if(g&&g.state==="playing"&&g.buffs.laserT<=0)g.giveItem("laser")},2000);</script></body>
 </html>
