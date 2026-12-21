@@ -159,18 +159,27 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
    if(!wall){alb=vec3(.20,.085,.055)*(.7+.6*nz(vP.xz*.2).r);}
    else{
     float gH=vI2.x,fH=vI2.y,sp=vI2.z,top=vI2.w;
+    /* (2026-12-21) modelled facades (vI.z>0): windows are real geometry, so the painted window grid is switched off.
+       vI.z=2 marks a stain decal laid 4 mm in front of the wall: shaded exactly like the wall behind it (same world
+       noise, same colour), only darkened by a stain whose shape comes from inf: top y in vI.w, length, centre u, half width. */
+    float dec=0.;
+    if(vI.z>.5){
+     if(vI.z>1.5){float dy=vI.w-y,len=vI2.x,uc=vI2.y,hw=vI2.z;
+      float runs=.35+.65*smoothstep(.3,.75,N6.r);
+      dec=smoothstep(0.,.12,dy)*exp(-dy/len*1.8)*(1.-smoothstep(hw*.55,hw,abs(u-uc)))*runs;top=vI2.w;}
+     gH=999.;fH=4.;sp=4.;}
     /* weathered plaster: large blotches, fine grain, rain streaks running down from the cornices and sills */
     alb*=.78+.34*N2.b+.16*(N1.r-.5);
-    float streak=smoothstep(.45,.9,nz(vec2(u*.9,y*.035)+sd).a)*smoothstep(top,top-6.,y)*.35;
-    alb*=1.-streak;
+    float streak=smoothstep(.45,.9,nz(vec2(u*.9,y*.035)+sd).a)*smoothstep(top-9.,top-1.,y)*.28;
+    alb*=1.-streak;alb*=1.-.55*dec;
     float h2=hash(vec2(floor(u/sp),floor((y-gH)/fH))+sd*.731);float fy=(y-gH)/fH,fi=floor(fy),ff=fract(fy),cu=fract(u/sp),ci=floor(u/sp);
     float nFl=floor((top-gH)/fH-.25);float aaW=1.-smoothstep(.06,.18,max(FWu/sp,FWy/fH));
     /* (2026-12-21) owner: the buildings were too clean. Old Roman plaster: overall grime, soot under the cornice,
        dirty water stains running down from every sill, old patch repairs in another tint, and places where the plaster
        has fallen away and the brick shows, with a dark rim of broken edge. */
-    float grime=.80+.28*N4.r;alb*=grime;
+    float grime=.80+.26*N2.g;alb*=grime;
     alb*=1.-.30*smoothstep(top-3.5,top-.3,y)*(.6+.4*N6.g);                                   /* soot under the cornice */
-    alb=mix(alb,alb*vec3(.86,.90,.84),smoothstep(.55,.62,N3.g)*.8);                            /* patch repairs, a greyer plaster */
+    alb=mix(alb,alb*vec3(.88,.91,.86),smoothstep(.60,.66,N5.g)*.7);                            /* patch repairs, a greyer plaster */
     { /* sill stains: the wall between a sill and the window below, darker in vertical runs */
      float sb=ff<.17?(.17-ff)*fH:(ff>.82?(1.17-ff)*fH:99.);
      float hs=hash(vec2(ci,fi+(ff>.82?1.:0.))+sd*.37);
@@ -250,6 +259,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
      alb=mix(pcl,vec3(.08),band*.7)*(.55+.35*N1.r);gloss=.12;}}
    wetW=smoothstep(1.1+.5*N4.g,.2,y);alb*=1.-.35*wetW;gloss=.18+.35*wetW;
   }else if(kind<2.5){alb*=.7+.5*N1.r;
+   if(vI.z>.5){float aa=1.-smoothstep(.05,.2,FWu/.21);alb*=1.-.35*aa*smoothstep(.3,.5,abs(fract(u/.21)-.5)*2.);alb*=1.-.25*aa*step(.85,fract(dot(vP,vec3(0.,1.,0.))/.28+.5*step(.5,fract(u/.42))));gloss=.25;}
   }else if(kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
   }else if(kind<4.5){ /* marble: veining, soot in the hollows */
    alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
@@ -259,12 +269,12 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   }else if(kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
   }else if(kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
    float h=hash(vec2(sd*.37,7.));vec2 q=vec2(fract(u/vI2.z),clamp(y/3.4,0.,1.));
-   if(h<.35){float rib=mix(.5,step(.5,fract(y*9.)),1.-smoothstep(.1,.4,FWy*9.));alb=vec3(.16,.16,.17)*(.7+.3*rib)*(.7+.5*N1.r);gloss=.5;}
-   else if(h<.47){alb=vec3(.02);gloss=.6;}           /* closed, unlit */
+   if(h<.45){float rib=mix(.5,step(.5,fract(y*9.)),1.-smoothstep(.1,.4,FWy*9.));alb=vec3(.16,.16,.17)*(.7+.3*rib)*(.7+.5*N1.r);gloss=.5;}
+   else if(h<.62){alb=vec3(.02);gloss=.6;}           /* closed, unlit */
    else{ /* a lit shop: the ray goes through the glass into a real box 3.5-5.5 m deep, shelves on the walls, tiled floor, strip lights */
     vec3 c=mix(vec3(1.,.66,.36),vec3(.95,.86,.70),step(.82,h));
     vec3 rd=-v;vec3 r=vec3(dot(rd.xz,tg),rd.y,min(dot(rd,n),-.02));
-    float W=1.45,lu=clamp((q.x-.5)*vI2.z,-W,W),RD=3.5+2.*fract(h*9.);
+    float W=vI.z>.5?vI2.y:1.45,lu=vI.z>.5?clamp(u-vI.w,-W,W):clamp((q.x-.5)*vI2.z,-W,W),RD=3.5+2.*fract(h*9.);if(vI.z>.5)q.x=(lu+W)/(2.*W);
     float ix=r.x>0.?(W-lu)/max(r.x,1e-5):(-W-lu)/min(r.x,-1e-5),iy=r.y>0.?(3.55-y)/max(r.y,1e-5):(.25-y)/min(r.y,-1e-5),iz=RD/-r.z;
     float ti=min(iz,min(ix,iy));vec3 ip=vec3(lu,y,0.)+vec3(r.xy,-r.z)*ti;
     vec3 ia;vec2 sc=vec2(-1.);
@@ -279,10 +289,47 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     vec3 Lp=vec3(ip.x,3.4-ip.y,RD*.5-ip.z);float il=.30+1.1/(1.+dot(Lp,Lp)*.12);
     vec3 inside=ia*c*il*.34+c*strip*1.6;
     float aa=1.-smoothstep(.05,.2,FWy*5./3.4);
-    float mull=max(step(abs(fract(q.x*2.)-.5),.012),step(abs(y-2.75),.05))*aa;
+    float mull=max(step(abs(fract(q.x*2.)-.5),.012*(vI.z>.5?2.9/W/2.:1.)),step(abs(y-2.75),.05))*aa;
     emi=inside*(1.-mull);alb=vec3(.05)*mull+vec3(.015);gloss=.7*(1.-mull);}
   }else if(kind<9.5){alb*=.7+.4*N1.r;gloss=.5;
-  }else{ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
+  }else if(kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
+  else if(kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
+     for lit windows a room behind it (interior mapping: side walls, floor, ceiling with its lamp, back wall), with a curtain */
+   float Ww=vI2.x,Hw=vI2.y,lit=vI2.z;vec2 q=vec2((u-vI.z)/Ww,(y-vI.w)/Hw);
+   float h=hash(vec2(sd*.37,floor(vI.z*3.)+floor(vI.w)*7.));
+   float aa=1.-smoothstep(.02,.08,FWy/Hw*3.);
+   float mull=max(max(step(abs(q.x-.5),.022),step(abs(q.y-.68),.018)),max(step(q.x,.035)+step(.965,q.x),step(q.y,.03)+step(.97,q.y)))*aa;
+   vec3 glass=mix(vec3(.02,.025,.03),vec3(.06,.07,.09),q.y);
+   if(lit>.5){
+    vec3 rd=-v;vec3 r=vec3(dot(rd.xz,tg),rd.y,min(dot(rd,n),-.02));
+    float RW=Ww*.5+1.4,RD=3.2+2.5*fract(h*13.),fl=vI.w-.95,ce=vI.w+Hw+.45;vec2 hp=vec2(u-vI.z-Ww*.5,y);
+    float ix=r.x>0.?(RW-hp.x)/max(r.x,1e-5):(-RW-hp.x)/min(r.x,-1e-5),iy=r.y>0.?(ce-hp.y)/max(r.y,1e-5):(fl-hp.y)/min(r.y,-1e-5),iz=RD/-r.z;
+    float ti=min(iz,min(ix,iy));vec2 ip=hp+r.xy*ti;float idz=ti*-r.z;
+    vec3 wc=mix(vec3(.78,.64,.48),vec3(.62,.68,.60),step(.5,fract(h*5.))),ia;
+    if(ti==iz){ia=wc;vec2 pc=vec2((ip.x+RW)/(2.*RW),(ip.y-fl)/(ce-fl));
+     float pic=step(.32,pc.x)*step(pc.x,.62)*step(.45,pc.y)*step(pc.y,.72);float door=step(.06,pc.x)*step(pc.x,.24)*step(pc.y,.8);
+     float k=fract(h*17.);ia=mix(ia,mix(vec3(.30,.16,.10),vec3(.14,.22,.34),fract(h*23.)),pic*step(.35,k));ia=mix(ia,wc*.18,door*step(k,.6));
+     float shelf=step(.7,fract(h*29.))*step(.66,pc.x)*step(pc.x,.94)*step(pc.y,.62);ia=mix(ia,vec3(.28,.17,.1)*(.7+.5*step(.5,fract(pc.y*9.))),shelf);}
+    else if(ti==ix)ia=wc*.82;
+    else if(r.y>0.)ia=vec3(.66,.62,.55);
+    else ia=vec3(.34,.19,.11)*(.8+.25*step(.5,fract(ip.x*3.3+step(.5,fract(idz*.6))*.5)));
+    vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),fract(h*7.));
+    vec3 Lp=vec3(-ip.x,ce-.45-ip.y,RD*.45-idz);float il=.14+.95/(1.+dot(Lp,Lp)*.35);
+    vec3 inside=ia*warm*il;
+    float cur=.6*smoothstep(.35,.75,N4.g)*(.6+.4*sin(q.x*40.+N1.r*6.))*step(.3,fract(h*41.));
+    inside=mix(inside,warm*.42,clamp(cur,0.,1.));
+    emi=inside*(1.-mull)*(.75+.5*fract(h*31.));}
+   alb=mix(glass,vec3(.85,.82,.75)*.6,mull);gloss=.6*(1.-mull);
+  }else if(kind<12.5){ /* louvred shutter (persiana): slats across, frame round the edge */
+   float aa=1.-smoothstep(.1,.4,FWy/.055);float sl=mix(.6,smoothstep(.2,.6,fract(y/.055)),aa);
+   alb*=(.55+.45*sl)*(.75+.4*N1.r);alb*=1.-.25*smoothstep(.5,.85,N4.a);gloss=.22;
+  }else if(kind<13.5){ /* wooden door: panels and studs, old varnish */
+   vec2 q=vec2((u-vI.z)/vI2.x,(y-vI.w)/vI2.y);float aa=1.-smoothstep(.02,.1,FWy/vI2.y*4.);
+   vec2 g=fract(q*vec2(2.,4.));float pan=(1.-step(.08,g.x)*step(g.x,.92)*step(.06,g.y)*step(g.y,.94))*aa;
+   float mid=step(abs(q.x-.5),.012)*aa;alb*=(.7+.35*N1.r)*(1.-.4*pan)*(1.-.6*mid)*(.8+.3*smoothstep(.2,.8,fract(u*9.+N1.g)));gloss=.2;
+  }else{ /* lit shop sign */
+   float aa=1.-smoothstep(.03,.15,FWy*3.);float tx=step(.35,fract(u*2.6+.2*sin(y*30.)))*step(.25,fract((y-vI.w)*4.))*aa;
+   emi=vC*(.18+.75*tx);alb=vC*.15;}
   vec3 dif=hemi(Nw),spc=vec3(0.);
   lamps(P3,Nw,v,gloss,dif,spc,0.);
   if(kind>3.5&&kind<4.5||kind>8.5&&kind<9.5)floods(vP,n,dif);
@@ -411,13 +458,185 @@ function palazzo(i0,i1,side){
  /* contact shadow along the base, darker in the corner where wall meets pavement */
  const e0=at(o0-.2);aoLine(e0.x-t.x*fr/2,e0.z-t.z*fr/2,e0.x+t.x*fr/2,e0.z+t.z*fr/2,1.6,.55);
 }
+/* ---------- (2026-12-21) modelled palazzi for the hero stretch ----------
+   Owner: Black Rain's buildings don't look procedural, ours did. Black Rain models its facades (cornices, surrounds,
+   balconies as real solids, a handful of carefully designed facade styles mixed along one street). So on the stretch
+   where the run starts (HERO), every palazzo is real geometry built to the Roman typology: rusticated or plain base with
+   shops and a portone, a tall piano nobile with pedimented or corniced windows, lower upper floors, small attic windows,
+   string courses, quoins, a stepped cornice and a tiled eave, chimneys; real openings with reveals, glass with rooms
+   behind, wooden shutters open / ajar / shut; and the clutter of a Roman street: drainpipes, AC units, cables, signs,
+   plants. Grime follows the geometry: stain decals under every sill, balcony and the cornice. */
+const HERO={z0:-75,z1:235};
+const ROMA=[[.80,.55,.30],[.72,.38,.24],[.86,.70,.44],[.82,.62,.46],[.66,.30,.20],[.88,.78,.58],[.76,.50,.36],[.84,.60,.36]];
+const SHUT=[[.16,.27,.17],[.20,.30,.20],[.30,.20,.12],[.24,.25,.22],[.15,.22,.24]];
+const TRAV=[.76,.71,.60],SOOT=[.30,.29,.28];
+function palazzo2(i0,i1,side){
+ const im=Math.round((i0+i1)/2),p=P[im],t=T[im].clone(),n=NM[im].clone().multiplyScalar(side),w=HW[im];
+ const fr=(i1-i0)*STEP,o0=w+SW,no=n.clone().negate(),UP=V3(0,1,0);
+ const sd=1+((rnd()*900)|0),col=ROMA[(rnd()*ROMA.length)|0].map(c=>c*rr(.93,1.05)),stone=TRAV.map(c=>c*rr(.92,1.04));
+ const style=(rnd()*6)|0;   // 0 rusticated base + pediments, 1 plain + cornices, 2 arcaded shops, 3 narrow tall, 4 modest, 5 with loggia attic
+ /* local frame: u along the street (centre of the frontage = 0), y up, d out of the wall towards the street */
+ const L=(u,y,d)=>V3(p.x+n.x*o0+t.x*u+no.x*d,y,p.z+n.z*o0+t.z*u+no.z*d);
+ const LN=(nu,ny,nd)=>V3(t.x*nu+no.x*nd,ny,t.z*nu+no.z*nd).normalize();
+ const UW=(u,d)=>{const q=L(u,0,d);return q.x*(-no.z)+q.z*no.x};       // the shader's u on a wall facing the street
+ const PL=[0,sd,1,0];
+ const Q=(a,b,c,d,nr,cl,inf,inf2=[0,4,4,0])=>quad(CITY,a,b,c,d,nr,cl,inf,inf2);
+ const lbox=(u0,u1,y0,y1,d0,d1,cl,inf,inf2=[0,4,4,0])=>box(CITY,L((u0+u1)/2,0,(d0+d1)/2),t,(u1-u0)/2,(d1-d0)/2,y0,y1,cl,inf,inf2);
+ /* storeys */
+ const gH=style===3?rr(4.2,4.8):rr(4.6,5.6),pn=rr(4.5,5.2),fu=rr(3.6,4.1),nUp=style===4?2+((rnd()*2)|0):style===3?4+((rnd()*2)|0):3+((rnd()*2)|0);
+ const fl=[0,gH];let yy=gH+pn;fl.push(yy);for(let k=1;k<nUp;k++){yy+=k===nUp-1&&(style===0||style===5||rnd()<.4)?rr(2.8,3.2):fu;fl.push(yy)}
+ const Ht=yy+.6,inf2W=[0,4,4,Ht],stoneBase=style===0||style===2;
+ /* axes of windows */
+ const edge=rr(1.1,1.8),nAx=Math.max(2,Math.round((fr-2*edge)/rr(3.2,4.1))),ax=(fr-2*edge)/nAx;
+ const axU=j=>-fr/2+edge+ax*(j+.5)+rr(-.04,.04);
+ const ww=Math.min(ax-1.2,rr(1.2,1.45));
+ const ops=[];   // openings {u0,u1,y0,y1,type,arch,lit,floor}
+ const door=(nAx>=3?(nAx/2|0):((rnd()*nAx)|0));
+ for(let j=0;j<nAx;j++){const uc=axU(j);
+  /* ground floor */
+  if(j===door){const dw=Math.min(ax-.6,rr(2.1,2.5)),dh=Math.min(gH-.6,rr(3.5,4.1));ops.push({u0:uc-dw/2,u1:uc+dw/2,y0:0,y1:dh,type:'door',arch:style!==4,dep:.55})}
+  else if(style===2||rnd()<.8){const sw=Math.min(ax-.55,rr(2.3,3.0)),sh=Math.min(gH-.5,rr(3.3,3.9));ops.push({u0:uc-sw/2,u1:uc+sw/2,y0:.2,y1:sh,type:'shop',arch:style===2||(style===0&&rnd()<.5),dep:.45})}
+  else ops.push({u0:uc-.45,u1:uc+.45,y0:2.2,y1:3.4,type:'win',dep:.3,small:1,lit:0,floor:0});
+  /* upper floors */
+  for(let k=1;k<fl.length-1;k++){const f0=fl[k],fh=fl[k+1]-f0,attic=fh<3.3,nob=k===1;
+   const h=attic?rr(1.05,1.3):nob?Math.min(fh-1.4,rr(2.55,2.9)):Math.min(fh-1.3,rr(1.95,2.2)),wv=attic?ww*.85:ww;
+   const y0=f0+(attic?.8:nob?.75:.9);
+   ops.push({u0:uc-wv/2,u1:uc+wv/2,y0,y1:y0+h,type:'win',dep:.32,lit:rnd()<(k===1?.32:.22)?1:0,floor:k,attic,nob})}}
+ /* ---------- the wall itself: a grid of quads with the openings left out ---------- */
+ const us=new Set([-fr/2,fr/2]),ys=new Set([0,gH,Ht]);for(const o of ops){us.add(o.u0);us.add(o.u1);ys.add(o.y0);ys.add(o.y1)}
+ const UA=[...us].sort((a,b)=>a-b),YA=[...ys].sort((a,b)=>a-b);
+ const inOp=(u,y)=>ops.find(o=>u>o.u0&&u<o.u1&&y>o.y0&&y<o.y1);
+ const nF=LN(0,0,1);
+ for(let a=0;a<UA.length-1;a++)for(let b=0;b<YA.length-1;b++){const u0=UA[a],u1=UA[a+1],y0=YA[b],y1=YA[b+1],uc=(u0+u1)/2,yc=(y0+y1)/2;
+  const o=inOp(uc,yc);if(o&&!o.arch)continue;
+  const base=yc<gH;const cl=base?(style===0||style===2?stone:col):col,inf=base?(style===0||style===2?[1,sd,0,0]:PL):PL,i2=base&&(style===0||style===2)?[1,0,1,0]:inf2W;
+  if(o&&o.arch){ /* arched opening: the rectangle above the springing is wall except the semicircle */
+   const r=(o.u1-o.u0)/2,cx=(o.u0+o.u1)/2,ys2=o.y1-r;if(y1<=ys2+1e-4)continue;
+   /* fill this cell's part outside the circle with thin vertical strips */
+   const nS=8;for(let k=0;k<nS;k++){const a0=u0+(u1-u0)*k/nS,a1=u0+(u1-u0)*(k+1)/nS,am=(a0+a1)/2,dx=am-cx;
+    const yc2=ys2+Math.sqrt(Math.max(0,r*r-dx*dx));const lo=Math.max(y0,yc2);if(lo>=y1)continue;
+    Q(L(a0,lo,0),L(a1,lo,0),L(a1,y1,0),L(a0,y1,0),nF,cl,inf,i2)}
+   continue}
+  Q(L(u0,y0,0),L(u1,y0,0),L(u1,y1,0),L(u0,y1,0),nF,cl,inf,i2)}
+ /* body: the two side walls and the top under the roof */
+ const D=rr(14,20);
+ for(const s of[-1,1]){const u=s*fr/2;Q(L(u,0,0),L(u,0,-D),L(u,Ht,-D),L(u,Ht,0),LN(s,0,0),col,PL,inf2W)}
+ Q(L(-fr/2,Ht,0),L(fr/2,Ht,0),L(fr/2,Ht,-D),L(-fr/2,Ht,-D),UP,[.2,.1,.07],[2,sd,0,0]);
+ /* ---------- openings: reveals, what fills them, surrounds ---------- */
+ for(const o of ops){const dp=o.dep,baseO=o.y0<gH;const rc=baseO&&(style===0||style===2)?stone:col,rinf=baseO&&(style===0||style===2)?[1,sd,0,0]:PL;
+  const ysp=o.arch?o.y1-(o.u1-o.u0)/2:o.y1;
+  Q(L(o.u0,o.y0,0),L(o.u0,o.y0,-dp),L(o.u0,ysp,-dp),L(o.u0,ysp,0),LN(1,0,0),rc,rinf,inf2W);      // jambs
+  Q(L(o.u1,o.y0,-dp),L(o.u1,o.y0,0),L(o.u1,ysp,0),L(o.u1,ysp,-dp),LN(-1,0,0),rc,rinf,inf2W);
+  if(o.y0>.05)Q(L(o.u0,o.y0,0),L(o.u1,o.y0,0),L(o.u1,o.y0,-dp),L(o.u0,o.y0,-dp),UP,o.type==='win'?stone:rc,o.type==='win'?[1,sd,0,0]:rinf,inf2W);
+  if(o.arch){const r=(o.u1-o.u0)/2,cx=(o.u0+o.u1)/2,nA=12;for(let k=0;k<nA;k++){const a0=Math.PI*k/nA,a1=Math.PI*(k+1)/nA;
+    const P0=[cx+r*Math.cos(a0),ysp+r*Math.sin(a0)],P1=[cx+r*Math.cos(a1),ysp+r*Math.sin(a1)],am=(a0+a1)/2;
+    Q(L(P0[0],P0[1],0),L(P1[0],P1[1],0),L(P1[0],P1[1],-dp),L(P0[0],P0[1],-dp),LN(-Math.cos(am),-Math.sin(am),0),rc,rinf,inf2W);
+    /* voussoirs: a stone ring standing 6 cm proud */
+    const R2=r+.42;const Q0=[cx+R2*Math.cos(a0),ysp+R2*Math.sin(a0)],Q1=[cx+R2*Math.cos(a1),ysp+R2*Math.sin(a1)];
+    Q(L(P0[0],P0[1],.06),L(Q0[0],Q0[1],.06),L(Q1[0],Q1[1],.06),L(P1[0],P1[1],.06),nF,stone,[1,sd,0,0]);
+    Q(L(Q0[0],Q0[1],0),L(Q1[0],Q1[1],0),L(Q1[0],Q1[1],.06),L(Q0[0],Q0[1],.06),LN(Math.cos(am),Math.sin(am),0),stone,[1,sd,0,0])}
+   lbox(cx-.22,cx+.22,o.y1-.05,o.y1+.5,0,.1,stone,[1,sd,0,0])}                                                         // keystone
+  else Q(L(o.u0,o.y1,-dp),L(o.u1,o.y1,-dp),L(o.u1,o.y1,0),L(o.u0,o.y1,0),LN(0,-1,0),rc,rinf,inf2W);                    // head
+  /* the infill at the back of the reveal */
+  const yTop=o.arch?o.y1:o.y1;
+  if(o.type==='win'){const uL=Math.min(UW(o.u0,-dp),UW(o.u1,-dp));
+   Q(L(o.u0,o.y0,-dp),L(o.u1,o.y0,-dp),L(o.u1,o.y1,-dp),L(o.u0,o.y1,-dp),nF,[0,0,0],[11,sd,uL,o.y0],[o.u1-o.u0,o.y1-o.y0,o.lit,0])}
+  else if(o.type==='shop'){const uc=UW((o.u0+o.u1)/2,-dp);const hs=1+((rnd()*900)|0);
+   if(o.arch){const r=(o.u1-o.u0)/2,cx=(o.u0+o.u1)/2,nA=12;
+    Q(L(o.u0,o.y0,-dp),L(o.u1,o.y0,-dp),L(o.u1,ysp,-dp),L(o.u0,ysp,-dp),nF,[0,0,0],[6,hs,1,uc],[0,(o.u1-o.u0)/2,0,0]);
+    for(let k=0;k<nA;k++){const a0=Math.PI*k/nA,a1=Math.PI*(k+1)/nA;tri(CITY,L(cx,ysp,-dp),L(cx+r*Math.cos(a0),ysp+r*Math.sin(a0),-dp),L(cx+r*Math.cos(a1),ysp+r*Math.sin(a1),-dp),nF,[0,0,0],[6,hs,1,uc],[0,(o.u1-o.u0)/2,0,0])}}
+   else Q(L(o.u0,o.y0,-dp),L(o.u1,o.y0,-dp),L(o.u1,o.y1,-dp),L(o.u0,o.y1,-dp),nF,[0,0,0],[6,hs,1,uc],[0,(o.u1-o.u0)/2,0,0]);
+   if(o.y0>.05)lbox(o.u0,o.u1,0,o.y0,-dp,-dp+.08,stone,[1,sd,0,0]);
+   /* a lit sign over some shops */
+   if(!o.arch&&rnd()<.45&&o.y1+.75<gH){const sc=[[.95,.35,.25],[.35,.7,.95],[.95,.85,.55],[.5,.95,.6]][(rnd()*4)|0];
+    lbox(o.u0+.15,o.u1-.15,o.y1+.15,o.y1+.6,0,.09,sc,[14,sd,0,o.y1+.15])}}
+  else{ /* portone: wooden double door, a little lit fanlight for some */
+   const ub=Math.min(UW(o.u0,-dp),UW(o.u1,-dp)),dh=ysp-.02;
+   Q(L(o.u0,0,-dp),L(o.u1,0,-dp),L(o.u1,dh,-dp),L(o.u0,dh,-dp),nF,[.24,.14,.08].map(c=>c*rr(.8,1.2)),[13,sd,ub,0],[o.u1-o.u0,dh,0,0]);
+   if(o.arch){const r=(o.u1-o.u0)/2,cx=(o.u0+o.u1)/2,nA=12;for(let k=0;k<nA;k++){const a0=Math.PI*k/nA,a1=Math.PI*(k+1)/nA;
+    tri(CITY,L(cx,ysp,-dp),L(cx+r*Math.cos(a0),ysp+r*Math.sin(a0),-dp),L(cx+r*Math.cos(a1),ysp+r*Math.sin(a1),-dp),nF,[0,0,0],[11,sd,Math.min(UW(o.u0,-dp),UW(o.u1,-dp)),ysp],[o.u1-o.u0,r,rnd()<.5?1:0,0])}}}
+  /* surrounds */
+  if(o.type==='win'){const fw=o.small?.1:.16;
+   lbox(o.u0-fw,o.u0,o.y0-.02,o.y1+fw,0,.06,stone,[1,sd,0,0]);lbox(o.u1,o.u1+fw,o.y0-.02,o.y1+fw,0,.06,stone,[1,sd,0,0]);lbox(o.u0,o.u1,o.y1,o.y1+fw,0,.06,stone,[1,sd,0,0]);
+   lbox(o.u0-.22,o.u1+.22,o.y0-.13,o.y0,0,.17,stone,[1,sd,0,0]);                                                     // sill
+   if(o.nob){if(style===0||style===5){const cx=(o.u0+o.u1)/2,b0=o.y1+.28,hw=(o.u1-o.u0)/2+.45,hh=.62;           // triangular pediment
+     lbox(cx-hw,cx+hw,o.y1+.16,b0,0,.26,stone,[1,sd,0,0]);
+     tri(CITY,L(cx-hw,b0,.2),L(cx+hw,b0,.2),L(cx,b0+hh,.2),nF,stone,[1,sd,0,0],[0,0,1,0]);
+     const sl=LN(0,1,0);Q(L(cx-hw,b0,.2),L(cx,b0+hh,.2),L(cx,b0+hh,0),L(cx-hw,b0,0),LN(-hh,hw,0),stone,[1,sd,0,0]);Q(L(cx,b0+hh,.2),L(cx+hw,b0,.2),L(cx+hw,b0,0),L(cx,b0+hh,0),LN(hh,hw,0),stone,[1,sd,0,0])}
+    else lbox(o.u0-.38,o.u1+.38,o.y1+.16,o.y1+.42,0,.24,stone,[1,sd,0,0]);}                                       // straight cornice
+   /* shutters: open flat against the wall, ajar, or shut */
+   if(!o.small){const st=rnd(),sc=SHUT[(sd+o.floor)%SHUT.length].map(c=>c*rr(.85,1.15)),lw=(o.u1-o.u0)/2,hh=o.y1-o.y0;
+    const th=st<.45?Math.PI-.05:st<.7?rr(1.4,2.3):st<.82?0:-1;
+    if(th>=0)for(const s of[-1,1]){const hu=s<0?o.u0:o.u1,ang=th*(s<0?1:1);const dv=LN(-s*Math.cos(ang),0,Math.sin(ang)),cen=L(hu,0,.03).addScaledVector(dv,lw/2);
+     const m=M4().makeBasis(dv,UP,dv.clone().cross(UP)).scale(V3(lw,hh,.04)).setPosition(cen.x,o.y0+hh/2,cen.z);addGeo(CITY,BOXG,m,sc,[12,sd,0,0])}}
+   /* grime: a stain running down from the sill, stopped above the opening below */
+   const below=ops.filter(q=>q!==o&&q.u1>o.u0&&q.u0<o.u1&&q.y1<o.y0).reduce((m,q)=>Math.max(m,q.y1+(q.arch?.45:.2)),.3);
+   const top=o.y0-.13,bot=Math.max(below,stoneBase?gH+.4:.3,top-rr(1.6,3.)),uc=UW((o.u0+o.u1)/2,.004),hw=(o.u1-o.u0)/2+.2;
+   if(top-bot>.3)Q(L(o.u0-.2,bot,.004),L(o.u1+.2,bot,.004),L(o.u1+.2,top,.004),L(o.u0-.2,top,.004),nF,col,[0,sd,2,top],[rr(1.,2.2),uc,hw,Ht])}}
+ /* ---------- horizontal stonework ---------- */
+ const scol=style===4?col.map(c=>c*.92):stone,sinf=style===4?PL:[1,sd,0,0];
+ lbox(-fr/2,fr/2,0,.45,0,.08,stone,[1,sd,0,0]);                                                                        // plinth
+ lbox(-fr/2,fr/2,gH-.05,gH+.32,0,.16,scol,sinf);                                                                       // string course over the base
+ for(let k=2;k<fl.length-1;k++)lbox(-fr/2,fr/2,fl[k]-.02,fl[k]+.16,0,.09,scol,sinf);
+ if(style!==4)for(const s of[-1,1])for(let y=gH+.32,k=0;y<Ht-.3;y+=.55,k++)lbox(s<0?-fr/2:fr/2-(k%2?.55:.8),s<0?-fr/2+(k%2?.55:.8):fr/2,y,Math.min(y+.5,Ht-.3),0,.05,stone,[1,sd,0,0]);   // quoins
+ /* cornice: three steps, then the eave of the tiled roof */
+ lbox(-fr/2,fr/2,Ht-.42,Ht-.18,0,.18,stone,[1,sd,0,0]);lbox(-fr/2,fr/2,Ht-.18,Ht+.08,0,.42,stone,[1,sd,0,0]);lbox(-fr/2-.05,fr/2+.05,Ht+.08,Ht+.32,0,.78,stone,[1,sd,0,0]);
+ const ov=.95,rise=rr(2.4,3.4),rd=D*.5;
+ Q(L(-fr/2,Ht+.32,ov),L(fr/2,Ht+.32,ov),L(fr/2,Ht+.32+rise,-rd),L(-fr/2,Ht+.32+rise,-rd),LN(0,rd+ov,rise),[.42,.20,.12].map(c=>c*rr(.85,1.1)),[2,sd,1,0]);
+ Q(L(-fr/2,Ht+.32+rise,-rd),L(fr/2,Ht+.32+rise,-rd),L(fr/2,Ht+.32,-D),L(-fr/2,Ht+.32,-D),LN(0,rd,-rise),[.40,.19,.12],[2,sd,1,0]);
+ for(const s of[-1,1])tri(CITY,L(s*fr/2,Ht+.32,ov),L(s*fr/2,Ht+.32+rise,-rd),L(s*fr/2,Ht+.32,-D),LN(s,0,0),col,PL,inf2W);
+ lbox(-fr/2,fr/2,Ht+.25,Ht+.38,ov-.1,ov+.02,[.12,.11,.10],[3,0,0,0]);                                                  // gutter
+ /* chimneys */
+ for(let k=0,nc=1+((rnd()*3)|0);k<nc;k++){const cu=rr(-fr/2+1.5,fr/2-1.5),cd=-rr(2,rd-.5),cy=Ht+.32+rise*(1-(-cd-0)/rd*1)+(-cd>rd?0:0);
+  const yb=Ht+.32+rise*Math.min(1,(-cd+ov)/(rd+ov))-.4;lbox(cu-.4,cu+.4,yb,yb+rr(1.4,2.2),cd-.4,cd+.4,col.map(c=>c*.8),PL,inf2W);
+  const yt=yb+1.8;lbox(cu-.55,cu+.55,yt,yt+.12,cd-.55,cd+.55,stone,[1,sd,0,0])}
+ /* ---------- balconies ---------- */
+ const wins=ops.filter(o=>o.type==='win'&&!o.small);
+ const balc=(o,big)=>{const y=o.y0-.02,u0=big?o.u0-.9:o.u0-.35,u1=big?o.u1+.9:o.u1+.35,dd=big?1.05:.55;
+  lbox(u0,u1,y-.22,y,0,dd,stone,[1,sd,0,0]);for(let k=0;k<4;k++){const cu=u0+.15+(u1-u0-.3)*k/3;lbox(cu-.09,cu+.09,y-.5,y-.22,0,dd*.8,stone,[1,sd,0,0])}   // slab, corbels
+  const rc=IRON;lbox(u0,u1,y+.95,y+1.0,dd-.06,dd,rc,[3,0,0,0]);
+  for(const s of[0,1])lbox(s?u1-.04:u0,s?u1:u0+.04,y,y+1.,0,dd,rc,[3,0,0,0]);
+  Q(L(u0,y,dd-.03),L(u1,y,dd-.03),L(u1,y+1,dd-.03),L(u0,y+1,dd-.03),nF,rc,[10,0,0,0],[y,0,1,0]);
+  for(const s of[0,1])Q(L(s?u1-.02:u0+.02,y,0),L(s?u1-.02:u0+.02,y,dd-.03),L(s?u1-.02:u0+.02,y+1,dd-.03),L(s?u1-.02:u0+.02,y+1,0),LN(1,0,0),rc,[10,0,0,0],[y,0,1,0]);
+  /* plants in pots on some */
+  if(rnd()<.6)for(let k=0;k<2+((rnd()*3)|0);k++){const pu=rr(u0+.3,u1-.3),pd=rr(.2,dd-.25),pc=L(pu,0,pd);
+   putGeo(CYL,pc.x,y+.16,pc.z,0,.16,.32,.16,[.55,.28,.16],1);putGeo(SPH,pc.x,y+.5,pc.z,rnd()*6,.28,rr(.25,.45),.28,[.10,.20,.08].map(c=>c*rr(.7,1.3)),2)}
+  if(y-.5>gH+.6)Q(L(u0-.1,Math.max(y-2.4,gH+.4),.004),L(u1+.1,Math.max(y-2.4,gH+.4),.004),L(u1+.1,y-.5,.004),L(u0-.1,y-.5,.004),nF,col,[0,sd,2,y-.5],[1.6,UW((u0+u1)/2,.004),(u1-u0)/2+.1,Ht])};
+ const nob=wins.filter(o=>o.nob);
+ if(nob.length&&rnd()<.75)balc(nob[(nob.length/2)|0],true);
+ for(const o of wins)if(!o.nob&&!o.attic&&rnd()<.18)balc(o,false);
+ /* ---------- clutter ---------- */
+ /* drainpipe from the gutter down one end, with a shoe at the bottom and a stain beside it */
+ {const s=rnd()<.5?-1:1,pu=s*(fr/2-.35),pp=L(pu,0,.12);putGeo(CYL,pp.x,(Ht+.3)/2+.15,pp.z,0,.06,Ht+.1,.06,[.20,.19,.18],3);
+  const sh=L(pu,0,.26);putGeo(CYL,sh.x,.32,sh.z,0,.07,.3,.07,[.20,.19,.18],3,Math.PI/4);
+  const uc=UW(pu,.004),yb=stoneBase?gH+.4:.6;Q(L(pu-.45,yb,.004),L(pu+.45,yb,.004),L(pu+.45,Ht-.5,.004),L(pu-.45,Ht-.5,.004),nF,col,[0,sd,2,Ht-.5],[6.,uc,.45,Ht]);}
+ /* air-conditioning units hung under a few windows, with their pipe */
+ for(const o of wins)if(!o.attic&&rnd()<.16){const cu=(o.u0+o.u1)/2+rr(-.2,.2),y=o.y0-.75;lbox(cu-.42,cu+.42,y-.3,y+.28,0,.32,[.62,.62,.6],[3,0,0,0]);
+  lbox(cu+.3,cu+.34,y+.28,o.y0-.15,0,.06,[.85,.85,.82],[3,0,0,0])}
+ /* a cable run along the first string course, and a satellite dish on the roof sometimes */
+ lbox(-fr/2,fr/2,gH+.4,gH+.43,0,.05,[.05,.05,.05],[3,0,0,0]);
+ if(rnd()<.4){const cu=rr(-fr/2+1,fr/2-1),q=L(cu,0,-1.2);putGeo(CYL,q.x,Ht+.32+rise*.6+.4,q.z,0,.35,.05,.35,[.75,.75,.72],3,1.1)}
+ /* wall lantern on an iron bracket */
+ if(rnd()<.7){const cu=ops.find(o=>o.type==='door');const lu=cu?(cu.u1+.8):0,y=6.1;
+  lbox(lu-.03,lu+.03,y+.35,y+.43,0,.6,IRON,[3,0,0,0]);const LP=L(lu,0,1.0);
+  box(CITY,LP,t,.18,.18,y-.32,y+.3,[0,0,0],[5,0,0,0]);box(CITY,LP,t,.24,.24,y+.3,y+.42,IRON,[3,0,0,0]);LAMPS.push(V3(LP.x,y,LP.z))}
+ /* contact shadow along the foot of the wall */
+ const e0=L(-fr/2,0,.2),e1=L(fr/2,0,.2);aoLine(e0.x,e0.z,e1.x,e1.z,1.6,.55);
+ return {fr,Ht,p,t,no,o0}}
+/* cables strung across the street between facades, sagging */
+function heroCables(){for(let z=HERO.z0+12;z<HERO.z1-5;z+=rr(14,26)){const i=nearestIdx(0,z),p=P[i],n=NM[i],w=HW[i]+SW,y=rr(7.5,10.5),sag=rr(.5,1.1),dz=rr(-4,4);
+ const A=V3(p.x+n.x*w,y,p.z+n.z*w),B=V3(p.x-n.x*w,y+rr(-1,1),p.z-n.z*w+dz);const K=16;
+ for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K;const a=A.clone().lerp(B,f0),b=A.clone().lerp(B,f1);a.y-=sag*4*f0*(1-f0);b.y-=sag*4*f1*(1-f1);
+  const d=b.clone().sub(a),l=d.length();d.normalize();const s=V3(0,1,0).cross(d).normalize(),u2=d.clone().cross(s);
+  const m=M4().makeBasis(d,u2,s).scale(V3(l,.025,.025)).setPosition((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);addGeo(CITY,BOXG,m,[.03,.03,.03],[3,0,0,0])}}}
 function buildStreet(){
  for(const side of[1,-1]){let i=0,cnt=0;
   while(i<N-2){const fr=rr(14,32),di=Math.round(fr/STEP);const i1=Math.min(N-1,i+di),im=(i+i1)>>1;const p=P[im],n=NM[im],w=HW[im];
    const fx=p.x+n.x*side*(w+SW+10),fz=p.z+n.z*side*(w+SW+10);cnt++;
    if(openZone(fx,fz)||i1-i<4){i=i1+2;continue}
    if(cnt%4===0){i=i1;continue}            // a side street: darkness between palazzi
-   palazzo(i,i1,side);i=i1+1}}}
+   if(p.z>HERO.z0&&p.z<HERO.z1)palazzo2(i,i1,side);else palazzo(i,i1,side);i=i1+1}}
+ heroCables()}
 
 /* ---------- sidewalks, kerbs ---------- */
 function ribbonGeo(o0,o1,y,withLat){const pos=[],idx=[],lat=[];for(let i=0;i<N;i++){const p=P[i],n=NM[i],w=HW[i];for(const o of[o0(w),o1(w)]){pos.push(p.x+n.x*o,y,p.z+n.z*o);lat.push(withLat?o/w:0)}if(i<N-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
