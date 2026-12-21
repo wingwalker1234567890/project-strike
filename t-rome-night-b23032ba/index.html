@@ -89,7 +89,7 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1,.5,2600),m
 let viewScale=1,W=4,H=4;
 function resize(){const dpr=Math.min(devicePixelRatio,1.5),w=innerWidth,h=innerHeight;const s=Math.min(dpr,2200/Math.max(w,h))*viewScale;
  W=Math.max(2,Math.round(w*s));H=Math.max(2,Math.round(h*s));renderer.setPixelRatio(1);renderer.setSize(W,H,false);canvas.style.width=w+'px';canvas.style.height=h+'px';
- camera.aspect=w/h;camera.updateProjectionMatrix();mainRT.setSize(W,H);reflRT.setSize(Math.ceil(W*.5),Math.ceil(H*.5));fogRT.setSize(Math.ceil(W*.42),Math.ceil(H*.42));
+ camera.aspect=w/h;camera.updateProjectionMatrix();mainRT.setSize(W,H);const rs=viewScale<.8?.4:.5;reflRT.setSize(Math.ceil(W*rs),Math.ceil(H*rs));fogRT.setSize(Math.ceil(W*.42),Math.ceil(H*.42));
  bA.setSize(Math.ceil(W*.25),Math.ceil(H*.25));bB.setSize(bA.width,bA.height);U.uRes.value.set(W,H)}
 
 /* ============================ procedural textures (no downloads) ============================ */
@@ -242,17 +242,23 @@ function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions
   float pool=max(puddle,gutter);
   alb*=mix(1.,.38,wet);
   /* rain on the water: two drifting ripple layers */
-  vec2 rip=(nz(p*1.3+vec2(uTime*.17,uTime*.11)).rg-nz(p*1.9-vec2(uTime*.13,-uTime*.19)).rg);
-  vec3 n=normalize(vec3(bump.x*(1.-pool)+rip.x*.10*pool+ (W3.g-.5)*.25*(1.-pool),1.,bump.y*(1.-pool)+rip.y*.10*pool+(W3.b-.5)*.25*(1.-pool)));
-  vec3 dif=hemi(n),spc=vec3(0.);lamps(vP,n,v,mix(.35,1.,pool),dif,spc);
+  vec2 rip=(nz(p*1.1+vec2(uTime*.05,uTime*.03)).rg-nz(p*1.6-vec2(uTime*.04,-uTime*.06)).rg);
+  float near=clamp(1.-dist/28.,0.,1.);   /* fine relief only close up: far away it only shimmers */
+  vec3 n=normalize(vec3((bump.x+(W3.g-.5)*.25)*(1.-pool)*near+rip.x*.05*pool*near,1.,(bump.y+(W3.b-.5)*.25)*(1.-pool)*near+rip.y*.05*pool*near));
+  vec3 dif=hemi(n),spc=vec3(0.);lamps(vP,n,v,mix(.25,.9,pool),dif,spc);
   float occ=aoAt(vP);
   vec3 col=alb*dif*occ+spc*occ*(.35+.65*wet);
   /* reflection: half-resolution mirror image, nudged by the ripples, softened (more vertically, as on wet stone) */
   if(uReflOn>.5&&uMirror<.5){
    vec4 rc=uReflMat*vec4(vP,1.);vec2 ruv=rc.xy/rc.w;
-   float fade=clamp(14./dist,0.,1.);ruv+=n.xz*vec2(.06,.10)*fade*(1.-.6*pool)+rip*.006*pool*fade;
-   float rough=mix(.9,.06,pool);vec2 b=vec2(.0012,.010)*(.15+rough);
-   vec3 r=texture2D(uRefl,ruv).rgb*.36+(texture2D(uRefl,ruv+b).rgb+texture2D(uRefl,ruv-b).rgb)*.2+(texture2D(uRefl,ruv+b*2.2).rgb+texture2D(uRefl,ruv-b*2.2).rgb)*.12;
+   /* the image is only bent by smooth, slow, world-fixed undulation of the wet stone — no per-sett jitter */
+   float fade=clamp(10./dist,0.,1.);ruv+=(W2.gb-.5)*.010*fade+rip*.0015*pool*fade;
+   float rough=mix(1.,.10,pool);vec2 b=vec2(.0018,.012)*(.2+rough);
+   vec3 r=texture2D(uRefl,ruv).rgb*.20;
+   r+=(texture2D(uRefl,ruv+b*.6).rgb+texture2D(uRefl,ruv-b*.6).rgb)*.17;
+   r+=(texture2D(uRefl,ruv+b*1.4).rgb+texture2D(uRefl,ruv-b*1.4).rgb)*.12;
+   r+=(texture2D(uRefl,ruv+b*2.4).rgb+texture2D(uRefl,ruv-b*2.4).rgb)*.07;
+   r+=(texture2D(uRefl,ruv+vec2(b.x*2.,0.)).rgb+texture2D(uRefl,ruv-vec2(b.x*2.,0.)).rgb)*.04;
    float fres=pow(1.-max(dot(n,v),0.),4.);
    float k=(.05+.40*wet+.50*pool)*(.30+.70*fres);
    col=mix(col,r/uHdr,clamp(k,0.,.92))+spc*.15;
@@ -519,10 +525,18 @@ const fxOn={refl:1,fog:1,bloom:1,grade:1,rain:1};
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const k=b.dataset.fx;fxOn[k]=fxOn[k]?0:1;b.classList.toggle('off',!fxOn[k])});
 let qualityMode='auto';$('quality').onchange=e=>{qualityMode=e.target.value;e.target.blur();if(qualityMode!=='auto'){viewScale=+qualityMode;resize()}};
 const tmpV=V3(),lampOrder=[];
-function pickLamps(){const cx=camera.position.x,cz=camera.position.z,fx_=Math.sin(camH),fz=Math.cos(camH);
- lampOrder.length=0;for(const L of LAMPS){const dx=L.x-cx,dz=L.z-cz;const ahead=dx*fx_+dz*fz;lampOrder.push([dx*dx+dz*dz-Math.max(0,ahead)*40,L])}
- lampOrder.sort((a,b)=>a[0]-b[0]);for(let i=0;i<NL;i++){const L=lampOrder[i]&&lampOrder[i][1];U.uLamps.value[i].set(L?L.x:0,L?L.y-.1:-100,L?L.z:0,L?10:0)}
- for(let i=0;i<4;i++){const L=lampOrder[i][1];carLights[i].position.set(L.x,L.y,L.z);carLights[i].intensity=2.2}}
+/* lanterns: the 16 nearest to a point ahead of the camera are lit in the shaders. Each fades in and out over
+   a few tenths of a second, so lamps never pop on or off as the selection changes (that was the flicker). */
+const lampW=new Float32Array(1024),lampT=new Float32Array(1024);let lampDt=1/60;
+function pickLamps(){const fx_=Math.sin(camH),fz=Math.cos(camH),cx=camera.position.x+fx_*14,cz=camera.position.z+fz*14;
+ lampOrder.length=0;LAMPS.forEach((L,i)=>lampOrder.push([Math.hypot(L.x-cx,L.z-cz),i]));lampOrder.sort((a,b)=>a[0]-b[0]);
+ const cut=(lampOrder[NL-2]||lampOrder[lampOrder.length-1])[0];lampT.fill(0);
+ for(const [d,i] of lampOrder){if(d>cut)break;lampT[i]=clamp((cut-d)/Math.max(6,cut*.25),0,1)}
+ const k=Math.min(1,lampDt*7),live=[];
+ for(let i=0;i<LAMPS.length;i++){lampW[i]+=(lampT[i]-lampW[i])*k;if(lampW[i]>.002)live.push(i)}
+ live.sort((a,b)=>lampW[b]-lampW[a]);
+ for(let j=0;j<NL;j++){const i=live[j];const L=i!=null?LAMPS[i]:null;U.uLamps.value[j].set(L?L.x:0,L?L.y-.1:-100,L?L.z:0,L?10*lampW[i]:0)}
+ for(let j=0;j<4;j++){const i=lampOrder[j][1],L=LAMPS[i];carLights[j].position.set(L.x,L.y,L.z);carLights[j].intensity=2.2*lampW[i]}}
 function updateMirror(){/* the road is the plane y = 0: put a camera below it, looking up (the usual planar-mirror construction) */
  const n=V3(0,1,0),cp=camera.position.clone(),rot=new THREE.Matrix4().extractRotation(camera.matrixWorld);
  const view=cp.clone().negate().reflect(n).negate();const look=V3(0,0,-1).applyMatrix4(rot).add(cp);const target=look.clone().negate().reflect(n).negate();
@@ -530,7 +544,7 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
  mirrorCam.updateMatrixWorld();mirrorCam.projectionMatrix.copy(camera.projectionMatrix);
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
-function renderFrame(dt){
+function renderFrame(dt){lampDt=dt;
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
  let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*4.5);
@@ -547,7 +561,7 @@ function renderFrame(dt){
  camera.updateMatrixWorld();
  /* 1 · mirror image for the wet ground, half resolution (every other frame at low quality) */
  U.uReflOn.value=fxOn.refl;
- if(fxOn.refl&&(viewScale>.7||frameN%2===0)){updateMirror();roadMesh.visible=slabMesh.visible=false;rain.visible=splash.visible=false;scene.traverse(o=>{if(o.isMesh&&o.material===slabMat)o.visible=false});
+ if(fxOn.refl){   /* every frame: skipping frames makes the reflection lag and judder */updateMirror();roadMesh.visible=slabMesh.visible=false;rain.visible=splash.visible=false;scene.traverse(o=>{if(o.isMesh&&o.material===slabMat)o.visible=false});
   U.uMirror.value=1;renderer.setRenderTarget(reflRT);renderer.clear();renderer.render(scene,mirrorCam);U.uMirror.value=0;
   scene.traverse(o=>{if(o.isMesh&&o.material===slabMat)o.visible=true});roadMesh.visible=slabMesh.visible=true;rain.visible=splash.visible=!!fxOn.rain}
  /* 2 · the scene with depth */
@@ -559,7 +573,7 @@ function renderFrame(dt){
  /* 5 · combine, tone map, grade */
  finalPass.uniforms.uBloomOn.value=fxOn.bloom;finalPass.uniforms.uGradeOn.value=fxOn.grade;finalPass.uniforms.uPx.value.set(W,H);draw(finalPass,null);
  frameN++}
-function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;U.uTime.value=now/1000;
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__pause){requestAnimationFrame(tick);return}U.uTime.value=now/1000;
  for(let k=0;k<2;k++)update(dt/2);renderFrame(dt);
  $('time').textContent=fmt(raceT);$('kmh').textContent=Math.round(Math.hypot(car.vx,car.vz)*3.6);
  fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;
@@ -579,7 +593,7 @@ setTimeout(()=>{
  requestAnimationFrame(tick)},30);
 /* test hooks */
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
-window.__render=()=>{renderFrame(1/60);return renderer.info.render.calls};
+window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
 window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
 window.__car=car;window.__P=P;window.__U=U;
 }
