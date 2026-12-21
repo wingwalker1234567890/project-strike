@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ROMA · 科尔索冲刺（灰盒）</title>
+<!-- Rome redesign, stage 1 grey box (2026-12-21): only to find out whether the stage is fun to drive.
+     Blocks instead of buildings on purpose; art comes after the owner has driven it on a phone and an iPad. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1d21;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#hud{position:fixed;left:0;right:0;top:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 14px 0}
+#time{font:800 34px/1 ui-monospace,Menlo,monospace;text-shadow:0 2px 6px #000}
+#best,#split{font:600 14px/1.5 ui-monospace,Menlo,monospace;opacity:.9}
+#split.g{color:#5fe07a}#split.r{color:#ff6b5e}
+#spd{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));text-align:right;pointer-events:none}
+#spd b{font:800 52px/1 ui-monospace,Menlo,monospace}#spd small{display:block;opacity:.7;font-size:12px;letter-spacing:.2em}
+#msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 64px/1 -apple-system,sans-serif;text-shadow:0 4px 16px #000;pointer-events:none;text-align:center}
+#msg small{display:block;font-size:16px;font-weight:600;margin-top:10px;opacity:.9}
+#fps{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));font:12px ui-monospace,Menlo,monospace;opacity:.6;pointer-events:none}
+#map{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:10px;background:rgba(0,0,0,.35);pointer-events:none}
+#btns{position:fixed;right:10px;top:46px;display:flex;gap:8px}
+#btns button{pointer-events:auto;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-size:13px}
+#touch{display:none}
+.tb{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff}
+.tb.on{background:rgba(255,255,255,.38)}
+#tL{left:16px;bottom:max(150px,calc(env(safe-area-inset-bottom) + 132px))}#tR{left:112px;bottom:max(150px,calc(env(safe-area-inset-bottom) + 132px))}
+#tG{right:150px;width:96px;height:96px}#tB{right:150px;bottom:max(126px,calc(env(safe-area-inset-bottom) + 108px));width:70px;height:70px;font-size:18px}
+#tH{right:250px;width:70px;height:70px;font-size:16px}
+#help{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;opacity:.65;pointer-events:none;text-align:center}
+</style>
+</head>
+<body>
+<div id="hud"><div id="time">0:00.00</div><div id="best">最佳 —</div><div id="split"></div></div>
+<div id="fps"></div>
+<div id="btns"><button id="bRestart">重来</button><button id="bGhost">幽灵车：开</button></div>
+<canvas id="map" width="240" height="240"></canvas>
+<div id="spd"><b id="kmh">0</b><small>KM/H</small></div>
+<div id="msg"></div>
+<div id="help">方向键 / WASD 驾驶 · 空格 手刹 · R 重来</div>
+<div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">油门</div><div class="tb" id="tB">刹车</div><div class="tb" id="tH">手刹</div></div>
+<script src="../rush/lib/three.min.js"></script>
+<script src="../rush/lib/GLTFLoader.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- the stage: designed first, Rome comes later ----------
+   Via del Corso southbound (1.1 km, a kink at Piazza Colonna), the Vittoriano straight ahead at its end, a long sweeping left
+   round Piazza Venezia, then Via dei Fori Imperiali south-east to the finish with the Colosseum ahead (the next stage). */
+const CP=[[0,-40,6],[0,0,6],[0,250,6],[3,380,7],[10,470,8],[14,560,7],[14,800,6],[14,1000,6],[16,1070,9],[36,1128,12],[90,1162,12],[170,1196,12],[260,1240,12],[520,1395,12],[760,1540,12],[850,1594,12]];
+const curve=new THREE.CatmullRomCurve3(CP.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');
+const LEN=curve.getLength(),STEP=2,N=Math.floor(LEN/STEP)+1;
+const P=curve.getSpacedPoints(N-1),T=[],NM=[],HW=[];
+for(let i=0;i<N;i++){const t=P[Math.min(N-1,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize();T.push(t);NM.push(new THREE.Vector3(t.z,0,-t.x))}
+{/* half width along the track, from the control points (nearest two, blended) */
+ const cs=CP.map(p=>{let b=0,bd=1e9;for(let i=0;i<N;i++){const d=Math.hypot(P[i].x-p[0],P[i].z-p[1]);if(d<bd){bd=d;b=i}}return [b,p[2]]});
+ for(let i=0;i<N;i++){let k=0;while(k<cs.length-2&&cs[k+1][0]<i)k++;const a=cs[k],b=cs[k+1];const f=clamp((i-a[0])/Math.max(1,b[0]-a[0]),0,1);HW.push(a[1]+(b[1]-a[1])*(f*f*(3-2*f)))}}
+const START=Math.round(40/STEP),FIN=N-1-Math.round(40/STEP);
+const CHK=[nearestIdx(3,420),nearestIdx(40,1128),FIN];const CHKN=['科隆纳广场','威尼斯广场','终点'];
+function nearestIdx(x,z){let b=0,bd=1e9;for(let i=0;i<N;i++){const d=Math.hypot(P[i].x-x,P[i].z-z);if(d<bd){bd=d;b=i}}return b}
+
+/* ---------- renderer, light ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<2});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c4cf);scene.fog=new THREE.Fog(0xb9c4cf,350,1500);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.3,3000);
+scene.add(new THREE.HemisphereLight(0xdfe8f2,0x6d6a64,.6));
+const sun=new THREE.DirectionalLight(0xfff1dc,1.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:600});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+const SUN=new THREE.Vector3(-.5,.62,.35).normalize();
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+
+/* ---------- grey box: road, pavements, blocks, barriers across side streets, landmark stand-ins ---------- */
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),mat(0x8c8a85));ground.rotation.x=-Math.PI/2;ground.position.set(400,-.02,800);ground.receiveShadow=true;scene.add(ground);
+function ribbon(off0,off1,y,color){const pos=[],idx=[];for(let i=0;i<N;i++){const p=P[i],n=NM[i],w=HW[i];for(const o of[off0(w),off1(w)])pos.push(p.x+n.x*o,y,p.z+n.z*o);if(i<N-1){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.material.side=THREE.DoubleSide;m.receiveShadow=true;scene.add(m);return m}
+ribbon(w=>w,w=>-w,0,0x34363a);                         // road
+ribbon(w=>w,w=>w+3,.15,0xb3aea5);ribbon(w=>-w-3,w=>-w,.15,0xb3aea5);   // pavements
+ribbon(w=>w-.35,w=>w-.2,.005,0xeeeeee);ribbon(w=>-w+.2,w=>-w+.35,.005,0xeeeeee); // edge lines
+/* start and finish lines */
+for(const i of[START,FIN]){const g=new THREE.Mesh(new THREE.PlaneGeometry(HW[i]*2,1.6),mat(i===START?0xffffff:0xffd24a));g.rotation.x=-Math.PI/2;g.rotation.z=-Math.atan2(T[i].x,T[i].z);g.position.set(P[i].x,.01,P[i].z);scene.add(g)}
+/* blocks: frontage 14-38 m, 16-26 m high, a side street every 3-5 blocks (closed by a barrier); none in the squares */
+const openAt=[[3,440,70],[40,1128,120],[90,1162,120]];/* Piazza Colonna (west side open), Piazza Venezia */
+const blockMat=[0xa9a397,0x9c968a,0xb3ada1,0x948d80].map(c=>mat(c));
+const boxG=new THREE.BoxGeometry(1,1,1);
+let rnd=(()=>{let s=3;return()=>(s=(s*16807)%2147483647)/2147483647})();
+const barrierMat=mat(0xd23a2a);
+for(const side of[1,-1]){let s=0,cnt=0;
+ while(s<LEN-20){const fr=14+rnd()*24;cnt++;
+  const i0=Math.min(N-1,Math.round(s/STEP)),i1=Math.min(N-1,Math.round((s+fr)/STEP)),im=Math.round((i0+i1)/2);
+  const p=P[im],n=NM[im],t=T[im],w=HW[im];
+  const inSquare=openAt.some(([x,z,r])=>Math.hypot(p.x-x,p.z-z)<r)&&!(side>0&&Math.hypot(p.x-3,p.z-440)<70);
+  const street=cnt%(3+(rnd()*3|0))===0;
+  if(street){/* a side street: gap + red barrier across it */
+   const b=new THREE.Mesh(boxG,barrierMat);b.scale.set(fr*.8,1,.5);b.position.set(p.x+n.x*side*(w+1.2),.5,p.z+n.z*side*(w+1.2));b.rotation.y=Math.atan2(t.x,t.z)+Math.PI/2;b.castShadow=true;scene.add(b)}
+  else if(!inSquare){const h=16+rnd()*10,d=18+rnd()*10;const b=new THREE.Mesh(boxG,blockMat[rnd()*4|0]);b.scale.set(d,h,fr-.6);
+   const o=w+3+d/2;b.position.set(p.x+n.x*side*o,h/2,p.z+n.z*side*o);b.rotation.y=Math.atan2(t.x,t.z);b.castShadow=b.receiveShadow=true;scene.add(b)}
+  s+=fr}}
+/* landmark stand-ins, white so they read as the stars: Column of Marcus Aurelius, the Vittoriano, the Colosseum (next stage) */
+const white=mat(0xe2ddd2);
+{const c=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.1,30,16),white);c.position.set(-34,15,450);c.castShadow=true;scene.add(c);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(5,4,5),white);b.position.set(-34,2,450);scene.add(b)}
+{const g=new THREE.Group();g.position.set(30,0,1215);g.rotation.y=Math.atan2(.18,1);
+ const steps=new THREE.Mesh(new THREE.BoxGeometry(110,8,30),white);steps.position.set(0,4,10);g.add(steps);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(135,22,26),white);body.position.set(0,19,32);g.add(body);
+ for(let k=0;k<16;k++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,15,10),white);col.position.set(-60+k*8,37.5,21);g.add(col)}
+ const ent=new THREE.Mesh(new THREE.BoxGeometry(124,3,12),white);ent.position.set(0,46.5,24);g.add(ent);
+ for(const sx of[-62,62]){const q=new THREE.Mesh(new THREE.BoxGeometry(10,9,8),mat(0x8b7d5a));q.position.set(sx,52.5,24);g.add(q)}
+ const eq=new THREE.Mesh(new THREE.BoxGeometry(6,10,9),mat(0x7a6b48));eq.position.set(0,13,-2);g.add(eq);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});scene.add(g)}
+{const g=new THREE.Group();g.position.set(965,0,1660);for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,48,1,true),white);r.material.side=THREE.DoubleSide;r.scale.set(94-k*2,12,78-k*2);r.position.y=6+k*12;g.add(r)}g.scale.set(1,1,1);scene.add(g)}
+
+/* ---------- the car ---------- */
+const car={x:P[START-14].x,z:P[START-14].z,h:Math.atan2(T[START-14].x,T[START-14].z),vx:0,vz:0,idx:START-14,steer:0};
+const carG=new THREE.Group();scene.add(carG);
+{const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,4.6),mat(0xd8502a));b.position.y=.7;carG.add(b)}
+const ghostG=new THREE.Group();scene.add(ghostG);ghostG.visible=false;
+new THREE.GLTFLoader().load('../rush/car/countach.glb',r=>{const o=r.scene;o.rotation.y=Math.PI;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
+ o.scale.setScalar(4.87/Math.max(bb.max.z-bb.min.z,bb.max.x-bb.min.x));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+ w.traverse(m=>{if(m.isMesh){m.castShadow=true}});carG.clear();carG.add(w);
+ const gw=w.clone(true);gw.traverse(m=>{if(m.isMesh){m.material=new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.35,depthWrite:false});m.castShadow=false}});ghostG.add(gw)});
+
+/* ---------- input ---------- */
+const key={};addEventListener('keydown',e=>{key[e.code]=true;if(e.code==='KeyR')restart();if(['ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{key[e.code]=false});
+const tch={L:false,R:false,G:false,B:false,H:false};
+if('ontouchstart' in window||navigator.maxTouchPoints>0){$('touch').style.display='block';$('help').textContent='左边转向 · 右边油门 / 刹车 / 手刹';
+ for(const k of['L','R','G','B','H']){const el=$('t'+k);const on=e=>{e.preventDefault();tch[k]=true;el.classList.add('on')},off=e=>{e.preventDefault();tch[k]=false;el.classList.remove('on')};
+  el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}}
+function input(){return{gas:(key.ArrowUp||key.KeyW||tch.G)?1:0,brake:(key.ArrowDown||key.KeyS||tch.B)?1:0,steer:((key.ArrowLeft||key.KeyA||tch.L)?1:0)-((key.ArrowRight||key.KeyD||tch.R)?1:0),hb:!!(key.Space||tch.H)}}
+window.__auto=false;
+function autoInput(){/* test driver: follows the centre line at a speed the next bend allows */
+ const sp=Math.hypot(car.vx,car.vz),la=Math.min(N-1,car.idx+Math.round((8+sp*.5)/STEP)),tp=P[la];
+ const want=Math.atan2(tp.x-car.x,tp.z-car.z);let d=want-car.h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ let k=0;for(let j=car.idx;j<Math.min(N-1,car.idx+40);j++)k=Math.max(k,Math.acos(clamp(T[j].dot(T[Math.min(N-1,j+6)]),-1,1)));
+ const vt=k>.25?26:k>.12?40:60;return{gas:sp<vt?1:0,brake:sp>vt+4?1:0,steer:clamp(d*2.5,-1,1),hb:false}}
+
+/* ---------- handling: city scale — about 215 km/h flat out, quick to 100, drifts on the handbrake ---------- */
+const VMAX=60,GRIP=9,GRIP_HB=1.6;
+function step(dt,inp){const f={x:Math.sin(car.h),z:Math.cos(car.h)};let vf=car.vx*f.x+car.vz*f.z,vl=car.vx*f.z-car.vz*f.x;
+ const sp=Math.abs(vf);
+ if(inp.gas)vf+=(vf<0?14:Math.max(1.2,10.5*(1-vf/VMAX)))*dt;
+ if(inp.brake)vf-=(vf>.5?16:6)*dt;
+ vf-=Math.sign(vf)*(.35+.00045*vf*vf)*dt;if(!inp.gas&&!inp.brake&&Math.abs(vf)<.3)vf=0;vf=clamp(vf,-12,VMAX);
+ car.steer+=(inp.steer-car.steer)*Math.min(1,dt*(Math.abs(inp.steer)>Math.abs(car.steer)?5:8));
+ const lock=.52/(1+sp/22),yaw=vf*Math.tan(car.steer*lock)/2.65*(inp.hb?1.35:1);car.h+=yaw*dt;
+ vl*=Math.exp(-(inp.hb?GRIP_HB:GRIP)*dt);if(inp.hb)vf*=Math.exp(-.35*dt);
+ const f2={x:Math.sin(car.h),z:Math.cos(car.h)};car.vx=f2.x*vf+f2.z*vl;car.vz=f2.z*vf-f2.x*vl;
+ car.x+=car.vx*dt;car.z+=car.vz*dt;
+ /* the street: find our place on the centre line, keep inside the kerbs, scrub speed on a hit */
+ let bi=car.idx,bd=1e9;for(let j=-12;j<=12;j++){const i=clamp(car.idx+j,0,N-1);const d=(car.x-P[i].x)**2+(car.z-P[i].z)**2;if(d<bd){bd=d;bi=i}}car.idx=bi;
+ const n=NM[bi],t=T[bi],off=(car.x-P[bi].x)*n.x+(car.z-P[bi].z)*n.z,lim=HW[bi]-1.05;
+ if(Math.abs(off)>lim){const s=Math.sign(off),pen=Math.abs(off)-lim;car.x-=n.x*s*pen;car.z-=n.z*s*pen;const vn=car.vx*n.x+car.vz*n.z;
+  if(vn*s>0){car.vx-=n.x*vn*1.25;car.vz-=n.z*vn*1.25;const hit=Math.abs(vn);car.vx*=1-Math.min(.35,hit*.025);car.vz*=1-Math.min(.35,hit*.025);if(hit>6)shake=.35}}
+ const along=(car.x-P[bi].x)*t.x+(car.z-P[bi].z)*t.z;
+ if((bi===0&&along<0)||(bi===N-1&&along>0)){car.x-=t.x*along;car.z-=t.z*along;const v=car.vx*t.x+car.vz*t.z;car.vx-=t.x*v;car.vz-=t.z*v}}
+
+/* ---------- race: countdown, timer, splits, ghost of the best run ---------- */
+let state='count',clock=0,raceT=0,nextChk=0,splits=[],rec=[],recT=0,shake=0;
+let best=null;try{best=JSON.parse(localStorage.getItem('romaSprint1')||'null')}catch(e){}
+let ghostOn=true;$('bGhost').onclick=()=>{ghostOn=!ghostOn;$('bGhost').textContent='幽灵车：'+(ghostOn?'开':'关')};$('bRestart').onclick=()=>restart();
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+function restart(){Object.assign(car,{x:P[START-14].x,z:P[START-14].z,h:Math.atan2(T[START-14].x,T[START-14].z),vx:0,vz:0,idx:START-14,steer:0});state='count';clock=0;raceT=0;nextChk=0;splits=[];rec=[];recT=0;$('split').textContent=''}
+function showBest(){$('best').textContent='最佳 '+(best?fmt(best.t):'—')}showBest();
+function update(dt){const inp=window.__auto?autoInput():input();
+ if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+'<small>科尔索冲刺 · 冲向祖国祭坛</small>':'出发！';if(clock>=3){state='run';setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}step(dt,{gas:0,brake:1,steer:inp.steer,hb:false});return}
+ step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false}:inp);
+ if(state==='run'){raceT+=dt;recT+=dt;if(recT>=.05){recT=0;rec.push([+car.x.toFixed(2),+car.z.toFixed(2),+car.h.toFixed(3)])}
+  if(car.idx>=CHK[nextChk]){splits.push(raceT);const bs=best&&best.s[nextChk];
+   if(bs!=null){const d=raceT-bs;$('split').textContent=CHKN[nextChk]+'  '+(d<0?'−':'+')+Math.abs(d).toFixed(2);$('split').className=d<0?'g':'r'}else{$('split').textContent=CHKN[nextChk]+'  '+fmt(raceT);$('split').className=''}
+   nextChk++;
+   if(nextChk>=CHK.length){state='done';const nb=!best||raceT<best.t;if(nb){best={t:raceT,s:splits,g:rec};try{localStorage.setItem('romaSprint1',JSON.stringify(best))}catch(e){}}showBest();
+    $('msg').innerHTML=fmt(raceT)+'<small>'+(nb?'新纪录！':'最佳 '+fmt(best.t))+' · 按 R 或"重来"再跑一次</small>'}}}}
+/* ---------- camera ---------- */
+let camH=car.h;
+function cam(dt){const sp=Math.hypot(car.vx,car.vz);let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*5);
+ const dist=5.9+sp*.022,hg=1.85-Math.min(.3,sp*.004),fx=Math.sin(camH),fz=Math.cos(camH);
+ camera.position.set(car.x-fx*dist,hg,car.z-fz*dist);if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake*.6;shake*=Math.exp(-6*dt)}
+ camera.lookAt(car.x+fx*6,1.05,car.z+fz*6);camera.fov+=((56+sp*.22)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}
+/* ---------- minimap ---------- */
+const mx=$('map').getContext('2d');let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;for(const p of P){bx0=Math.min(bx0,p.x);bx1=Math.max(bx1,p.x);bz0=Math.min(bz0,p.z);bz1=Math.max(bz1,p.z)}
+const msc=200/Math.max(bx1-bx0,bz1-bz0),mp=(x,z)=>[20+(x-bx0)*msc+(200-(bx1-bx0)*msc)/2,20+(z-bz0)*msc];
+function drawMap(){mx.clearRect(0,0,240,240);mx.lineWidth=6;mx.strokeStyle='rgba(255,255,255,.75)';mx.beginPath();P.forEach((p,i)=>{const [x,y]=mp(p.x,p.z);i?mx.lineTo(x,y):mx.moveTo(x,y)});mx.stroke();
+ for(const [i,c] of [[FIN,'#ffd24a']]){const [x,y]=mp(P[i].x,P[i].z);mx.fillStyle=c;mx.beginPath();mx.arc(x,y,8,0,7);mx.fill()}
+ const [x,y]=mp(car.x,car.z);mx.fillStyle='#ff5a2b';mx.beginPath();mx.arc(x,y,9,0,7);mx.fill()}
+/* ---------- loop ---------- */
+let last=performance.now(),fpsT=0,fpsN=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;for(let k=0;k<2;k++)update(dt/2);
+ carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
+ /* ghost of the best run */
+ if(ghostOn&&best&&best.g&&best.g.length&&state!=='count'){const gi=Math.min(best.g.length-1,raceT/.05),a=best.g[Math.floor(gi)],b=best.g[Math.min(best.g.length-1,Math.floor(gi)+1)],f=gi-Math.floor(gi);
+  ghostG.visible=true;ghostG.position.set(a[0]+(b[0]-a[0])*f,0,a[1]+(b[1]-a[1])*f);ghostG.rotation.y=a[2]}else ghostG.visible=false;
+ cam(dt);sun.position.set(car.x+SUN.x*200,SUN.y*200,car.z+SUN.z*200);sun.target.position.set(car.x,0,car.z);
+ $('time').textContent=fmt(raceT);$('kmh').textContent=Math.round(Math.hypot(car.vx,car.vz)*3.6);
+ drawMap();renderer.render(scene,camera);
+ fpsN++;fpsT+=dt;if(fpsT>=1){$('fps').textContent=fpsN+' fps';fpsN=0;fpsT=0}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+/* test hook: run the stage without drawing */
+window.__sim=(sec)=>{const n=Math.round(sec*120);for(let k=0;k<n;k++)update(1/120);return {state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),splits}};
+window.__len=LEN;
+}
+</script>
+<!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0 — stand-in for the grey box only. -->
+</body>
+</html>
