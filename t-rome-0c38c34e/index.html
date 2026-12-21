@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ROMA · 全程灰盒（1～4 段）</title>
+<!-- Rome redesign, grey box of the whole route (2026-12-21). Blocks instead of buildings on purpose: the point is to find out
+     whether the route, pacing and handling are fun. Landmarks are simple stand-ins, sized and placed for the view from the road.
+     The route is designed for play, not the real street map (owner: "不用真实路线，要以玩家的体验感为主"). -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1d21;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%);opacity:0}
+#hud{position:fixed;left:0;top:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 14px 0}
+#time{font:800 34px/1 ui-monospace,Menlo,monospace;text-shadow:0 2px 6px #000}
+#best,#split{font:600 14px/1.5 ui-monospace,Menlo,monospace;opacity:.92;text-shadow:0 1px 3px #000}
+#split.g{color:#5fe07a}#split.r{color:#ff6b5e}
+#spd{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));text-align:right;pointer-events:none;text-shadow:0 2px 6px #000}
+#spd b{font:800 52px/1 ui-monospace,Menlo,monospace}#spd small{display:block;opacity:.75;font-size:12px;letter-spacing:.2em}
+#boostbar{width:120px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin:6px 0 0 auto;overflow:hidden}#boostbar i{display:block;height:100%;width:0;background:#4fd0ff}
+#msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 64px/1 -apple-system,sans-serif;text-shadow:0 4px 16px #000;pointer-events:none;text-align:center;white-space:nowrap}
+#msg small{display:block;font-size:16px;font-weight:600;margin-top:10px;opacity:.9}
+#card{position:fixed;left:50%;top:17%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 3px 14px rgba(0,0,0,.8)}
+#card b{display:block;font:900 40px/1.1 -apple-system,"PingFang SC",sans-serif;letter-spacing:.08em}
+#card span{display:block;font:italic 500 18px/1.6 Georgia,serif;letter-spacing:.12em;opacity:.95}
+#card.on{opacity:1}
+#toast{position:fixed;left:50%;top:60%;transform:translateX(-50%);font:800 24px/1 -apple-system,sans-serif;color:#4fd0ff;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#fps{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));font:12px ui-monospace,Menlo,monospace;opacity:.6;pointer-events:none}
+#map{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:10px;background:rgba(0,0,0,.35);pointer-events:none}
+#btns{position:fixed;right:10px;top:max(30px,calc(env(safe-area-inset-top) + 22px));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+#btns button,#btns select{pointer-events:auto;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 9px;font-size:13px;font-family:inherit}
+#touch{display:none}
+.tb{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff}
+.tb.on{background:rgba(255,255,255,.38)}
+#tL{left:16px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}#tR{left:112px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}
+#tG{right:150px;width:96px;height:96px}#tB{right:150px;bottom:max(126px,calc(env(safe-area-inset-bottom) + 108px));width:70px;height:70px;font-size:18px}
+#tH{right:252px;width:76px;height:76px;font-size:16px}
+#help{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;opacity:.65;pointer-events:none;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas><div id="vig"></div>
+<div id="hud"><div id="time">0:00.00</div><div id="best">最佳 —</div><div id="split"></div></div>
+<div id="fps"></div>
+<div id="btns"><select id="stage">
+<option value="0">全程（1～4 段）</option><option value="1">第 1 段 · 科尔索冲刺</option><option value="2">第 2 段 · 帝国大道</option>
+<option value="3">第 3 段 · 老城技巧段</option><option value="4">第 4 段 · 台伯河到圣彼得</option></select>
+<button id="bRestart">重来</button><button id="bGhost">幽灵车：开</button><button id="bSound">声音：开</button></div>
+<canvas id="map" width="260" height="260"></canvas>
+<div id="spd"><b id="kmh">0</b><small>KM/H</small><div id="boostbar"><i id="boostfill"></i></div></div>
+<div id="card"><b id="cardZh"></b><span id="cardIt"></span></div>
+<div id="toast">漂移加速！</div>
+<div id="msg"></div>
+<div id="help">方向键 / WASD 驾驶 · 空格 手刹漂移（松开后加速）· R 重来</div>
+<div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">油门</div><div class="tb" id="tB">刹车</div><div class="tb" id="tH">漂移</div></div>
+<script src="../rush/lib/three.min.js"></script>
+<script src="../rush/lib/GLTFLoader.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* =================== the route ===================
+   x = east, z = south, metres. [x, z, half width].
+   1 科尔索冲刺: Corso south, kink at Piazza Colonna, long straight at the Vittoriano, sweeping left round Piazza Venezia.
+   2 帝国大道: Fori boulevard at the Colosseum, a 230° sweep round it, through the Arch of Constantine, Circo Massimo straight.
+   3 老城技巧段: north into narrow streets; Trevi (turn in front of the fountain), straight at the Pantheon portico and round it,
+     down the length of Piazza Navona past the Four Rivers fountain.
+   4 台伯河到圣彼得: fast riverside road, across Ponte Sant'Angelo at the castle, Via della Conciliazione straight at St Peter's. */
+const CP=[
+[0,-40,6],[0,0,6],[0,250,6],[3,380,7],[10,470,8],[14,560,7],[14,800,6],[14,1000,6],[16,1070,9],[36,1128,12],[90,1162,12],[170,1196,12],[260,1240,12],[520,1395,12],[760,1540,12],
+[830,1568,11],[897.5,1557.8,10],[965,1542,10],[1032.5,1557.8,10],[1081.9,1601,10],[1100,1660,10],[1081.9,1719,10],[1032.5,1762.2,10],[976.8,1777.6,9],
+[930,1785,7],[890,1790,5],[860,1790,5],[830,1790,5],[790,1800,7],[740,1840,10],[700,1920,11],[650,1990,11],[600,2013,11],[400,2020,11],[200,2020,11],[80,2010,10],
+[-40,1980,9],[-120,1900,8],[-150,1800,8],[-152,1600,8],[-150,1420,8],[-165,1300,7],[-200,1200,7],[-240,1110,6],[-252,1010,6],[-255,930,6],[-264,878,7],[-298,852,7],[-360,846,7],
+[-430,840,7],[-490,815,7],[-530,805,7],[-565,793,8],[-593,770,8],[-620,748,8],[-658,733,8],[-700,728,8],[-745,738,8],[-785,758,8],[-812,790,9],[-822,830,10],[-812,870,10],[-812,905,10],[-825,945,10],[-832,990,9],
+[-840,1040,8],[-870,1090,8],[-915,1120,8],[-955,1160,8],[-968,1220,8],[-970,1350,8],[-962,1550,8],[-975,1750,8],[-968,1950,8],[-960,2150,8],[-962,2260,8],[-978,2320,7],[-1010,2348,7],[-1060,2350,7],[-1110,2354,7],
+[-1150,2372,8],[-1185,2410,8],[-1220,2455,9],[-1270,2476,9],[-1450,2478,9],[-1650,2478,10],[-1760,2478,12]];
+const curve=new THREE.CatmullRomCurve3(CP.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');
+const LEN=curve.getLength(),STEP=2,N=Math.floor(LEN/STEP)+1;
+const P=curve.getSpacedPoints(N-1),T=[],NM=[],HW=[];
+for(let i=0;i<N;i++){const t=P[Math.min(N-1,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize();T.push(t);NM.push(new THREE.Vector3(t.z,0,-t.x))}
+function nearestIdx(x,z){let b=0,bd=1e9;for(let i=0;i<N;i++){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd){bd=d;b=i}}return b}
+{const cs=CP.map(p=>[nearestIdx(p[0],p[1]),p[2]]);
+ for(let i=0;i<N;i++){let k=0;while(k<cs.length-2&&cs[k+1][0]<i)k++;const a=cs[k],b=cs[k+1];const f=clamp((i-a[0])/Math.max(1,b[0]-a[0]),0,1);HW.push(a[1]+(b[1]-a[1])*(f*f*(3-2*f)))}}
+/* corner radius at every point (used by the test driver) */
+const RAD=[];for(let i=0;i<N;i++){const a=T[Math.max(0,i-4)],b=T[Math.min(N-1,i+4)];const ang=Math.acos(clamp(a.dot(b),-1,1));RAD.push(ang<1e-4?1e5:(8*STEP)/ang)}
+const START=Math.round(40/STEP),FIN=N-1-Math.round(40/STEP);
+const SB=[START,nearestIdx(520,1395),nearestIdx(200,2020),nearestIdx(-840,1040),FIN];
+const STAGE_NAME=['全程','第 1 段 · 科尔索冲刺','第 2 段 · 帝国大道','第 3 段 · 老城技巧段','第 4 段 · 台伯河到圣彼得'];
+const CK=[[3,440,'科隆纳广场'],[90,1162,'威尼斯广场'],[520,1395,'第 1 段'],[1100,1660,'斗兽场'],[860,1790,'凯旋门'],[200,2020,'第 2 段'],
+ [-298,852,'许愿池'],[-615,748,'万神殿'],[-840,1040,'第 3 段'],[-1060,2350,'圣天使桥']].map(c=>({i:nearestIdx(c[0],c[1]),n:c[2]}));
+/* name cards: shown when the landmark comes into view down the road */
+const LM=[[0,250,'马可·奥勒留纪念柱','Colonna di Marco Aurelio'],[14,700,'祖国祭坛','Altare della Patria'],[620,1455,'斗兽场','Colosseo'],
+ [990,1774,'君士坦丁凯旋门','Arco di Costantino'],[640,1995,'马西莫竞技场','Circo Massimo'],[-252,1040,'许愿池','Fontana di Trevi'],
+ [-470,825,'万神殿','Pantheon'],[-760,745,'纳沃纳广场','Piazza Navona'],[-966,2060,'圣天使城堡','Castel Sant\'Angelo'],[-1260,2478,'圣彼得大教堂','Basilica di San Pietro']].map(l=>({i:nearestIdx(l[0],l[1]),zh:l[2],it:l[3]}));
+
+/* =================== renderer, light =================== */
+const DPR=Math.min(devicePixelRatio,2);
+const renderer=new THREE.WebGLRenderer({antialias:DPR<2,preserveDrawingBuffer:true});renderer.setPixelRatio(DPR);renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();const SKY=0xb3c0cc;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,550,2700);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.3,4000);
+scene.add(new THREE.HemisphereLight(0xdfe8f2,0x6d6a64,.6));
+const sun=new THREE.DirectionalLight(0xfff1dc,1.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:700});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+const SUN=new THREE.Vector3(-.5,.62,.35).normalize();
+const fx=$('fx'),fxc=fx.getContext('2d');
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();fx.width=innerWidth/2|0;fx.height=innerHeight/2|0}
+addEventListener('resize',resize);resize();
+
+/* =================== grey box =================== */
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),mat(0x8c8a85));ground.rotation.x=-Math.PI/2;ground.position.set(-400,-.05,1200);ground.receiveShadow=true;scene.add(ground);
+function flat(w,d,x,z,y,color,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(color));m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
+/* river Tiber and the Circo Massimo field */
+flat(125,1700,-1048,1900,0,0x3f5a58);
+flat(600,150,410,2115,.01,0x7d8758);
+function ribbon(off0,off1,y,color){const pos=[],idx=[];for(let i=0;i<N;i++){const p=P[i],n=NM[i],w=HW[i];for(const o of[off0(w,i),off1(w,i)])pos.push(p.x+n.x*o,y,p.z+n.z*o);if(i<N-1){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color,{side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);return m}
+ribbon(w=>w,w=>-w,.02,0x34363a);
+ribbon(w=>w,w=>w+3,.17,0xb3aea5);ribbon(w=>-w-3,w=>-w,.17,0xb3aea5);
+ribbon(w=>w-.35,w=>w-.2,.03,0xeeeeee);ribbon(w=>-w+.2,w=>-w+.35,.03,0xeeeeee);
+/* road grid for placement checks */
+const GRID=new Map(),gk=(x,z)=>(Math.floor(x/40))+','+(Math.floor(z/40));
+for(let i=0;i<N;i+=2){const k=gk(P[i].x,P[i].z);if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push(i)}
+function nearRoad(x,z,m){const cx=Math.floor(x/40),cz=Math.floor(z/40);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=GRID.get((cx+a)+','+(cz+b));if(l)for(const i of l){if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+m)return true}}return false}
+/* open ground: squares, landmarks, the river */
+const OPEN_C=[[-30,440,45],[40,1115,95],[14,1250,120],[965,1660,175],[860,1790,45],[-275,830,32],[-680,800,62],[-590,808,48],[-1190,2262,100],[-1850,2478,150]];
+const OPEN_R=[[100,2035,720,2200],[-885,745,-770,1010],[-1115,1100,-978,2700],[-2400,2300,-1900,2700]];
+const isOpen=(x,z)=>OPEN_C.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)||OPEN_R.some(([x0,z0,x1,z1])=>x>x0&&x<x1&&z>z0&&z<z1);
+/* instanced pieces */
+const boxG=new THREE.BoxGeometry(1,1,1);
+function inst(geo,m,max){const im=new THREE.InstancedMesh(geo,m,max);im.userData.n=0;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im}
+const tmpO=new THREE.Object3D(),tmpC=new THREE.Color();
+function put(im,x,y,z,sx,sy,sz,ry,col){if(im.userData.n>=im.count)return;tmpO.position.set(x,y,z);tmpO.rotation.set(0,ry,0);tmpO.scale.set(sx,sy,sz);tmpO.updateMatrix();im.setMatrixAt(im.userData.n,tmpO.matrix);if(col!=null){im.setColorAt(im.userData.n,tmpC.setHex(col))}im.userData.n++}
+const blocks=inst(boxG,mat(0xffffff),2600);const BCOL=[0xa9a397,0x9c968a,0xb3ada1,0x948d80,0xa39a8a];
+const barriers=inst(boxG,mat(0xd23a2a),400);
+const poles=inst(boxG,mat(0x2c2e31),1400);poles.castShadow=false;
+const dashes=inst(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mat(0xf2f2f2),2600);dashes.castShadow=false;
+const parapet=inst(boxG,mat(0xd9d4c9),1400);
+const trunks=inst(boxG,mat(0x5e5040),400);const crowns=inst(new THREE.IcosahedronGeometry(1,1),mat(0x5f7444),400);
+let rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
+const RIVER=[nearestIdx(-968,1220),nearestIdx(-978,2320)],BRIDGE=[nearestIdx(-995,2345),nearestIdx(-1112,2352)];
+/* city blocks along both sides; side streets closed by red barriers */
+for(const side of[1,-1]){let s=0,cnt=0;
+ while(s<LEN-10){const fr=14+rnd()*24;cnt++;
+  const i0=Math.min(N-1,Math.round(s/STEP)),i1=Math.min(N-1,Math.round((s+fr)/STEP)),im=Math.round((i0+i1)/2);
+  const p=P[im],n=NM[im],t=T[im],w=HW[im],ry=Math.atan2(t.x,t.z);
+  const narrow=w<7.5,h=(narrow?17:15)+rnd()*(narrow?8:11),d=18+rnd()*10,o=w+3+d/2;
+  const cx=p.x+n.x*side*o,cz=p.z+n.z*side*o;
+  const street=cnt%(3+(rnd()*3|0))===0;
+  const sx=p.x+n.x*side*(w+1.2),sz=p.z+n.z*side*(w+1.2);
+  if(street){if(!isOpen(sx,sz)&&!(im>=BRIDGE[0]-4&&im<=BRIDGE[1]+4))put(barriers,sx,.55,sz,.5,1.1,fr*.8,ry)}
+  else{const hx=(fr-.6)/2,hz=d/2;let ok=!isOpen(cx,cz);
+   if(ok)for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]]){const lx=cx+t.x*a*hx+n.x*side*b*hz,lz=cz+t.z*a*hx+n.z*side*b*hz;if(nearRoad(lx,lz,2.6)||isOpen(lx,lz)){ok=false;break}}
+   if(ok)put(blocks,cx,h/2,cz,d,h,fr-.6,ry,BCOL[rnd()*5|0])}
+  s+=fr}}
+/* speed cues: centre dashes, lamp posts; river parapet and plane trees */
+for(let s=0;s<LEN;s+=10){const i=Math.min(N-1,Math.round(s/STEP));if(HW[i]<6.5)continue;const t=T[i];put(dashes,P[i].x,.035,P[i].z,.18,1,4,Math.atan2(t.x,t.z))}
+for(let s=0;s<LEN;s+=30){const i=Math.min(N-1,Math.round(s/STEP));const n=NM[i];for(const sd of[1,-1]){if(sd<0&&i>RIVER[0]&&i<RIVER[1])continue;const x=P[i].x+n.x*sd*(HW[i]+1.4),z=P[i].z+n.z*sd*(HW[i]+1.4);put(poles,x,3.7,z,.22,7.4,.22,0);put(poles,x-n.x*sd*.8,7.3,z-n.z*sd*.8,1.8,.2,.3,Math.atan2(n.x,n.z)+Math.PI/2)}}
+for(let i=RIVER[0];i<=BRIDGE[1];i+=2){const n=NM[i],t=T[i],ry=Math.atan2(t.x,t.z);for(const sd of(i>=BRIDGE[0]?[1,-1]:[-1])){const o=HW[i]+3.1;put(parapet,P[i].x+n.x*sd*o,.7,P[i].z+n.z*sd*o,.5,1.1,2.1,ry)}}
+for(let i=BRIDGE[0]+3;i<BRIDGE[1]-2;i+=6){const n=NM[i];for(const sd of[1,-1]){const o=HW[i]+3.1;put(parapet,P[i].x+n.x*sd*o,3,P[i].z+n.z*sd*o,.9,3.6,.9,0)}}
+for(let i=RIVER[0];i<RIVER[1]-6;i+=7){const n=NM[i];const x=P[i].x-n.x*(HW[i]+2),z=P[i].z-n.z*(HW[i]+2);put(trunks,x,3,z,.5,6,.5,0);put(crowns,x,8.5,z,4.5,3.6,4.5,rnd()*3)}
+{const a=nearestIdx(650,1990),b=nearestIdx(120,2015);for(let i=a;i<b;i+=8){const n=NM[i];const x=P[i].x+n.x*(HW[i]+2),z=P[i].z+n.z*(HW[i]+2);put(trunks,x,3,z,.5,6,.5,0);put(crowns,x,8.5,z,4,3.4,4,rnd()*3)}}
+for(const im of[blocks,barriers,poles,dashes,parapet,trunks,crowns]){im.count=im.userData.n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}
+/* start / stage lines */
+for(const i of SB){const g=new THREE.Mesh(new THREE.PlaneGeometry(HW[i]*2,1.6),mat(i===FIN?0xffd24a:0xffffff));g.rotation.x=-Math.PI/2;g.rotation.z=-Math.atan2(T[i].x,T[i].z);g.position.set(P[i].x,.04,P[i].z);scene.add(g)}
+
+/* =================== landmark stand-ins (white, so they read as the stars) =================== */
+const white=mat(0xe2ddd2),stone=mat(0xcfc6b4),dark=mat(0x4a4339),bronze=mat(0x7a6b48);
+function grp(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);return g}
+function box(g,w,h,d,x,y,z,m=white){const b=new THREE.Mesh(boxG,m);b.scale.set(w,h,d);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;g.add(b);return b}
+function cyl(g,r0,r1,h,x,y,z,m=white,seg=16){const c=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,seg),m);c.position.set(x,y,z);c.castShadow=c.receiveShadow=true;g.add(c);return c}
+function prism(g,w,h,d,x,y,z,m=white){/* pediment: triangle w wide, h high, d deep */const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.lineTo(-w/2,0);
+ const ge=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});ge.translate(0,0,-d/2);const m2=new THREE.Mesh(ge,m);m2.position.set(x,y,z);m2.castShadow=true;g.add(m2);return m2}
+function obelisk(g,x,z,h,base){box(g,base*1.6,base,base*1.6,x,base/2,z,stone);const o=cyl(g,h*.045,h*.07,h,x,base+h/2,z,white,4);o.rotation.y=Math.PI/4;cyl(g,0,h*.05,h*.08,x,base+h+h*.04,z,white,4).rotation.y=Math.PI/4}
+/* Column of Marcus Aurelius, Piazza Colonna */
+{const g=grp(-34,450);box(g,6,5,6,0,2.5,0,stone);cyl(g,1.9,2.1,30,0,20,0);cyl(g,1.2,1.2,4,0,37,0,bronze)}
+/* Vittoriano: stairs, podium, long colonnade, propylaea with quadrigas */
+{const g=grp(14,1242,0);g.scale.setScalar(1.3);
+ for(let k=0;k<6;k++)box(g,78,4,(6-k)*5,0,2+4*k,17-(6-k)*2.5,white);
+ box(g,150,24,40,0,12,37);box(g,40,10,30,0,29,30);box(g,8,12,10,0,30,6,bronze);
+ for(let k=0;k<16;k++)cyl(g,1.1,1.2,20,-60+k*8,34,24,white,10);
+ box(g,132,20,4,0,34,30,stone);box(g,140,5,16,0,46.5,26);
+ for(const sx of[-66,66]){box(g,18,32,20,sx,40,26);box(g,12,10,8,sx,61,26,bronze)}}
+/* Colosseum: three tiers of arches and the attic (procedural texture) */
+function arcadeTex(){const c=document.createElement('canvas');c.width=2048;c.height=256;const x2=c.getContext('2d');
+ x2.fillStyle='#d9d0bf';x2.fillRect(0,0,2048,256);const n=80,w=2048/n;x2.fillStyle='#4a4339';
+ for(let k=0;k<n;k++){const x=k*w;for(const [y0,h] of[[70,52],[134,52],[198,58]]){const aw=w*.6,ax=x+(w-aw)/2;x2.fillRect(ax,y0+aw/2,aw,h-aw/2);x2.beginPath();x2.arc(ax+aw/2,y0+aw/2,aw/2,Math.PI,0);x2.fill()}x2.fillRect(x+w*.4,26,w*.2,16)}
+ x2.fillStyle='#b9b09f';for(const y of[62,126,190])x2.fillRect(0,y,2048,6);for(let k=0;k<n;k++)x2.fillRect(k*w,64,3,192);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+{const g=grp(965,1660);const outer=new THREE.Mesh(new THREE.CylinderGeometry(1,1,48,96,1,true),new THREE.MeshStandardMaterial({map:arcadeTex(),roughness:.9,side:THREE.DoubleSide}));
+ outer.scale.set(94,1,78);outer.position.y=24;outer.castShadow=outer.receiveShadow=true;g.add(outer);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(1,1,40,64,1,true),mat(0x8d8474,{side:THREE.DoubleSide}));inner.scale.set(80,1,64);inner.position.y=20;g.add(inner);
+ const top=new THREE.Mesh(new THREE.RingGeometry(.85,1,96,1),mat(0xb5ab98,{side:THREE.DoubleSide}));top.rotation.x=-Math.PI/2;top.scale.set(94,78,1);top.position.y=40;g.add(top)}
+/* Arch of Constantine (enlarged so the road runs through the central opening) */
+{const g=grp(860,1790,Math.PI/2);const W=40,H=33,D=12;
+ box(g,W/2-5.5,H,D,-(5.5+(W/2-5.5)/2),H/2,0);box(g,W/2-5.5,H,D,5.5+(W/2-5.5)/2,H/2,0);box(g,11,H-19,D,0,19+(H-19)/2,0);
+ box(g,W+2,8,D+1,0,H+4,0,stone);for(const sx of[-13.5,13.5])box(g,5,11,D+.2,sx,5.5,0,dark);
+ for(const sx of[-17,-7.5,7.5,17])for(const sz of[-6.3,6.3])cyl(g,.8,.8,20,sx,10,sz,white,8)}
+/* Circo Massimo: the long field, Palatine ruins beyond */
+{const g=grp(410,2210);for(let k=0;k<9;k++)box(g,40+rnd()*40,14+rnd()*22,20+rnd()*20,-280+k*70,10,30+rnd()*30,stone)}
+/* Trevi: palace facade with the fountain and its basin */
+{const g=grp(-275,805);box(g,52,26,12,0,13,0,white);box(g,14,20,3,0,10,6.5,dark);for(const sx of[-5,-1.6,1.6,5])cyl(g,.7,.7,18,sx,9,7);
+ box(g,16,6,6,0,29,0,white);box(g,52,1,1,0,26.5,6.2,stone);
+ for(const [w,d,x,z] of[[50,1,0,35],[1,27,-25,21.5],[1,27,25,21.5]])box(g,w,1.2,d,x,.6,z,stone);
+ flat(49,26,-275,826.5,.25,0x6fa3b0);for(let k=0;k<6;k++)box(g,4+rnd()*4,2+rnd()*3,3+rnd()*3,-14+k*5.6,1,10,stone)}
+/* Pantheon: drum, dome, portico facing east */
+{const g=grp(-680,800);cyl(g,30,30,30,0,15,0,stone,32);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(30,32,12,0,Math.PI*2,0,Math.PI/2),white);dome.scale.y=.72;dome.position.y=30;dome.castShadow=true;g.add(dome);
+ box(g,14,30,36,32,15,0,stone);box(g,34,2.5,36,49,15.5,0);prism(g,36,8,34,49,17,0).rotation.y=Math.PI/2;
+ for(let k=0;k<8;k++)cyl(g,.75,.85,14,64,7,-14+k*4,white,10);for(let k=0;k<4;k++)cyl(g,.75,.85,14,56,7,-6+k*4,white,10)}
+/* Piazza Navona: its long frame of buildings, Sant'Agnese, the Four Rivers fountain with the obelisk */
+{const g=grp(0,0);for(let z=760;z<1000;z+=30){if(z<860||z>=910)box(g,18,20+rnd()*4,28,-880,11,z+14,mat(BCOL[rnd()*5|0]));box(g,18,20+rnd()*4,28,-775,11,z+14,mat(BCOL[rnd()*5|0]))}
+ box(g,14,30,40,-878,15,885,white);cyl(g,11,11,12,-886,36,885,white,24);
+ const d=new THREE.Mesh(new THREE.SphereGeometry(11,24,8,0,Math.PI*2,0,Math.PI/2),white);d.scale.y=1.3;d.position.set(-886,42,885);d.castShadow=true;g.add(d);
+ for(const sz of[862,908])box(g,7,40,7,-874,20,sz,white);
+ cyl(g,11,11,1.2,-845,.6,885,stone,24);flat(20,20,-845,885,1.25,0x6fa3b0);box(g,8,7,8,-845,4,885,stone);
+ const o=grp(-845,885);o.position.y=7;obelisk(o,0,0,16.5,1.5)}
+/* Castel Sant'Angelo: square bastion, round drum, angel on top; Ponte Sant'Angelo statues are the parapet posts */
+{const g=grp(-1190,2262);box(g,110,14,110,0,7,0,stone);for(const [x,z] of[[-55,-55],[55,-55],[-55,55],[55,55]])cyl(g,14,15,15,x,7.5,z,stone,20);
+ cyl(g,34,35,22,0,25,0,white,40);box(g,30,14,30,0,43,0,white);cyl(g,1.5,1.5,6,0,53,0,bronze,8);box(g,5,1,1,0,55,0,bronze)}
+/* St Peter's: square with obelisk and colonnades, facade, dome */
+{const g=grp(0,0);const cx=-1850,cz=2478;
+ for(let a=200;a<=340;a+=7)for(const sg of[1,-1]){const r=a*Math.PI/180,x=cx+110*Math.cos(r),z=cz+sg*110*Math.sin(r);const c=new THREE.Mesh(boxG,white);c.scale.set(16,18,9);c.position.set(x,9,z);c.rotation.y=-sg*r;c.castShadow=true;g.add(c)}
+ for(const sg of[1,-1])box(g,70,18,14,cx-140,9,cz+sg*72);
+ box(g,20,46,116,-1985,23,cz);box(g,22,6,120,-1985,49,cz,stone);for(let k=0;k<8;k++)cyl(g,1.4,1.5,27,-1973,13.5,cz-45+k*12.85,white,12);
+ box(g,160,40,150,-2080,20,cz,stone);cyl(g,26,26,30,-2085,65,cz,white,32);
+ const d=new THREE.Mesh(new THREE.SphereGeometry(26,32,12,0,Math.PI*2,0,Math.PI/2),white);d.scale.y=1.15;d.position.set(-2085,80,cz);d.castShadow=true;g.add(d);
+ cyl(g,4.5,4.5,14,-2085,117,cz,white,12);cyl(g,0,3,8,-2085,128,cz,white,12);
+ obelisk(grp(cx,cz),0,0,25.5,8)}
+
+/* =================== the car =================== */
+const car={x:0,z:0,h:0,vx:0,vz:0,idx:0,steer:0,drift:0,driftT:0,boost:0,slip:0};
+const carG=new THREE.Group();scene.add(carG);
+{const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,4.6),mat(0xd8502a));b.position.y=.7;carG.add(b)}
+const ghostG=new THREE.Group();scene.add(ghostG);ghostG.visible=false;
+new THREE.GLTFLoader().load('../rush/car/countach.glb',r=>{const o=r.scene;o.rotation.y=Math.PI;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
+ o.scale.setScalar(4.87/Math.max(bb.max.z-bb.min.z,bb.max.x-bb.min.x));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+ w.traverse(m=>{if(m.isMesh){m.castShadow=true}});carG.clear();carG.add(w);
+ const gw=w.clone(true);gw.traverse(m=>{if(m.isMesh){m.material=new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.35,depthWrite:false});m.castShadow=false}});ghostG.add(gw)});
+
+/* =================== sound (synthesised: engine with gears, tyre squeal, wind) =================== */
+let AC=null,SND=null,soundOn=store.get('romaSnd',true);
+$('bSound').textContent='声音：'+(soundOn?'开':'关');
+function audioInit(){if(AC){if(AC.state!=='running')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
+ const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type='sawtooth';o2.type='square';
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=3;const eg=AC.createGain();eg.gain.value=0;
+ o1.connect(lp);o2.connect(lp);lp.connect(eg);eg.connect(master);o1.start();o2.start();
+ const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const ns=AC.createBufferSource();ns.buffer=buf;ns.loop=true;ns.start();
+ const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=7;const sq=AC.createGain();sq.gain.value=0;ns.connect(bp);bp.connect(sq);sq.connect(master);
+ const lw=AC.createBiquadFilter();lw.type='lowpass';lw.frequency.value=600;const wg=AC.createGain();wg.gain.value=0;ns.connect(lw);lw.connect(wg);wg.connect(master);
+ SND={o1,o2,lp,eg,sq,wg}}
+const GEAR=[0,13,23,33,43,53,80];
+function audioUpdate(sp,gas){if(!SND)return;const t=AC.currentTime;let g=1;while(g<6&&sp>GEAR[g])g++;
+ const rpm=.28+.72*clamp((sp-GEAR[g-1])/(GEAR[g]-GEAR[g-1]),0,1),f=42+rpm*125+(car.boost>0?8:0);
+ SND.o1.frequency.setTargetAtTime(f,t,.03);SND.o2.frequency.setTargetAtTime(f*.5,t,.03);SND.lp.frequency.setTargetAtTime(450+rpm*(gas?2100:1100),t,.05);
+ SND.eg.gain.setTargetAtTime(soundOn?.07+.1*gas:0,t,.06);
+ SND.sq.gain.setTargetAtTime(soundOn?clamp((car.slip-3)/12,0,.22):0,t,.05);
+ SND.wg.gain.setTargetAtTime(soundOn?Math.pow(clamp(sp/62,0,1),2)*.32:0,t,.1)}
+$('bSound').onclick=()=>{soundOn=!soundOn;store.set('romaSnd',soundOn);$('bSound').textContent='声音：'+(soundOn?'开':'关');audioInit()};
+
+/* =================== input =================== */
+const key={};addEventListener('keydown',e=>{key[e.code]=true;audioInit();if(e.code==='KeyR')restart();if(['ArrowUp','ArrowDown','Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{key[e.code]=false});
+const tch={L:false,R:false,G:false,B:false,H:false};
+if('ontouchstart' in window||navigator.maxTouchPoints>0){$('touch').style.display='block';$('help').textContent='左边转向 · 右边油门 / 刹车 · 按住"漂移"过弯，松开加速';
+ for(const k of['L','R','G','B','H']){const el=$('t'+k);const on=e=>{e.preventDefault();audioInit();tch[k]=true;el.classList.add('on')},off=e=>{e.preventDefault();tch[k]=false;el.classList.remove('on')};
+  el.addEventListener('touchstart',on,{passive:false});el.addEventListener('touchend',off,{passive:false});el.addEventListener('touchcancel',off,{passive:false})}}
+function input(){return{gas:(key.ArrowUp||key.KeyW||tch.G)?1:0,brake:(key.ArrowDown||key.KeyS||tch.B)?1:0,steer:((key.ArrowLeft||key.KeyA||tch.L)?1:0)-((key.ArrowRight||key.KeyD||tch.R)?1:0),hb:!!(key.Space||tch.H)}}
+window.__auto=false;
+const ALAT=17;
+function autoInput(){/* test driver: pure pursuit on the centre line, speed from the corners ahead */
+ const sp=Math.hypot(car.vx,car.vz),la=Math.min(N-1,car.idx+Math.round((7+sp*.45)/STEP)),tp=P[la];
+ const want=Math.atan2(tp.x-car.x,tp.z-car.z);let d=want-car.h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ let vt=70;const look=Math.round((sp*sp/24+40)/STEP);for(let j=car.idx;j<Math.min(N,car.idx+look);j++){const vc=Math.min(Math.sqrt(ALAT*.8*RAD[j]),HW[j]<6?32:70);vt=Math.min(vt,Math.sqrt(vc*vc+2*12*(j-car.idx)*STEP))}
+ return{gas:sp<vt-1?1:0,brake:sp>vt+2?1:0,steer:clamp(d*3,-1,1),hb:!!window.__autoHB}}
+
+/* =================== handling ===================
+   Top speed about 215 km/h (more with a drift boost). Cornering is limited by grip (ALAT m/s²), so fast corners need lifting or a drift.
+   Drift: hold the handbrake/漂移 with steering — grip drops, the car swings wide and keeps most of its speed;
+   let go after a long enough slide and it gets a short boost (the blue bar). */
+const VMAX=60;let shake=0,toastT=0;
+function step(dt,inp){const f={x:Math.sin(car.h),z:Math.cos(car.h)};let vf=car.vx*f.x+car.vz*f.z,vl=car.vx*f.z-car.vz*f.x;
+ const sp=Math.abs(vf);
+ if(inp.hb&&sp>11)car.drift=Math.min(1,car.drift+dt*(inp.steer?6:3));
+ else if(car.drift>0){car.drift=Math.max(0,car.drift-dt*(inp.steer&&Math.abs(vl)>2.5?1.2:2.8))}
+ if(car.drift>.5&&sp>14&&Math.abs(vl)>1.8)car.driftT+=dt;
+ if(car.drift<.3&&car.driftT>0){if(car.driftT>.7){car.boost=Math.min(2.4,.7+car.driftT*.7);toastT=1.1}car.driftT=0}
+ const vmax=VMAX+(car.boost>0?10:0);
+ if(inp.gas)vf+=(vf<0?14:Math.max(1.4,11*(1-vf/vmax)))*dt;
+ if(car.boost>0){car.boost-=dt;if(vf<vmax)vf+=9*dt}
+ if(inp.brake)vf-=(vf>.5?17:6)*dt;
+ vf-=Math.sign(vf)*(.35+.00042*vf*vf)*dt;if(!inp.gas&&!inp.brake&&Math.abs(vf)<.3)vf=0;vf=clamp(vf,-12,vmax+2);
+ const rate=Math.abs(inp.steer)>Math.abs(car.steer)?(sp>35?3.6:5.5):8;car.steer+=(inp.steer-car.steer)*Math.min(1,dt*rate);
+ const lock=.6/(1+sp/30),amax=ALAT+10*car.drift;
+ let yaw=vf*Math.tan(car.steer*lock)/2.65;const cap=amax/Math.max(6,sp);yaw=clamp(yaw,-cap,cap)*(1+.8*car.drift);
+ vl*=Math.exp(-(9-7.8*car.drift)*dt);vf*=Math.exp(-(.05*car.drift+(inp.hb?.08:0))*dt);
+ car.slip=Math.abs(vl);
+ /* velocity is rebuilt in the old heading, then the body turns: the difference is the slide the tyres have to catch next step */
+ car.vx=f.x*vf+f.z*vl;car.vz=f.z*vf-f.x*vl;car.h+=yaw*dt;
+ car.x+=car.vx*dt;car.z+=car.vz*dt;
+ /* keep inside the street; a hit scrubs speed and cancels the drift charge */
+ let bi=car.idx,bd=1e9;for(let j=-12;j<=12;j++){const i=clamp(car.idx+j,0,N-1);const d=(car.x-P[i].x)**2+(car.z-P[i].z)**2;if(d<bd){bd=d;bi=i}}car.idx=bi;
+ const n=NM[bi],t=T[bi],off=(car.x-P[bi].x)*n.x+(car.z-P[bi].z)*n.z,lim=HW[bi]-1.05;
+ if(Math.abs(off)>lim){const s=Math.sign(off),pen=Math.abs(off)-lim;car.x-=n.x*s*pen;car.z-=n.z*s*pen;const vn=car.vx*n.x+car.vz*n.z;
+  if(vn*s>0){car.vx-=n.x*vn*1.25;car.vz-=n.z*vn*1.25;const hit=Math.abs(vn);const k=1-Math.min(.35,hit*.025);car.vx*=k;car.vz*=k;if(hit>6){shake=.35;car.driftT=0}}}
+ const along=(car.x-P[bi].x)*t.x+(car.z-P[bi].z)*t.z;
+ if((bi===0&&along<0)||(bi===N-1&&along>0)){car.x-=t.x*along;car.z-=t.z*along;const v=car.vx*t.x+car.vz*t.z;car.vx-=t.x*v;car.vz-=t.z*v}}
+
+/* =================== race: stage select, countdown, splits, ghost =================== */
+let stage=+store.get('romaStage',0);$('stage').value=stage;
+let state='count',clock=0,raceT=0,chk=[],nextChk=0,splits=[],rec=[],recT=0,lmNext=0,cardT=0,runEnd=FIN,runStart=START,best=null,camH=0;
+const bestKey=()=>'romaGrey_'+stage;
+let ghostOn=true;$('bGhost').onclick=()=>{ghostOn=!ghostOn;$('bGhost').textContent='幽灵车：'+(ghostOn?'开':'关')};$('bRestart').onclick=()=>restart();
+$('stage').onchange=e=>{stage=+e.target.value;store.set('romaStage',stage);e.target.blur();restart()};
+const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
+function restart(){runStart=stage?SB[stage-1]:START;runEnd=stage?SB[stage]:FIN;
+ const i0=Math.max(0,runStart-6);Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0,steer:0,drift:0,driftT:0,boost:0,slip:0});camH=car.h;
+ chk=CK.filter(c=>c.i>runStart+5&&c.i<runEnd-5);chk.push({i:runEnd,n:runEnd===FIN?'终点':'本段终点'});
+ state='count';clock=0;raceT=0;nextChk=0;splits=[];rec=[];recT=0;lmNext=LM.findIndex(l=>l.i>runStart-40);if(lmNext<0)lmNext=LM.length;
+ best=store.get(bestKey(),null);$('split').textContent='';$('best').textContent=STAGE_NAME[stage]+' · 最佳 '+(best?fmt(best.t):'—');$('card').classList.remove('on');cardT=0;toastT=0}
+function showCard(l){$('cardZh').textContent=l.zh;$('cardIt').textContent=l.it;$('card').classList.add('on');cardT=3.2}
+function update(dt){const inp=window.__auto?autoInput():input();
+ if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+'<small>'+STAGE_NAME[stage]+'</small>':'出发！';if(clock>=3){state='run';setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}
+  step(dt,{gas:0,brake:1,steer:0,hb:false});return}
+ step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false}:inp);
+ if(lmNext<LM.length&&car.idx>=LM[lmNext].i){if(LM[lmNext].i<runEnd)showCard(LM[lmNext]);lmNext++}
+ if(state==='run'){raceT+=dt;recT+=dt;if(recT>=.05){recT=0;rec.push([+car.x.toFixed(2),+car.z.toFixed(2),+car.h.toFixed(3)])}
+  if(car.idx>=chk[nextChk].i){splits.push(raceT);const bs=best&&best.s[nextChk];
+   if(bs!=null){const d=raceT-bs;$('split').textContent=chk[nextChk].n+'  '+(d<0?'−':'+')+Math.abs(d).toFixed(2);$('split').className=d<0?'g':'r'}else{$('split').textContent=chk[nextChk].n+'  '+fmt(raceT);$('split').className=''}
+   nextChk++;
+   if(nextChk>=chk.length){state='done';const nb=!best||raceT<best.t;if(nb){best={t:raceT,s:splits,g:rec};store.set(bestKey(),best)}
+    $('best').textContent=STAGE_NAME[stage]+' · 最佳 '+fmt(best.t);
+    $('msg').innerHTML=fmt(raceT)+'<small>'+(nb?'新纪录！':'最佳 '+fmt(best.t))+' · 按 R 或"重来"再跑一次</small>'}}}}
+
+/* =================== camera and speed effects =================== */
+function cam(dt){const sp=Math.hypot(car.vx,car.vz);
+ /* in a drift the camera follows the direction of travel, so the car is seen sliding sideways */
+ const vh=sp>3?Math.atan2(car.vx,car.vz):car.h;let dh=vh-car.h;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
+ const aim=car.h+dh*clamp(car.drift*.6+Math.min(1,car.slip/12)*.3,0,.7);
+ let d=aim-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*(4.5-car.drift*1.5));
+ const dist=5.9+sp*.024+(car.boost>0?.6:0),hg=1.9-Math.min(.35,sp*.005),fx_=Math.sin(camH),fz=Math.cos(camH);
+ camera.position.set(car.x-fx_*dist,hg,car.z-fz*dist);
+ const sk=shake+Math.pow(clamp((sp-30)/35,0,1),2)*.035+(car.boost>0?.03:0);
+ if(sk>.005){camera.position.x+=(Math.random()-.5)*sk;camera.position.y+=(Math.random()-.5)*sk*.6}shake*=Math.exp(-6*dt);
+ camera.lookAt(car.x+fx_*7,1.05,car.z+fz*7);
+ const fov=57+sp*.36+(car.boost>0?7:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}
+function speedFx(sp){fxc.clearRect(0,0,fx.width,fx.height);const k=clamp((sp-32)/28,0,1)+(car.boost>0?.6:0);$('vig').style.opacity=Math.min(1,k*.9);
+ if(k<=0)return;const cx=fx.width/2,cy=fx.height*.52,R=Math.hypot(cx,cy);fxc.strokeStyle=car.boost>0?'rgba(150,225,255,.45)':'rgba(255,255,255,.28)';fxc.lineWidth=1.2;fxc.beginPath();
+ for(let i=0;i<k*34;i++){const a=Math.random()*Math.PI*2,r0=R*(.55+Math.random()*.35),l=R*(.08+Math.random()*.14)*k;fxc.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0*.8);fxc.lineTo(cx+Math.cos(a)*(r0+l),cy+Math.sin(a)*(r0+l)*.8)}fxc.stroke()}
+/* =================== minimap =================== */
+const mx=$('map').getContext('2d');let bx0=1e9,bx1=-1e9,bz0=1e9,bz1=-1e9;for(const p of P){bx0=Math.min(bx0,p.x);bx1=Math.max(bx1,p.x);bz0=Math.min(bz0,p.z);bz1=Math.max(bz1,p.z)}
+const msc=220/Math.max(bx1-bx0,bz1-bz0),mp=(x,z)=>[20+(x-bx0)*msc+(220-(bx1-bx0)*msc)/2,20+(z-bz0)*msc+(220-(bz1-bz0)*msc)/2];
+const mapBg=document.createElement('canvas');mapBg.width=mapBg.height=260;{const g=mapBg.getContext('2d');g.lineCap='round';g.lineJoin='round';
+ g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();P.forEach((p,i)=>{const [x,y]=mp(p.x,p.z);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ g.fillStyle='#fff';for(const l of LM){const [x,y]=mp(P[l.i].x,P[l.i].z);g.beginPath();g.arc(x,y,3,0,7);g.fill()}}
+function drawMap(){mx.clearRect(0,0,260,260);mx.drawImage(mapBg,0,0);mx.lineCap='round';mx.lineJoin='round';mx.lineWidth=6;mx.strokeStyle='rgba(255,255,255,.85)';mx.beginPath();
+ for(let i=runStart;i<=runEnd;i+=4){const [x,y]=mp(P[i].x,P[i].z);i===runStart?mx.moveTo(x,y):mx.lineTo(x,y)}mx.stroke();
+ {const [x,y]=mp(P[runEnd].x,P[runEnd].z);mx.fillStyle='#ffd24a';mx.beginPath();mx.arc(x,y,7,0,7);mx.fill()}
+ const [x,y]=mp(car.x,car.z);mx.fillStyle='#ff5a2b';mx.beginPath();mx.arc(x,y,8,0,7);mx.fill()}
+/* =================== loop =================== */
+restart();
+let last=performance.now(),fpsT=0,fpsN=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;for(let k=0;k<2;k++)update(dt/2);
+ carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
+ if(ghostOn&&best&&best.g&&best.g.length&&state!=='count'){const gi=Math.min(best.g.length-1,raceT/.05),a=best.g[Math.floor(gi)],b=best.g[Math.min(best.g.length-1,Math.floor(gi)+1)],f=gi-Math.floor(gi);
+  ghostG.visible=true;ghostG.position.set(a[0]+(b[0]-a[0])*f,0,a[1]+(b[1]-a[1])*f);ghostG.rotation.y=a[2]}else ghostG.visible=false;
+ const sp=Math.hypot(car.vx,car.vz);
+ cam(dt);sun.position.set(car.x+SUN.x*250,SUN.y*250,car.z+SUN.z*250);sun.target.position.set(car.x,0,car.z);
+ $('time').textContent=fmt(raceT);$('kmh').textContent=Math.round(sp*3.6);
+ $('boostfill').style.width=(car.boost>0?car.boost/2.4*100:Math.min(1,car.driftT/.7)*60)+'%';
+ if(cardT>0){cardT-=dt;if(cardT<=0)$('card').classList.remove('on')}
+ if(toastT>0){toastT-=dt;$('toast').classList.add('on')}else $('toast').classList.remove('on');
+ speedFx(sp);audioUpdate(sp,window.__auto?1:input().gas);drawMap();renderer.render(scene,camera);
+ fpsN++;fpsT+=dt;if(fpsT>=1){$('fps').textContent=fpsN+' fps';fpsN=0;fpsT=0}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+/* test hooks */
+window.__sim=(sec)=>{const n=Math.round(sec*120);for(let k=0;k<n;k++)update(1/120);return {state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),splits:splits.map(s=>+s.toFixed(1))}};
+window.__info={LEN:Math.round(LEN),N,SB,minR:(()=>{const r=[];for(let i=5;i<N-5;i++)if(RAD[i]<45&&RAD[i]<=RAD[i-1]&&RAD[i]<=RAD[i+1])r.push([Math.round(RAD[i]),Math.round(P[i].x),Math.round(P[i].z)]);return r})(),blocks:blocks.count,poles:poles.count};
+window.__stage=s=>{stage=s;$('stage').value=s;restart()};
+window.__view=(i,back,h,ahead=60)=>{camera.position.set(P[i].x-T[i].x*back,h,P[i].z-T[i].z*back);camera.lookAt(P[i].x+T[i].x*ahead,h*.7,P[i].z+T[i].z*ahead);camera.fov=60;camera.updateProjectionMatrix();renderer.render(scene,camera)};
+window.__P=P;window.__car=car;
+}
+</script>
+<!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0 — stand-in for the grey box only. -->
+</body>
+</html>
