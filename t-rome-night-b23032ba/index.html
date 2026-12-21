@@ -115,7 +115,7 @@ const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new T
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
- uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
+ uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
 /* (2026-12-21) the owner's shop interiors: each painted as three walls (left | back | right). Packed into one atlas,
    one row per shop: left wall in u 0-.25, back .25-.75, right .75-1; widths over heights of the original panels below. */
 /* rows (512 px each, 5 shops): 0 bookshop, 1 grocery, 2 rustic store, 3 bakery, 4 pharmacy */
@@ -130,7 +130,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    band of the Column of Marcus Aurelius (512-768, repeats), the two altar processions (1536×614 at 768 and 1382), the
    colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
-for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
+for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 const COMMON=`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
 uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec3 uCarPos,uCarDir;
@@ -164,7 +164,7 @@ void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;for(int i=0;i<${NF};i++){ve
 const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
  vertexShader:`attribute vec4 inf;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vC=color;vI=inf;vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
  vec3 rel(vec4 r,vec2 t,float lod){t.y=clamp(t.y,.006,.994);if(r.z<.99)t.x=clamp(t.x,.004,.996);return pow(texture2DLodEXT(uRelief,vec2(r.x+t.x*r.z,1.-(r.y+(1.-t.y)*r.w)),lod).rgb,vec3(2.2));}
@@ -285,6 +285,13 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   }else if(kind<4.5){ /* marble: veining, soot in the hollows */
    alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
    float dc=length(cameraPosition-vP);
+   if(vI.z<.5){ /* weathered marble (from the owner's old pedestal) on statues, columns, steps and mouldings, projected from three sides;
+      on statues the hollows, known from the baked occlusion in the colour, hold brown-grey dirt and the raised parts stay clean */
+    bool st=vI.z<-.5;float sc=st?.38:.22;vec3 w=tri2(uWeatherT,vP,n,sc,log2(max(1.,512.*sc*dc*uPxA)))/vec3(0.563,0.521,0.460);alb*=st?pow(w,vec3(1.9))*.74:mix(vec3(1.),w,.9);
+    if(st){float ao=clamp(vC.r/.86,0.,1.);alb*=mix(vec3(.50,.43,.34),vec3(1.08),smoothstep(.50,.96,ao));
+     float run=smoothstep(.42,.75,nz(vec2(u*1.6,y*.10)).r)*(1.-max(n.y,0.));alb*=mix(vec3(1.),vec3(.46,.45,.42),run*.8);
+     vec3 rt=vec3(-tg.x,0.,-tg.y),up=cross(rt,n);float lb=log2(max(1.,512.*sc*dc*uPxA)),e=.012*exp2(lb);const vec3 LW=vec3(.3,.55,.15);    /* chisel marks and pitting */
+     float h0=dot(w,LW),hx=dot(tri2(uWeatherT,vP+rt*e,n,sc,lb),LW)/.52-h0,hy=dot(tri2(uWeatherT,vP+up*e,n,sc,lb),LW)/.52-h0;Nw=normalize(n-(rt*hx+up*hy)*1.6/(1.+lb*.5));gloss=.22;}}
    if(wall&&vI.z>.5&&vI.z<1.5){vec3 m=texture2DLodEXT(uMarbleT,vec2(-u,y)/5.6,log2(max(1.,183.*dc*uPxA))).rgb;m=pow(m,vec3(2.2))/vec3(.80,.755,.66);alb*=mix(vec3(1.),m*sqrt(m),.9);}
    if(vI.z>3.5){ /* the owner's reliefs */
     float ri=floor(vI.z-3.5);vec4 r=ri<.5?vec4(0.,0.,1.,.18182):ri<1.5?vec4(0.,.27273,.75,.21804):ri<2.5?vec4(0.,.49077,.75,.21804):ri<3.5?vec4(.75,.27273,.25,.36364):ri<4.5?vec4(0.,.72727,.375,.27273):ri<5.5?vec4(.375,.72727,.375,.27273):vec4(0.,.18182,1.,.09091);
@@ -787,7 +794,7 @@ function sculptGeo(name){if(SC[name])return SC[name];const [nv,nt,m,b64]=window.
 /* place a sculpture: feet at (x,y,z), turned by yaw, scale s (1 = life size), mirrored if mir; occlusion goes into the colour */
 function sculpt(name,x,y,z,yaw,s,col,k,mir=false,sq=1){const g=sculptGeo(name),c=Math.cos(yaw),sn=Math.sin(yaw),f=g.m*s,B=CITY;
  for(let i=0;i<g.ix.length;i++){const v=g.ix[i]*3,px=g.p[v]*f*(mir?-1:1),py=g.p[v+1]*f,pz=g.p[v+2]*f*sq,nx=g.n[v]/127*(mir?-1:1),ny=g.n[v+1]/127,nz=g.n[v+2]/127,a=.35+.65*g.ao[g.ix[i]]/255;
-  B.pos.push(x+px*c+pz*sn,y+py,z-px*sn+pz*c);B.nrm.push(nx*c+nz*sn,ny,-nx*sn+nz*c);B.col.push(col[0]*a,col[1]*a,col[2]*a);B.inf.push(k,0,0,0);B.inf2.push(0,0,1,0)}}
+  B.pos.push(x+px*c+pz*sn,y+py,z-px*sn+pz*c);B.nrm.push(nx*c+nz*sn,ny,-nx*sn+nz*c);B.col.push(col[0]*a,col[1]*a,col[2]*a);B.inf.push(k,0,k===4?-1:0,0);B.inf2.push(0,0,1,0)}}   // -1 marks marble sculpture
 /* a turned shape: profile [[y,r]…] round a vertical axis; flutes>0 cuts that many flutes into it */
 function loft(x,z,prof,n,col,k=4,flutes=0){const m=flutes?flutes*3:n,R=(r,j)=>flutes?r*(j%3===0?1:.93):r;
  for(let i=0;i<prof.length-1;i++){const [y0,r0]=prof[i],[y1,r1]=prof[i+1],sl=(r0-r1)/Math.max(1e-3,Math.hypot(y1-y0,r1-r0)),ch=Math.sqrt(Math.max(0,1-sl*sl))*(y1>=y0?1:-1);
