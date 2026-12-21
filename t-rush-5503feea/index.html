@@ -275,12 +275,33 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,24),new THREE.ShaderMa
 sky.renderOrder=-1;scene.add(sky);
 /* Rome at dusk: Preetham sky model (three.js examples, MIT), low warm sun, the haze tinted to match */
 const ROMASKY=ROMA?(()=>{SUN.set(-.86,.075,.5).normalize();sky.visible=false;
- const mk=sc=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{turbidity:{value:10},rayleigh:{value:3.2},mieCoefficient:{value:.007},mieDirectionalG:{value:.86},sunPosition:{value:SUN.clone().multiplyScalar(4e5)},up:{value:new THREE.Vector3(0,1,0)}},
-  vertexShader:"\n\t\tuniform vec3 sunPosition;\n\t\tuniform float rayleigh;\n\t\tuniform float turbidity;\n\t\tuniform float mieCoefficient;\n\t\tuniform vec3 up;\n\n\t\tvarying vec3 vWorldPosition;\n\t\tvarying vec3 vSunDirection;\n\t\tvarying float vSunfade;\n\t\tvarying vec3 vBetaR;\n\t\tvarying vec3 vBetaM;\n\t\tvarying float vSunE;\n\n\t\t// constants for atmospheric scattering\n\t\tconst float e = 2.71828182845904523536028747135266249775724709369995957;\n\t\tconst float pi = 3.141592653589793238462643383279502884197169;\n\n\t\t// wavelength of used primaries, according to preetham\n\t\tconst vec3 lambda = vec3( 680E-9, 550E-9, 450E-9 );\n\t\t// this pre-calcuation replaces older TotalRayleigh(vec3 lambda) function:\n\t\t// (8.0 * pow(pi, 3.0) * pow(pow(n, 2.0) - 1.0, 2.0) * (6.0 + 3.0 * pn)) / (3.0 * N * pow(lambda, vec3(4.0)) * (6.0 - 7.0 * pn))\n\t\tconst vec3 totalRayleigh = vec3( 5.804542996261093E-6, 1.3562911419845635E-5, 3.0265902468824876E-5 );\n\n\t\t// mie stuff\n\t\t// K coefficient for the primaries\n\t\tconst float v = 4.0;\n\t\tconst vec3 K = vec3( 0.686, 0.678, 0.666 );\n\t\t// MieConst = pi * pow( ( 2.0 * pi ) / lambda, vec3( v - 2.0 ) ) * K\n\t\tconst vec3 MieConst = vec3( 1.8399918514433978E14, 2.7798023919660528E14, 4.0790479543861094E14 );\n\n\t\t// earth shadow hack\n\t\t// cutoffAngle = pi / 1.95;\n\t\tconst float cutoffAngle = 1.6110731556870734;\n\t\tconst float steepness = 1.5;\n\t\tconst float EE = 1000.0;\n\n\t\tfloat sunIntensity( float zenithAngleCos ) {\n\t\t\tzenithAngleCos = clamp( zenithAngleCos, -1.0, 1.0 );\n\t\t\treturn EE * max( 0.0, 1.0 - pow( e, -( ( cutoffAngle - acos( zenithAngleCos ) ) / steepness ) ) );\n\t\t}\n\n\t\tvec3 totalMie( float T ) {\n\t\t\tfloat c = ( 0.2 * T ) * 10E-18;\n\t\t\treturn 0.434 * c * MieConst;\n\t\t}\n\n\t\tvoid main() {\n\n\t\t\tvec4 worldPosition = modelMatrix * vec4( position, 1.0 );\n\t\t\tvWorldPosition = worldPosition.xyz;\n\n\t\t\tgl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );\n\t\t\tgl_Position.z = gl_Position.w; // set z to camera.far\n\n\t\t\tvSunDirection = normalize( sunPosition );\n\n\t\t\tvSunE = sunIntensity( dot( vSunDirection, up ) );\n\n\t\t\tvSunfade = 1.0 - clamp( 1.0 - exp( ( sunPosition.y / 450000.0 ) ), 0.0, 1.0 );\n\n\t\t\tfloat rayleighCoefficient = rayleigh - ( 1.0 * ( 1.0 - vSunfade ) );\n\n\t\t\t// extinction (absorbtion + out scattering)\n\t\t\t// rayleigh coefficients\n\t\t\tvBetaR = totalRayleigh * rayleighCoefficient;\n\n\t\t\t// mie coefficients\n\t\t\tvBetaM = totalMie( turbidity ) * mieCoefficient;\n\n\t\t}",fragmentShader:"\n\t\tvarying vec3 vWorldPosition;\n\t\tvarying vec3 vSunDirection;\n\t\tvarying float vSunfade;\n\t\tvarying vec3 vBetaR;\n\t\tvarying vec3 vBetaM;\n\t\tvarying float vSunE;\n\n\t\tuniform float mieDirectionalG;\n\t\tuniform vec3 up;\n\n\t\tconst vec3 cameraPos = vec3( 0.0, 0.0, 0.0 );\n\n\t\t// constants for atmospheric scattering\n\t\tconst float pi = 3.141592653589793238462643383279502884197169;\n\n\t\tconst float n = 1.0003; // refractive index of air\n\t\tconst float N = 2.545E25; // number of molecules per unit volume for air at 288.15K and 1013mb (sea level -45 celsius)\n\n\t\t// optical length at zenith for molecules\n\t\tconst float rayleighZenithLength = 8.4E3;\n\t\tconst float mieZenithLength = 1.25E3;\n\t\t// 66 arc seconds -> degrees, and the cosine of that\n\t\tconst float sunAngularDiameterCos = 0.999956676946448443553574619906976478926848692873900859324;\n\n\t\t// 3.0 / ( 16.0 * pi )\n\t\tconst float THREE_OVER_SIXTEENPI = 0.05968310365946075;\n\t\t// 1.0 / ( 4.0 * pi )\n\t\tconst float ONE_OVER_FOURPI = 0.07957747154594767;\n\n\t\tfloat rayleighPhase( float cosTheta ) {\n\t\t\treturn THREE_OVER_SIXTEENPI * ( 1.0 + pow( cosTheta, 2.0 ) );\n\t\t}\n\n\t\tfloat hgPhase( float cosTheta, float g ) {\n\t\t\tfloat g2 = pow( g, 2.0 );\n\t\t\tfloat inverse = 1.0 / pow( 1.0 - 2.0 * g * cosTheta + g2, 1.5 );\n\t\t\treturn ONE_OVER_FOURPI * ( ( 1.0 - g2 ) * inverse );\n\t\t}\n\n\t\tvoid main() {\n\n\t\t\tvec3 direction = normalize( vWorldPosition - cameraPos );\n\n\t\t\t// optical length\n\t\t\t// cutoff angle at 90 to avoid singularity in next formula.\n\t\t\tfloat zenithAngle = acos( max( 0.0, dot( up, direction ) ) );\n\t\t\tfloat inverse = 1.0 / ( cos( zenithAngle ) + 0.15 * pow( 93.885 - ( ( zenithAngle * 180.0 ) / pi ), -1.253 ) );\n\t\t\tfloat sR = rayleighZenithLength * inverse;\n\t\t\tfloat sM = mieZenithLength * inverse;\n\n\t\t\t// combined extinction factor\n\t\t\tvec3 Fex = exp( -( vBetaR * sR + vBetaM * sM ) );\n\n\t\t\t// in scattering\n\t\t\tfloat cosTheta = dot( direction, vSunDirection );\n\n\t\t\tfloat rPhase = rayleighPhase( cosTheta * 0.5 + 0.5 );\n\t\t\tvec3 betaRTheta = vBetaR * rPhase;\n\n\t\t\tfloat mPhase = hgPhase( cosTheta, mieDirectionalG );\n\t\t\tvec3 betaMTheta = vBetaM * mPhase;\n\n\t\t\tvec3 Lin = pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * ( 1.0 - Fex ), vec3( 1.5 ) );\n\t\t\tLin *= mix( vec3( 1.0 ), pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * Fex, vec3( 1.0 / 2.0 ) ), clamp( pow( 1.0 - dot( up, vSunDirection ), 5.0 ), 0.0, 1.0 ) );\n\n\t\t\t// nightsky\n\t\t\tfloat theta = acos( direction.y ); // elevation --> y-axis, [-pi/2, pi/2]\n\t\t\tfloat phi = atan( direction.z, direction.x ); // azimuth --> x-axis [-pi/2, pi/2]\n\t\t\tvec2 uv = vec2( phi, theta ) / vec2( 2.0 * pi, pi ) + vec2( 0.5, 0.0 );\n\t\t\tvec3 L0 = vec3( 0.1 ) * Fex;\n\n\t\t\t// composition + solar disc\n\t\t\tfloat sundisk = smoothstep( sunAngularDiameterCos, sunAngularDiameterCos + 0.00002, cosTheta );\n\t\t\tL0 += ( vSunE * 19000.0 * Fex ) * sundisk;\n\n\t\t\tvec3 texColor = ( Lin + L0 ) * 0.04 + vec3( 0.0, 0.0003, 0.00075 );\n\n\t\t\tvec3 retColor = pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );\n\n\t\t\tgl_FragColor = vec4( retColor, 1.0 );\n\n\t\t\t#include <tonemapping_fragment>\n\t\t\t#include <encodings_fragment>\n\n\t\t}"}));m.scale.setScalar(sc);return m};
- const sk=mk(9000);sk.renderOrder=-1;sk.frustumCulled=false;scene.add(sk);
- sun.color=C(0xffa45c);sun.intensity=2.35;scene.children.forEach(o=>{if(o.isHemisphereLight){o.color=C(0x8e9cc6);o.groundColor=C(0x6e4a36);o.intensity=.62}});
- scene.fog.color.setRGB(.74,.62,.58);renderer.toneMappingExposure=.92;
+ const vs='varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}';
+ const fs=`uniform vec3 sunD;varying vec3 vD;
+ vec3 L(vec3 c){return pow(c,vec3(2.2));}
+ float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int k=0;k<5;k++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
+ void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);
+  float toward=pow(max(0.,dot(normalize(d.xz+1e-4),normalize(sunD.xz)))*.5+.5,2.);
+  vec3 hor=mix(L(vec3(.86,.58,.58)),L(vec3(1.,.62,.32)),toward);
+  vec3 mid=mix(L(vec3(.74,.52,.6)),L(vec3(.95,.6,.45)),toward);
+  vec3 top=L(vec3(.42,.34,.5));
+  vec3 c=mix(hor,mid,smoothstep(0.,.16,h));c=mix(c,top,smoothstep(.12,.75,h));
+  float sd=max(dot(d,sunD),0.);
+  c+=L(vec3(1.,.55,.25))*(pow(sd,7.)*.55+pow(sd,90.)*1.4)+vec3(3.,2.2,1.4)*smoothstep(.9993,.9997,sd);
+  /* thin evening clouds, lit from below */
+  vec2 cp=d.xz/(h+.18)*1.6;float cl=smoothstep(.52,.8,fbm(cp+vec2(0.,cp.x*.25)))*smoothstep(.02,.12,h)*(1.-smoothstep(.45,.8,h));
+  vec3 cc=mix(L(vec3(.9,.5,.48)),L(vec3(1.,.66,.38)),toward)*(1.1+pow(sd,4.)*.8);
+  c=mix(c,cc,cl*.75);
+  if(d.y<0.)c=hor*.92;
+  gl_FragColor=vec4(c*1.15,1.);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+ }`;
+ const mk=sc=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sunD:{value:SUN.clone()}},vertexShader:vs,fragmentShader:fs}));m.scale.setScalar(sc);return m};
+ const sk=mk(4000);sk.renderOrder=-1;sk.frustumCulled=false;scene.add(sk);
+ sun.color=C(0xffa45c);sun.intensity=2.4;scene.children.forEach(o=>{if(o.isHemisphereLight){o.color=C(0xc49a9a);o.groundColor=C(0x6e4a36);o.intensity=.6}});
+ scene.fog.color=C(0xc9a39a);scene.fog.near=260;scene.fog.far=1700;renderer.toneMappingExposure=.98;
  return {sk,mk}})():null;
 const acesJ=x=>Math.min(1,Math.max(0,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));
 {const H=[.5,.55,.63].map(v=>Math.pow(acesJ(v*EXPO),1/2.2));scene.fog.color.setRGB(H[0],H[1],H[2])}
@@ -327,7 +348,8 @@ function hN(x,z){const dc=coastD(x,z);
  if(dc>-10&&dc<70)h+=3.5*Math.sin(x*.21+z*.07)*Math.cos(z*.19-x*.05)*(1-Math.abs(dc-30)/40);
  for(const [sx,sz,sr,sh] of STACKS){const d=Math.hypot(x-sx,z-sz);if(d<sr)h=Math.max(h,sh*Math.pow(1-d/sr,.6)-26*(d/sr)+4*Math.sin(x*.4)*Math.cos(z*.35))}
  return h}
-let Y=P.map(p=>ROMA?0:hN(p.x,p.z)*.8);/* Rome's streets are at sea level 0 in the model */
+const RY=.13;/* Rome: the race surface lies 13 cm above the model's street level, over its kerbs and paving details */
+let Y=P.map(p=>ROMA?RY:hN(p.x,p.z)*.8);
 for(let pass=0;pass<3;pass++){const o=[];for(let i=0;i<N;i++){let s=0;for(let j=-18;j<=18;j++)s+=Y[(i+j+N)%N];o.push(s/37)}Y=o}
 const SEA=new Int8Array(N);
 const SL=Y.map((_,i)=>(Y[(i+3)%N]-Y[(i-3+N)%N])/(6*step));
@@ -1379,7 +1401,7 @@ function romaScene(){
  /* start and finish: chequered lines across the street, a banner over the start */
  const ck=cvs(256,32,(x,w,h)=>{for(let a=0;a<32;a++)for(let j=0;j<4;j++){x.fillStyle=(a+j)%2?'#f2f2f2':'#1a1a1a';x.fillRect(a*8,j*8,8,8)}});
  for(const i of [RS0,RF]){const w=2*(RM.pts[i][2]||HWA[i]);const d=new THREE.Mesh(new THREE.PlaneGeometry(w,2.4),new THREE.MeshStandardMaterial({map:ck,roughness:.8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
-  d.rotation.order='YXZ';d.rotation.set(-Math.PI/2,Math.atan2(T[i].x,T[i].z),0);d.position.set(P[i].x,.06,P[i].z);d.receiveShadow=true;scene.add(d)}
+  d.rotation.order='YXZ';d.rotation.set(-Math.PI/2,Math.atan2(T[i].x,T[i].z),0);d.position.set(P[i].x,RY+.006,P[i].z);d.receiveShadow=true;scene.add(d)}
  {const i=RS0,g=new THREE.Group(),W=Math.min(9,RM.pts[i][2]||HWA[i]);g.position.set(P[i].x,0,P[i].z);g.rotation.y=Math.atan2(T[i].x,T[i].z);
   const pm=new THREE.MeshStandardMaterial({color:C(0xd8dbe0),metalness:.7,roughness:.35});
   for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.5,7,.5),pm);pl.position.set(s*(W+.6),3.5,0);pl.castShadow=true;g.add(pl)}
@@ -1390,9 +1412,9 @@ function romaScene(){
     wet patches where water would lie: round the fountains, in the gutters, in a few hollows */
  {const A=Math.max(0,RS0-45),B=N-1,pos=[],uv=[],ae=[],idx=[],lp=[],li=[];let v=0;const OV=new Set(RM.ov||[]);
   for(let i=A;i<=B;i++){const p=P[i],a=Nm[i],w=RM.pts[i][2];v+=i>A?step:0;
-   pos.push(p.x+a.x*w,-.06,p.z+a.z*w,p.x,-.06,p.z,p.x-a.x*w,-.06,p.z-a.z*w);uv.push(0,v/2.2,w/2.2,v/2.2,2*w/2.2,v/2.2);ae.push(1,0,1);
+   pos.push(p.x+a.x*w,RY-.005,p.z+a.z*w,p.x,RY-.005,p.z,p.x-a.x*w,RY-.005,p.z-a.z*w);uv.push(0,v/2.2,w/2.2,v/2.2,2*w/2.2,v/2.2);ae.push(1,0,1);
    const ln=OV.has(i)||OV.has(i+1);
-   for(const sd of[1,-1]){const o=w-.35;lp.push(p.x+a.x*sd*(o+.11),ln?-9:-.055,p.z+a.z*sd*(o+.11),p.x+a.x*sd*(o-.11),ln?-9:-.055,p.z+a.z*sd*(o-.11))}
+   for(const sd of[1,-1]){const o=w-.35;lp.push(p.x+a.x*sd*(o+.11),ln?-9:RY,p.z+a.z*sd*(o+.11),p.x+a.x*sd*(o-.11),ln?-9:RY,p.z+a.z*sd*(o-.11))}
    if(i<B){if(!OV.has(i)&&!OV.has(i+1)){const k=(i-A)*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4)}
     const q=(i-A)*4;if(!ln)li.push(q,q+1,q+4,q+1,q+5,q+4,q+2,q+3,q+6,q+3,q+7,q+6)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aE',new THREE.Float32BufferAttribute(ae,1));g.setIndex(idx);g.computeVertexNormals();
@@ -1416,12 +1438,16 @@ float wetAt(){float w=0.;for(int k=0;k<${WD.length};k++){float d=length(vWw.xz-w
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,wet);')};
   ROMAW.roadMat.customProgramCacheKey=()=>'romaRoadWet';
   const road=new THREE.Mesh(g,ROMAW.roadMat);road.receiveShadow=true;scene.add(road);
+  {const kp=[],ki=[];for(let i=A;i<=B;i++){const p=P[i],a=Nm[i],w=RM.pts[i][2];for(const sd of[1,-1])kp.push(p.x+a.x*sd*w,RY,p.z+a.z*sd*w,p.x+a.x*sd*(w+.02),-.1,p.z+a.z*sd*(w+.02));
+    if(i<B&&!OV.has(i)&&!OV.has(i+1)){const q=(i-A)*4;ki.push(q,q+1,q+4,q+1,q+5,q+4,q+2,q+3,q+6,q+3,q+7,q+6)}}
+   const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute(kp,3));kg.setIndex(ki);kg.computeVertexNormals();
+   const ke=new THREE.Mesh(kg,new THREE.MeshStandardMaterial({color:C(0xcfc6b8),roughness:.8,side:THREE.DoubleSide}));ke.receiveShadow=true;scene.add(ke)}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lg.setIndex(li);lg.computeVertexNormals();
   const lm=new THREE.MeshStandardMaterial({color:C(0xeeeeea),roughness:.55,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
   const lines=new THREE.Mesh(lg,lm);lines.receiveShadow=true;scene.add(lines);
   /* grid boxes: an open white bracket for each of the six slots */
   const gp=[],gi=[];const quad=(cx,cz,tx,tz,nx,nz,al,ac,l,w)=>{const b=gp.length/3,X=cx+tx*al+nx*ac,Z=cz+tz*al+nz*ac;
-   for(const [u,q] of[[-l/2,-w/2],[l/2,-w/2],[l/2,w/2],[-l/2,w/2]])gp.push(X+tx*u+nx*q,-.05,Z+tz*u+nz*q);gi.push(b,b+1,b+2,b,b+2,b+3)};
+   for(const [u,q] of[[-l/2,-w/2],[l/2,-w/2],[l/2,w/2],[-l/2,w/2]])gp.push(X+tx*u+nx*q,RY+.004,Z+tz*u+nz*q);gi.push(b,b+1,b+2,b,b+2,b+3)};
   for(let r=0;r<3;r++)for(const l of[-3.2,3.2]){const i=RS0-12-r*7,p=P[i],t=T[i],n=Nm[i];quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.6,0,.2,2.4);quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.1,-1.1,1.2,.2);quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.1,1.1,1.2,.2)}
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gg.setIndex(gi);gg.computeVertexNormals();scene.add(new THREE.Mesh(gg,lm))}
  if(RM.barriers&&RM.barriers.length){const tex=cvs(256,64,(x,w,h)=>{x.fillStyle='#b9b4aa';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=150+Math.random()*60|0;x.fillStyle=`rgba(${v},${v-4},${v-10},.5)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}
