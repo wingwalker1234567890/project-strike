@@ -570,15 +570,20 @@ const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
 const brightPass=pass(`uniform sampler2D tSrc;uniform float uHdr;void main(){vec3 c=texture2D(tSrc,st).rgb/uHdr;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.,3.,l)*uHdr,1.);}`,{tSrc:{value:mainRT.texture}});
 const blurPass=pass(`uniform sampler2D tSrc;uniform vec2 uDir;void main(){vec3 c=texture2D(tSrc,st).rgb*.2270;
  c+=(texture2D(tSrc,st+uDir*1.3846).rgb+texture2D(tSrc,st-uDir*1.3846).rgb)*.3162;c+=(texture2D(tSrc,st+uDir*3.2308).rgb+texture2D(tSrc,st-uDir*3.2308).rgb)*.0703;gl_FragColor=vec4(c,1.);}`,{tSrc:{value:null},uDir:{value:new THREE.Vector2()}});
-const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 uPx,uRes;uniform float uBloomOn,uGradeOn,uFogOn,uRainOn,uSlant;
+const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 uPx,uRes;uniform float uBloomOn,uGradeOn,uFogOn,uRainOn,uSlant;uniform vec3 uRV;uniform vec2 uFoc;
  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
  void main(){vec3 c=texture2D(tScene,st).rgb/uHdr;
   vec2 fo=vec2(1.2/(uRes.x*.42),1.2/(uRes.y*.42));
   vec4 f=texture2D(tFog,st)*.4+(texture2D(tFog,st+fo)+texture2D(tFog,st-fo)+texture2D(tFog,st+vec2(fo.x,-fo.y))+texture2D(tFog,st-vec2(fo.x,-fo.y)))*.15;c=c*(1.-f.a)+f.rgb/uHdr;
   if(uBloomOn>.5){vec3 b=texture2D(tBloom,st).rgb/uHdr;c+=b*.55;}
   if(uRainOn>.5){ /* far rain: falling streak sheets at three depths, seen only where the haze is lit */
-   float rs=0.;float asp=uRes.x/uRes.y;
-   for(int k=0;k<3;k++){float fk=float(k);vec2 q=vec2((st.x-.5)*asp*(260.+fk*170.)+(st.y-.5)*uSlant*(30.+fk*20.),st.y*(5.+fk*3.)+uTime*(7.+fk*3.5));
+   /* (2026-12-21) owner: the far sheets fell straight down while the near drops slanted. Each pixel's streaks now run along the
+      on-screen motion of rain seen through that pixel: the projection of (fall + wind - car velocity), which fans out from the
+      point the car drives towards, exactly as the near drops do. Same direction at every depth, so one field serves all three. */
+   float rs=0.;float asp=uRes.x/uRes.y;vec2 sn=st*2.-1.;
+   vec2 sv=vec2((uFoc.x*uRV.x+sn.x*uRV.z)*asp,uFoc.y*uRV.y+sn.y*uRV.z);vec2 dir=normalize(sv+vec2(0.,-1e-4));vec2 prp=vec2(-dir.y,dir.x);
+   vec2 pp=(st-.5)*vec2(asp,1.);float acr=dot(pp,prp),alo=-dot(pp,dir);
+   for(int k=0;k<3;k++){float fk=float(k);vec2 q=vec2(acr*(260.+fk*170.),alo*(5.+fk*3.)+uTime*(7.+fk*3.5));
     float col=floor(q.x);float ph=hash(vec2(col,fk*7.1));float y=fract(q.y*.35+ph);
     float streak=smoothstep(0.,.04,y)*(1.-smoothstep(.04,.22,y))*step(.62,hash(vec2(col,fk*3.3+1.)))*(1.-smoothstep(.15,.45,abs(fract(q.x)-.5)));
     rs+=streak*(.55-.13*fk);}
@@ -595,7 +600,7 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
    c+=(hash(st*uPx.yx*.7+fract(uTime*7.1))-.5)*.02;
    c=pow(c,vec3(1./2.2));
   }else{c=pow(clamp(c,0.,1.),vec3(1./2.2));}
-  gl_FragColor=vec4(c,1.);}`,{tScene:{value:mainRT.texture},tFog:{value:fogRT.texture},tBloom:{value:bA.texture},uPx:{value:new THREE.Vector2()},uBloomOn:{value:1},uGradeOn:{value:1},uRainOn:{value:1},uSlant:{value:0}});
+  gl_FragColor=vec4(c,1.);}`,{tScene:{value:mainRT.texture},tFog:{value:fogRT.texture},tBloom:{value:bA.texture},uPx:{value:new THREE.Vector2()},uBloomOn:{value:1},uGradeOn:{value:1},uRV:{value:new THREE.Vector3(0,-10,0)},uFoc:{value:new THREE.Vector2(1,1)},uRainOn:{value:1},uSlant:{value:0}});
 
 /* ============================ build the world ============================ */
 let roadMesh,slabMesh,cityMesh,rain,splash;const lampHalos=[];
@@ -755,7 +760,9 @@ function renderFrame(dt){lampDt=dt;stormStep(dt);
  /* 4 · bloom, quarter resolution */
  if(fxOn.bloom){draw(brightPass,bA);for(let i=0;i<2;i++){blurPass.uniforms.tSrc.value=bA.texture;blurPass.uniforms.uDir.value.set((1+i)/bA.width,0);draw(blurPass,bB);blurPass.uniforms.tSrc.value=bB.texture;blurPass.uniforms.uDir.value.set(0,(1+i)/bA.height);draw(blurPass,bA)}}
  /* 5 · combine, tone map, grade */
- finalPass.uniforms.uRainOn.value=fxOn.rain;{const rv=V3(car.vx,0,car.vz).applyMatrix4(camera.matrixWorldInverse.clone().setPosition(0,0,0));finalPass.uniforms.uSlant.value=clamp(-rv.x*.04,-1.5,1.5)}finalPass.uniforms.uBloomOn.value=fxOn.bloom;finalPass.uniforms.uGradeOn.value=fxOn.grade;finalPass.uniforms.uPx.value.set(W,H);draw(finalPass,null);
+ finalPass.uniforms.uRainOn.value=fxOn.rain;{const rv=V3(car.vx,0,car.vz).applyMatrix4(camera.matrixWorldInverse.clone().setPosition(0,0,0));finalPass.uniforms.uSlant.value=clamp(-rv.x*.04,-1.5,1.5);
+  const w=rainMat.uniforms.uWind.value;finalPass.uniforms.uRV.value.set(w.x-car.vx,-10.5,w.z-car.vz).applyMatrix4(camera.matrixWorldInverse.clone().setPosition(0,0,0));
+  finalPass.uniforms.uFoc.value.set(camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5])}finalPass.uniforms.uBloomOn.value=fxOn.bloom;finalPass.uniforms.uGradeOn.value=fxOn.grade;finalPass.uniforms.uPx.value.set(W,H);draw(finalPass,null);
  frameN++}
 function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__pause){requestAnimationFrame(tick);return}U.uTime.value=now/1000;
  for(let k=0;k<2;k++)update(dt/2);renderFrame(dt);
