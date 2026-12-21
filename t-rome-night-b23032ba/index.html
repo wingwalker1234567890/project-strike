@@ -149,7 +149,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
  fragmentShader:COMMON+`uniform float uDbg;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  void main(){
   vec3 n=normalize(vN),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
-  float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;
+  float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;vec3 P3=vP,Nw=n;float occR=1.;
   vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float u=dot(vP.xz,tg),y=vP.y;
   vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417);
   float FWy=fwidth(y),FWu=fwidth(u);   /* all texture fetches and derivatives up here: never inside a per-pixel branch */
@@ -171,18 +171,46 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
      float sill=step(.25,cu)*step(cu,.75)*step(.14,ff)*step(ff,.20);
      alb=mix(alb,vec3(.62,.58,.50)*(.8+.3*N1.g),max(fr-wx,sill));
      if(wx*wy>.5){
-      float lit=step(h,.24+.08*step(fi,0.));float shut=step(.58,h);
-      vec2 q=vec2((cu-.31)/.38,(ff-.2)/.6);
-      if(shut>.5&&lit<.5){float slat=mix(.55,step(.45,fract(q.y*14.)),1.-smoothstep(.1,.4,FWy*14./(.6*fH)));alb=mix(vec3(.12,.20,.13),vec3(.20,.30,.18),slat)*(.8+.4*N1.r);gloss=.2;}
-      else{
-       float mull=max(step(abs(q.x-.5),.03),step(abs(q.y-.62),.025));
-       vec3 glass=mix(vec3(.02,.025,.03),vec3(.07,.08,.10),q.y);
-       if(lit>.5){float cur=.55+.45*smoothstep(.2,.8,N4.g);vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),fract(h*7.));
-        emi=warm*(.32+.55*cur)*(1.-mull)*(.5+.5*smoothstep(0.,.25,q.y))*(.6+.4*fract(h*31.))*aaW;}
-       alb=mix(glass,vec3(.10,.08,.06),mull);gloss=.55*aaW;
-       /* shutters folded back beside the window */
-       }
-      alb*=.6+.4*smoothstep(.95,.7,q.y);
+      /* (2026-12-21) real depth: the opening is a hole in the wall. The view ray is traced into the recess
+         (jambs, lintel, sill, then the glass 30 cm back), and through lit glass on into the room behind it
+         (side walls, floor, ceiling with its lamp, back wall), so rooms shift with parallax as the car passes. */
+      float lit=step(h,.24+.08*step(fi,0.));float shut=step(.58,h)*(1.-lit);
+      float y1=.80-.08*step(nFl-1.,fi);
+      vec3 rd=-v;vec3 r=vec3(dot(rd.xz,tg),rd.y,min(dot(rd,n),-.02));vec3 tg3=vec3(tg.x,0.,tg.y);
+      vec2 lo=vec2(.31*sp,.20*fH),hi=vec2(.69*sp,y1*fH),p0=vec2(cu*sp,ff*fH);
+      float D=(shut>.5?.07:.30)*mix(.25,1.,aaW);
+      float tz=D/-r.z,tu=r.x>0.?(hi.x-p0.x)/max(r.x,1e-5):(lo.x-p0.x)/min(r.x,-1e-5),tv=r.y>0.?(hi.y-p0.y)/max(r.y,1e-5):(lo.y-p0.y)/min(r.y,-1e-5);
+      float t=min(tz,min(tu,tv));vec2 hp=p0+r.xy*t;float dep=clamp(t*-r.z/D,0.,1.);P3=vP+rd*t;
+      vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),fract(h*7.));
+      if(t==tz){ /* the back of the recess: closed shutters, or glass */
+       vec2 q=(hp-lo)/(hi-lo);occR=.72;
+       if(shut>.5){float slat=mix(.55,step(.45,fract(q.y*14.)),1.-smoothstep(.1,.4,FWy*14./(.6*fH)));alb=mix(vec3(.12,.20,.13),vec3(.20,.30,.18),slat)*(.8+.4*N1.r);gloss=.2;}
+       else{
+        float mull=max(step(abs(q.x-.5),.03),step(abs(q.y-.62),.025));
+        vec3 glass=mix(vec3(.02,.025,.03),vec3(.07,.08,.10),q.y);
+        if(lit>.5){
+         float RD=3.+2.5*fract(h*13.),fl=.02*fH,ce=fH-.35;
+         float ix=r.x>0.?(sp-hp.x)/max(r.x,1e-5):(0.-hp.x)/min(r.x,-1e-5),iy=r.y>0.?(ce-hp.y)/max(r.y,1e-5):(fl-hp.y)/min(r.y,-1e-5),iz=RD/-r.z;
+         float ti=min(iz,min(ix,iy));vec2 ip=hp+r.xy*ti;float idz=ti*-r.z;
+         vec3 wc=mix(vec3(.78,.64,.48),vec3(.62,.68,.60),step(.5,fract(h*5.))),ia;
+         if(ti==iz){ia=wc;vec2 pc=vec2(ip.x/sp,(ip.y-fl)/(ce-fl));   /* a picture, or a dark doorway to the next room */
+          float pic=step(.30,pc.x)*step(pc.x,.62)*step(.42,pc.y)*step(pc.y,.70);float door=step(.08,pc.x)*step(pc.x,.26)*step(pc.y,.78);
+          float k=fract(h*17.);ia=mix(ia,mix(vec3(.30,.16,.10),vec3(.14,.22,.34),fract(h*23.)),pic*step(.35,k));ia=mix(ia,wc*.18,door*step(k,.6));}
+         else if(ti==ix)ia=wc*.82;
+         else if(r.y>0.)ia=vec3(.66,.62,.55);                       /* ceiling */
+         else ia=vec3(.34,.19,.11)*(.8+.25*step(.5,fract(ip.x*3.3+step(.5,fract(idz*.6))*.5)));  /* parquet */
+         vec3 Lp=vec3(sp*.5-ip.x,ce-.45-ip.y,D+RD*.45-idz-D);float il=.14+.95/(1.+dot(Lp,Lp)*.35);
+         vec3 inside=ia*warm*il;
+         float cur=.55*smoothstep(.35,.75,N4.g)*(.6+.4*sin(q.x*40.+N1.r*6.));   /* sheer curtain hanging just behind the glass */
+         inside=mix(inside,warm*.42,clamp(cur,0.,1.));
+         emi=inside*(1.-mull)*(.75+.5*fract(h*31.))*aaW;}
+        alb=mix(glass,vec3(.10,.08,.06),mull);gloss=.55*aaW;}
+      }else if(t==tu){ /* side jamb: plaster, catching the room light near the glass */
+       Nw=tg3*(r.x>0.?-1.:1.);alb*=.8;occR=.45+.5*(1.-dep);emi+=alb*warm*.45*lit*dep;
+      }else if(r.y>0.){ /* lintel soffit */
+       Nw=vec3(0.,-1.,0.);alb*=.62;occR=.5;emi+=alb*warm*.3*lit*dep;
+      }else{ /* stone sill, wet */
+       Nw=vec3(0.,1.,0.);alb=vec3(.62,.58,.50)*(.8+.3*N1.g);gloss=.35;occR=.85;emi+=alb*warm*.4*lit*dep;}
      } else if(shut_side(cu,ff)>.5&&h2<.58&&h2>.24){alb=vec3(.13,.21,.14)*(.8+.4*N1.r);}
     }
     /* damp base of the walls */
@@ -202,19 +230,32 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
    float h=hash(vec2(sd*.37,7.));vec2 q=vec2(fract(u/vI2.z),clamp(y/3.4,0.,1.));
    if(h<.35){float rib=mix(.5,step(.5,fract(y*9.)),1.-smoothstep(.1,.4,FWy*9.));alb=vec3(.16,.16,.17)*(.7+.3*rib)*(.7+.5*N1.r);gloss=.5;}
    else if(h<.47){alb=vec3(.02);gloss=.6;}           /* closed, unlit */
-   else{ /* a lit shop seen through the glass: warm back wall, shelves of goods, mullions */
-    vec3 c=mix(vec3(1.,.66,.36),vec3(.95,.86,.70),step(.82,h));float aa=1.-smoothstep(.05,.2,FWy*5./3.4);
-    vec2 g=vec2(q.x*13.,q.y*5.);float shelf=step(.82,fract(g.y))*aa;float good=step(.45,hash(floor(g)+sd*.13))*step(fract(g.y),.78)*step(.15,fract(g.x))*aa;
-    vec3 gc=mix(vec3(.55,.25,.15),vec3(.25,.35,.55),hash(floor(g)+sd*.29));
-    vec3 inside=c*(.10+.32*q.y)*(.7+.3*N1.g);inside=mix(inside,gc*.35*c,good);inside*=1.-.7*shelf;
+   else{ /* a lit shop: the ray goes through the glass into a real box 3.5-5.5 m deep, shelves on the walls, tiled floor, strip lights */
+    vec3 c=mix(vec3(1.,.66,.36),vec3(.95,.86,.70),step(.82,h));
+    vec3 rd=-v;vec3 r=vec3(dot(rd.xz,tg),rd.y,min(dot(rd,n),-.02));
+    float W=1.45,lu=clamp((q.x-.5)*vI2.z,-W,W),RD=3.5+2.*fract(h*9.);
+    float ix=r.x>0.?(W-lu)/max(r.x,1e-5):(-W-lu)/min(r.x,-1e-5),iy=r.y>0.?(3.55-y)/max(r.y,1e-5):(.25-y)/min(r.y,-1e-5),iz=RD/-r.z;
+    float ti=min(iz,min(ix,iy));vec3 ip=vec3(lu,y,0.)+vec3(r.xy,-r.z)*ti;
+    vec3 ia;vec2 sc=vec2(-1.);
+    if(ti==iz){ia=vec3(.70,.62,.50);sc=vec2(ip.x+W,ip.y);}
+    else if(ti==ix){ia=vec3(.62,.56,.46);sc=vec2(ip.z+7.,ip.y);}
+    else if(r.y>0.){ia=vec3(.55,.53,.50);}
+    else{ia=vec3(.42,.40,.37)*(.75+.35*step(.5,fract((floor(ip.x*2.)+floor(ip.z*2.))*.5)));}
+    if(sc.x>=0.&&sc.y>.5&&sc.y<2.9){ /* shelving with goods */
+     vec2 g=vec2(sc.x*3.2,sc.y/.6);float shelf=step(.86,fract(g.y));float good=step(.4,hash(floor(g)+sd*.13))*step(fract(g.y),.80)*step(.12,fract(g.x));
+     vec3 gc=mix(vec3(.75,.30,.18),vec3(.25,.40,.70),hash(floor(g)+sd*.29));ia=mix(ia,gc,good);ia*=1.-.6*shelf;}
+    float strip=(r.y>0.&&ti==iy)?step(abs(ip.x),.10)*step(.4,ip.z)*step(ip.z,RD-.4):0.;
+    vec3 Lp=vec3(ip.x,3.4-ip.y,RD*.5-ip.z);float il=.30+1.1/(1.+dot(Lp,Lp)*.12);
+    vec3 inside=ia*c*il*.34+c*strip*1.6;
+    float aa=1.-smoothstep(.05,.2,FWy*5./3.4);
     float mull=max(step(abs(fract(q.x*2.)-.5),.012),step(abs(y-2.75),.05))*aa;
     emi=inside*(1.-mull);alb=vec3(.05)*mull+vec3(.015);gloss=.7*(1.-mull);}
   }else if(kind<9.5){alb*=.7+.4*N1.r;gloss=.5;
   }else{ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
-  vec3 dif=hemi(n),spc=vec3(0.);
-  lamps(vP,n,v,gloss,dif,spc,0.);
+  vec3 dif=hemi(Nw),spc=vec3(0.);
+  lamps(P3,Nw,v,gloss,dif,spc,0.);
   if(kind>3.5&&kind<4.5||kind>8.5&&kind<9.5)floods(vP,n,dif);
-  float occ=wall?mix(.55,1.,smoothstep(0.,2.2,y))*mix(aoAt(vP+n*.6),1.,smoothstep(0.,3.,y)):aoAt(vP);
+  float occ=(wall?mix(.55,1.,smoothstep(0.,2.2,y))*mix(aoAt(vP+n*.6),1.,smoothstep(0.,3.,y)):aoAt(vP))*occR;
   vec3 col=alb*dif*occ+spc*occ+emi;
   if(uDbg>.5&&uDbg<1.5)col=emi;if(uDbg>1.5&&uDbg<2.5)col=alb;if(uDbg>2.5&&uDbg<3.5)col=spc+dif*.2;if(uDbg>3.5&&uDbg<4.5)col=vec3(fract(u*.5),fract(y*.5),0.);if(uDbg>4.5)col=vec3(vI2.z/5.,kind/10.,vI.y/50.);
   gl_FragColor=vec4(col*uHdr,1.);
