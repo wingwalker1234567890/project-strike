@@ -115,7 +115,7 @@ const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new T
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
- uShops:{value:null},uDeco:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
+ uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
 /* (2026-12-21) the owner's shop interiors: each painted as three walls (left | back | right). Packed into one atlas,
    one row per shop: left wall in u 0-.25, back .25-.75, right .75-1; widths over heights of the original panels below. */
 /* rows (512 px each, 5 shops): 0 bookshop, 1 grocery, 2 rustic store, 3 bakery, 4 pharmacy */
@@ -126,7 +126,11 @@ U.uShopAsp.value=SHOP_ASP.map(a=>V3(...a));
    FARMACIA, LIBRERIA, ALIMENTARI, BAR, TABACCHI, PASTICCERIA. Signs whose letters are lit: 0 2 4 12 14 16. */
 const SIGN_TXT_OF_SHOP=[1,2,3,5,0],SIGN_GLOW=new Set([0,2,4,12,14,16]);
 const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open and lit
-for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg']]){const t=new THREE.TextureLoader().load(f);t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
+/* (2026-12-21) the owner's stone and metal: relief.jpg (2048×2816) = frieze of eagles and swags (0-512, repeats), the spiral
+   band of the Column of Marcus Aurelius (512-768, repeats), the two altar processions (1536×614 at 768 and 1382), the
+   colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
+   marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
+for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 const COMMON=`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
 uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec3 uCarPos,uCarDir;
@@ -160,8 +164,11 @@ void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;for(int i=0;i<${NF};i++){ve
 const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
  vertexShader:`attribute vec4 inf;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vC=color;vI=inf;vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
+ /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
+ vec3 rel(vec4 r,vec2 t,float lod){t.y=clamp(t.y,.006,.994);if(r.z<.99)t.x=clamp(t.x,.004,.996);return pow(texture2DLodEXT(uRelief,vec2(r.x+t.x*r.z,1.-(r.y+(1.-t.y)*r.w)),lod).rgb,vec3(2.2));}
+ vec3 tri2(sampler2D T,vec3 p,vec3 n,float sc,float lod){vec3 w=abs(n);w=w*w;w/=w.x+w.y+w.z;return pow(texture2DLodEXT(T,p.zy*sc,lod).rgb*w.x+texture2DLodEXT(T,p.xz*sc,lod).rgb*w.y+texture2DLodEXT(T,p.xy*sc,lod).rgb*w.z,vec3(2.2));}
  void main(){
   vec3 n=normalize(vN),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
   float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;vec3 P3=vP,Nw=n;float occR=1.;
@@ -277,10 +284,25 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   }else if(kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
   }else if(kind<4.5){ /* marble: veining, soot in the hollows */
    alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
-   if(vI.z>1.5){ /* carved inscription, letters in the deco atlas */ vec2 t=vec2(1.-(u-vI2.x)/vI2.y,(y-vI2.z)/vI2.w);alb*=1.-.78*texture2D(uDeco,vec2(.5+.5*clamp(t.x,.002,.998),1.-(512.+floor(vI.z-1.5)*128.+(1.-clamp(t.y,.01,.99))*128.)/2048.)).r;}
-   if(wall&&vI.z>.5&&vI.z<1.5){float aa=1.-smoothstep(.04,.12,FWy/.8);float j=1.-step(.05,fract(y/.8))*step(.03,fract((u+step(.5,fract(y/1.6))*1.1)/2.2));alb*=1.-.38*j*aa;}
-   if(vI.w>1.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
-   gloss=.15;
+   float dc=length(cameraPosition-vP);
+   if(wall&&vI.z>.5&&vI.z<1.5){vec3 m=texture2DLodEXT(uMarbleT,vec2(-u,y)/5.6,log2(max(1.,183.*dc*uPxA))).rgb;m=pow(m,vec3(2.2))/vec3(.80,.755,.66);alb*=mix(vec3(1.),m*sqrt(m),.9);}
+   if(vI.z>3.5){ /* the owner's reliefs */
+    float ri=floor(vI.z-3.5);vec4 r=ri<.5?vec4(0.,0.,1.,.18182):ri<1.5?vec4(0.,.27273,.75,.21804):ri<2.5?vec4(0.,.49077,.75,.21804):ri<3.5?vec4(.75,.27273,.25,.36364):ri<4.5?vec4(0.,.72727,.375,.27273):ri<5.5?vec4(.375,.72727,.375,.27273):vec4(0.,.18182,1.,.09091);
+    vec2 t;float H=vI2.w;vec3 rt=vec3(-tg.x,0.,-tg.y);
+    if(ri>5.5){ /* band climbing round the column to the right: axis in inf2.xy, foot of the band inf2.z, its height inf2.w */
+     vec2 ax=normalize(vP.xz-vI2.xy);float ph=.5-atan(ax.y,ax.x)/6.28319;float v=(y-vI2.z)/H-ph,tn=floor(v);t=vec2((tn+ph)*12.25/(8.*H),v-tn);rt=vec3(ax.y,0.,-ax.x);}
+    else t=vec2(vI.w+1.-(u-vI2.x)/vI2.y,(y-vI2.z)/H);
+    if(ri>2.5&&ri<3.5)t.x=fract(t.x);
+    float px=r.w*2816./H,lod=min(log2(max(1.,px*dc*uPxA)),5.);vec2 e=vec2(exp2(lod))/vec2(r.z*2048.,r.w*2816.);
+    vec3 c0=rel(r,t,lod);const vec3 LW=vec3(.3,.55,.15);
+    float gx=dot(rel(r,t+vec2(e.x,0.),lod)-rel(r,t-vec2(e.x,0.),lod),LW),gy=dot(rel(r,t+vec2(0.,e.y),lod)-rel(r,t-vec2(0.,e.y),lod),LW);
+    float bs=ri>2.5&&ri<3.5?.4:1.5;Nw=normalize(n-rt*gx*bs-vec3(0.,1.,0.)*gy*bs);      /* light parts stand forward: a slope from the picture's own tones */
+    float lum=dot(c0,LW);alb=ri>3.5&&ri<4.5?c0*1.25:ri>2.5&&ri<3.5?c0*.62:c0*(.85+.4*lum)*1.35;
+    if(ri>3.5&&ri<4.5){float gl=hash(floor(t*56.)+3.);Nw=normalize(n+(vec3(gl,hash(vec2(gl,1.)),hash(vec2(gl,2.)))-.5)*.35);gloss=.7;}
+   }else if(vI.z>1.5){ /* carved inscription, letters in the deco atlas */ vec2 t=vec2(1.-(u-vI2.x)/vI2.y,(y-vI2.z)/vI2.w);alb*=1.-.78*texture2D(uDeco,vec2(.5+.5*clamp(t.x,.002,.998),1.-(512.+floor(vI.z-1.5)*128.+(1.-clamp(t.y,.01,.99))*128.)/2048.)).r;}
+   if(wall&&vI.z>.5&&vI.z<1.5){}
+   if(vI.w>1.5&&vI.z<.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
+   if(vI.z<3.5||vI.z>8.5||vI.z<7.5)gloss=max(gloss,.15);
   }else if(kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
   }else if(kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
    float h=hash(vec2(sd*.37,7.));vec2 q=vec2(fract(u/vI2.z),clamp(y/3.4,0.,1.));
@@ -337,7 +359,9 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     float aa=1.-smoothstep(.05,.2,FWy*5./3.4);
     float mull=max(step(abs(fract(q.x*2.)-.5),.012*(vI.z>.5?2.9/W/2.:1.)),step(abs(y-2.75),.05))*aa;
     emi=inside*(1.-mull);alb=vec3(.05)*mull+vec3(.015);gloss=.7*(1.-mull);}
-  }else if(kind<9.5){alb*=.7+.4*N1.r;gloss=.5;
+  }else if(kind<9.5){ /* bronze and gilded bronze: the owner's metals, projected from three sides; occlusion comes in with the colour */
+   float gd=step(3.,vC.r/max(vC.b,.001)),ld=log2(max(1.,170.*length(cameraPosition-vP)*uPxA));
+   alb=gd>.5?tri2(uGoldT,vP,n,.33,ld)*vec3(1.55,1.62,1.45)*(vC.r/.60):tri2(uBronzeT,vP,n,.33,ld)*2.1*(vC.r/.30);gloss=gd>.5?.55:.45;
   }else if(kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
   else if(kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
      for lit windows a room behind it (interior mapping: side walls, floor, ceiling with its lamp, back wall), with a curtain */
@@ -716,16 +740,23 @@ function ribbonGeo(o0,o1,y,withLat){const pos=[],idx=[],lat=[];for(let i=0;i<N;i
 
 /* ---------- landmarks ---------- */
 const FLOODS=[];
-function column(){const g=CITY,x=6,z=445;
- box(g,V3(x,0,z),V3(1,0,0),3.2,3.2,0,1.2,STONE,[1,0,0,0]);box(g,V3(x,0,z),V3(1,0,0),2.7,2.7,1.2,6.2,MARBLE,[4,0,0,0]);box(g,V3(x,0,z),V3(1,0,0),2.95,2.95,6.2,6.8,MARBLE,[4,0,0,0]);
- addGeo(g,new THREE.CylinderGeometry(1.85,2.05,26,28,1,true),M4().makeTranslation(x,6.8+13,z),MARBLE,[4,0,0,2]);
- box(g,V3(x,0,z),V3(1,0,0),2.2,2.2,32.8,33.6,MARBLE,[4,0,0,0]);addGeo(g,new THREE.CylinderGeometry(.6,.8,4.2,12),M4().makeTranslation(x,35.7,z),BRONZE,[9,0,0,0]);
- aoBlob(x,z,6,.75);FLOODS.push(new THREE.Vector4(x-6,.5,z-8,5),new THREE.Vector4(x+7,.5,z-7,5))}
+/* the Column of Marcus Aurelius: stepped foot, old marble pedestal (the owner's picture on all four faces), laurel torus,
+   shaft with the owner's relief band climbing to the right, Doric capital, railing, and Saint Paul in bronze */
+function column(){const x=6,z=445,A=V3(1,0,0),bb=(h,y0,y1,c=STONE,inf=[1,0,0,0])=>{box(CITY,V3(x,0,z),A,h,h,y0,y1,c,inf);if(y0>1.7)quad(CITY,V3(x-h,y0,z-h),V3(x+h,y0,z-h),V3(x+h,y0,z+h),V3(x-h,y0,z+h),V3(0,-1,0),c.map(q=>q*.5),inf,[0,0,1,0])};
+ bb(3.5,0,.45);bb(3.2,.45,.9);bb(2.95,.9,1.2);const h=2.7;
+ for(const [nx,nz] of[[0,-1],[0,1],[1,0],[-1,0]]){const n=V3(nx,0,nz),t=V3(-nz,0,nx),q=(a,y)=>V3(x+nx*h+t.x*a,y,z+nz*h+t.z*a),uc=x*t.x+z*t.z;quad(CITY,q(-h,1.2),q(h,1.2),q(h,6.3),q(-h,6.3),n,MARBLE,[4,0,9,0],[uc-h,2*h,1.2,5.1])}
+ bb(2.95,6.3,6.6,MARBLE,[4,0,0,0]);bb(2.45,6.6,7,MARBLE,[4,0,0,0]);
+ loft(x,z,[[7,2.3],[7.15,2.45],[7.45,2.45],[7.6,2.25],[7.75,2.1]],28,MARBLE);
+ const g=new THREE.CylinderGeometry(1.86,2.04,25,36,1,true);addGeo(CITY,g,M4().makeTranslation(x,7.75+12.5,z),MARBLE,[4,0,10,0],[x,z,7.75,1.36]);
+ loft(x,z,[[32.75,1.86],[32.85,2],[33,2],[33.05,1.9],[33.3,2.0],[33.6,2.5],[33.65,2.5]],28,MARBLE);bb(2.6,33.65,34.1,MARBLE,[4,0,0,0]);
+ for(const e of[-1,1]){box(CITY,V3(x+e*2.45,0,z),A,.03,2.45,35.05,35.12,IRON,[3,0,0,0]);box(CITY,V3(x,0,z+e*2.45),A,2.45,.03,35.05,35.12,IRON,[3,0,0,0]);for(let k=-6;k<=6;k++){box(CITY,V3(x+e*2.45,0,z+k*.4),A,.025,.025,34.1,35.05,IRON,[3,0,0,0]);box(CITY,V3(x+k*.4,0,z+e*2.45),A,.025,.025,34.1,35.05,IRON,[3,0,0,0])}}
+ loft(x,z,[[34.1,1.25],[34.4,1.25],[34.5,1.0],[36.2,.95],[36.4,1.2],[36.6,1.2]],20,MARBLE);sculpt('man',x,36.6,z,Math.PI,2.3,BRONZE,9);
+ aoBlob(x,z,6,.75);FLOODS.push(new THREE.Vector4(x-7,.5,z-9,4.4),new THREE.Vector4(x+8,.5,z-8,4.4))}
 /* (2026-12-21) the Vittoriano as the hero of the stretch: floodlit white marble seen down the whole of Via del Corso.
    Built to the real arrangement, front to back: the wide lower stair with a fountain at each corner, the Altare della Patria
    (Dea Roma in a gold niche, eternal flames), the terrace with the bronze equestrian statue of Vittorio Emanuele II on its
    tall pedestal, the upper stair, then the long concave colonnade of 16 Corinthian columns with statues on its attic,
-   closed at each end by a temple-front propylaeum carrying a gilded quadriga. Figures are simple bronze masses read in silhouette. */
+   closed at each end by a temple-front propylaeum carrying a bronze quadriga. */
 const GOLD=[.60,.41,.13];
 function putGeo(geo,x,y,z,ry,sx,sy,sz,col,k,rx=0,rz=0){const m=M4().compose(V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),V3(sx,sy,sz));addGeo(CITY,geo,m,col,[k,0,0,0])}
 const SPH=new THREE.SphereGeometry(1,14,10),CYL=new THREE.CylinderGeometry(1,1,1,10),CONE=new THREE.CylinderGeometry(.6,1,1,12),BOXG=new THREE.BoxGeometry(1,1,1);
@@ -786,10 +817,11 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
  /* a wall face between two mouldings, with pilasters and sunk panels */
  const face=(x0,x1,y0,y1,z,n)=>{const w=(x1-x0)/n;for(let i=0;i<=n;i++){const x=x0+i*w;const a=Math.max(x0,x-.6),b=Math.min(x1,x+.6);bx(a,b,y0,y1,z-.28,z+.1);bx(a-.1,b+.1,y1-.55,y1,z-.42,z+.1)}
   for(let i=0;i<n;i++){const a=x0+i*w+1.15,b=x0+(i+1)*w-1.15;if(b-a<1)continue;const c=y0+.55,d=y1-.9;if(d-c<1)continue;
-   quad(CITY,V3(a,c,z-.012),V3(b,c,z-.012),V3(b,d,z-.012),V3(a,d,z-.012),FR,MARBLE.map(q=>q*.74),[4,0,0,0],[0,0,1,0]);
+   quad(CITY,V3(a,c,z-.012),V3(b,c,z-.012),V3(b,d,z-.012),V3(a,d,z-.012),FR,MARBLE.map(q=>q*.78),[4,0,1,0],[0,0,1,0]);
    bx(a-.14,b+.14,d,d+.14,z-.1,z+.05);bx(a-.14,b+.14,c-.14,c,z-.1,z+.05);bx(a-.14,a,c,d,z-.1,z+.05);bx(b,b+.14,c,d,z-.1,z+.05)}};
  const column=(x,z,y0,y1,r)=>{bx(x-r*1.38,x+r*1.38,y0,y0+.4,z-r*1.38,z+r*1.38);loft(x,z,[[y0+.4,r*1.34],[y0+.62,r*1.38],[y0+.8,r*1.2],[y0+.95,r*1.24],[y0+1.08,r*1.04]],18,MARBLE);
   const h=2.2*r*.95;loft(x,z,[[y0+1.08,r],[y0+(y1-y0)*.4,r*.985],[y1-h,r*.86]],0,MARBLE,4,20);sculpt('cap',x,y1-h,z,0,r*.92,MARBLE,4)};
+ const pic=(x0,x1,y0,y1,z,i,x00=x0,per=x1-x0,off=0)=>quad(CITY,V3(x0,y0,z),V3(x1,y0,z),V3(x1,y1,z),V3(x0,y1,z),FR,MARBLE,[4,0,4+i,off],[x00,per,y0,y1-y0]);
  const text=(x0,x1,y0,y1,z,i)=>quad(CITY,V3(x0,y0,z),V3(x1,y0,z),V3(x1,y1,z),V3(x0,y1,z),FR,MARBLE,[4,0,2+i,0],[x0,x1-x0,y0,y1-y0]);
 
  /* ===== level 0: main stair in two flights, plinths, fountains ===== */
@@ -801,7 +833,7 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
   const gx=X+s*25,gz=Zf-2.4,gy=5.24;                                   // Thought / Action: 10 m high gilded groups
   loft(gx,gz,[[gy,2.5],[gy+.8,2.3],[gy+1.6,1.7],[gy+2.1,1.2]],9,GOLD,9);sculpt('victory',gx,gy+1.9,gz+.4,PI+s*.15,2.9,GOLD,9,s<0);
   sculpt(s>0?'woman':'man',gx-s*1.6,gy+.7,gz-.7,PI+s*.7,2.5,GOLD,9);sculpt('man',gx+s*1.6,gy+.7,gz-.5,PI-s*.8,2.4,GOLD,9,true);sculpt(s>0?'woman2':'man',gx+s*.1,gy+.3,gz-1.7,PI,2.0,GOLD,9,s>0);
-  base(ca,cb,10,Zf+6,.7);bx(ca,cb,10,12.2,Zf+6,Zf+13);bx(ca-.2,cb+.2,12.2,12.6,Zf+5.8,Zf+13.2);sculpt('lion',gx,12.6,Zf+9.4,PI,2.5,MARBLE,4);
+  base(ca,cb,10,Zf+6,.7);bx(ca,cb,10,12.2,Zf+6,Zf+13,MARBLE,4,1);bx(ca-.2,cb+.2,12.2,12.6,Zf+5.8,Zf+13.2);sculpt('lion',gx,12.6,Zf+9.4,PI,2.5,MARBLE,4);
   /* fountain: basin with a rounded lip, dark water, the reclining sea god on his rock in a framed recess */
   const fx=X+s*45.5;bx(fx-12,fx+12,0,1.0,Zf-9,Zf-8.2);bx(fx-12.2,fx+12.2,1.0,1.25,Zf-9.2,Zf-8);for(const e of[-1,1]){bx(fx+e*11.6-.4,fx+e*11.6+.4,0,1.0,Zf-8.2,Zf);bx(fx+e*11.6-.6,fx+e*11.6+.6,1.0,1.25,Zf-8.2,Zf)}
   bx(fx-11.2,fx+11.2,0,.7,Zf-8.2,Zf,[.05,.06,.07],3);bx(fx-6.4,fx+6.4,.7,2.2,Zf-3.4,Zf);bx(fx-6.7,fx+6.7,2.2,2.5,Zf-3.7,Zf);
@@ -813,12 +845,10 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
  F(X-13,.6,Zf-9,13);F(X+13,.6,Zf-9,13);
 
  /* ===== level 1: the Altar of the Fatherland ===== */
- const Za=Zf+31;bx(X-24.5,X+24.5,10,21,Za,Zf+36);base(X-24.5,X+24.5,10,Za,1.1);cornice(X-25,X+25,20.2,Za,1.05);
+ const Za=Zf+31;bx(X-24.5,X+24.5,10,21,Za,Zf+36,MARBLE,4,1);base(X-24.5,X+24.5,10,Za,1.1);cornice(X-25,X+25,20.2,Za,1.05);
  both(s=>{const [a,b]=sx(s,6.2,24);                                       // the processions: figures in high relief walking to the centre
-  quad(CITY,V3(a,12,Za-.02),V3(b,12,Za-.02),V3(b,19,Za-.02),V3(a,19,Za-.02),FR,MARBLE.map(c=>c*.50),[4,0,0,0],[0,0,1,0]);
-  bx(a,b,11.6,12.1,Za-.75,Za);bx(a,b,18.9,19.4,Za-.75,Za);bx(b-.5,b,12.1,18.9,Za-.6,Za);bx(a,a+.5,12.1,18.9,Za-.6,Za);
-  for(let i=0;i<9;i++){const t=(i+.6)/9.2,nm=['woman','man','woman2','man','woman'][i%5];sculpt(nm,X+s*(7.2+t*16.2),12.1,Za-.12,PI+s*(.95+.25*Math.sin(i*2.1)),i%3===1?2.85:3.15,MARBLE,4,(i+s)%2===0,.75)}
-  sculpt('qhorse',X+s*20.4,12.1,Za-.1,s>0?-PI/2:PI/2,2.15,MARBLE,4,false,.9);
+  pic(a+.4,b-.4,12.0,18.95,Za-.06,s>0?1:2);                              // the owner's two processions, each walking to the centre
+  bx(a,b,11.6,12.05,Za-.75,Za);bx(a,b,18.9,19.4,Za-.75,Za);bx(b-.45,b,12.05,18.9,Za-.6,Za);bx(a,a+.45,12.05,18.9,Za-.6,Za);
   /* braziers with their flames */
   const tx=X+s*8.6,tz=Za-3.6;loft(tx,tz,[[10,.8],[10.4,.8],[10.6,.35],[11.7,.28],[12.1,.9],[12.5,1.1],[12.6,.95]],14,BRONZE,9);
   loft(tx,tz,[[12.55,.62],[12.95,.5],[13.5,.2],[13.9,.02]],7,[0,0,0],5);LAMPS.push(V3(tx,13.2,tz));
@@ -828,7 +858,7 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
   const hx=X+s*37.5,hz=Zf+31;bx(hx-.9,hx+.9,10,11.6,hz-.9,hz+.9);loft(hx,hz,[[11.6,.3],[12.2,.13],[31,.07]],8,[.55,.55,.52],3);loft(hx,hz,[[31,.05],[31.15,.2],[31.4,.2],[31.55,.02]],8,GOLD,9);
   const FL=[[.02,.30,.10],[.62,.62,.60],[.55,.04,.05]],nn=15;for(let i=0;i<nn;i++){const f=t=>V3(hx-s*0+(-1)*t*4.2,30.6-t*t*2.6,hz+Math.sin(t*7)*.45*t),f0=f(i/nn),f1=f((i+1)/nn),d=f1.clone().sub(f0);quad(CITY,V3(f0.x,f0.y-3.2,f0.z),V3(f1.x,f1.y-3.2,f1.z),f1,f0,V3(d.z,0,-d.x).normalize(),FL[(i/5)|0],[3,0,0,0],[0,0,1,0])}});
  /* the aedicule: gold mosaic niche, two columns, entablature, the goddess Roma on her podium */
- quad(CITY,V3(X-3.6,12.6,Za-.05),V3(X+3.6,12.6,Za-.05),V3(X+3.6,19.2,Za-.05),V3(X-3.6,19.2,Za-.05),FR,GOLD.map(c=>c*1.15),[9,0,0,0],[0,0,1,0]);
+ pic(X-3.6,X+3.6,12.2,19.4,Za-.05,4);
  for(const e of[-1,1]){bx(X+e*4.8-1.1,X+e*4.8+1.1,10,12.6,Za-1.9,Za);column(X+e*4.8,Za-1.0,12.6,18.8,.55);bx(X+e*4.8-1,X+e*4.8+1,12.6,19,Za-.3,Za)}
  bx(X-6,X+6,18.8,19.8,Za-1.8,Za);bx(X-6.3,X+6.3,19.8,20.3,Za-2.2,Za);bx(X-2.4,X+2.4,10,12.9,Za-2.6,Za);bx(X-2.7,X+2.7,12.9,13.2,Za-2.8,Za);sculpt('roma',X,13.2,Za-1.4,PI,2.55,MARBLE,4);
  /* tomb of the Unknown Soldier: steps, dark slab, wreath */
@@ -855,26 +885,27 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
   if(!gap){const a=arcP(r0,t0),b=arcP(r0,t1),d=arcP(r1,t1),e=arcP(r1,t0);for(const q of[a,b,d,e])q.y=y0;quad(CITY,a,b,d,e,DN,col.map(q=>q*.6),[4,0,0,0],[0,0,1,0])}}};
  seg(R-2.2,R+2.2,28,28.35);
  for(let i=0;i<16;i++){const t=-th+2*th*(i+.5)/16,c=arcP(R,t),tm=t+th/16;column(c.x,c.z,28.35,44.3,1.02);
-  if(i<15){const e=arcP(R-1.62,tm);sculpt('eagle',e.x,46.75,e.z,PI+tm,1.25,MARBLE,4)}
   const q=arcP(R-.4,t);box(CITY,q,V3(Math.cos(t),0,-Math.sin(t)),1.15,1.05,49.5,53.4,MARBLE,[4,0,0,0]);box(CITY,q,V3(Math.cos(t),0,-Math.sin(t)),1.3,1.2,53.4,53.75,MARBLE,[4,0,0,0]);
   sculpt(['woman','man','woman2','roma','woman'][i%5],q.x,53.75,q.z,PI+t,2.55,MARBLE,4,i%2===0);                                     // the regions
-  const w=arcP(R+8.7,t);box(CITY,w,V3(Math.cos(t),0,-Math.sin(t)),.85,.35,28,44.3,MARBLE,[4,0,0,0])}                                // pilasters behind each column
- for(let i=0;i<15;i++){const t=-th+2*th*(i+1)/16,w=arcP(R+8.9,t),ax=V3(Math.cos(t),0,-Math.sin(t));box(CITY,w,ax,1.15,.12,30.4,37.4,MARBLE.map(c=>c*(i%2?.35:.62)),[4,0,0,0]);box(CITY,w,ax,1.5,.25,37.4,38,MARBLE,[4,0,0,0]);
-  if(i%2===0){const q=arcP(R+8.2,t);sculpt(i%4?'woman':'man',q.x,30.6,q.z,PI+t,2.6,MARBLE,4)}}
+ }
+ /* pictures on the curve: one flat piece per facet, the run along the arc carried in 'off' so they join up */
+ const arcPic=(r,y0,y1,i,per,n)=>{for(let k=0;k<n;k++){const t0=-th+2*th*k/n,t1=t0+2*th/n,tm=(t0+t1)/2,A0=arcP(r,t0),B0=arcP(r,t1),nr=V3(-Math.sin(tm),0,-Math.cos(tm)),ub=B0.x*-nr.z+B0.z*nr.x,run=r*(th-t1);
+  const v=[A0,B0,B0.clone(),A0.clone()];v[0].y=v[1].y=y0;v[2].y=v[3].y=y1;quad(CITY,v[0],v[1],v[2],v[3],nr,MARBLE,[4,0,4+i,run/per],[ub-per,per,y0,y1-y0])}};
+ arcPic(R-1.6,45.65,47.7,0,2*th*(R-1.6)/9,32);arcPic(R+8.9,28.0,45.0,3,2*th*(R+8.9)/8,32);
  seg(R-1.25,R+1.25,44.3,45.0);seg(R-1.38,R+1.38,45.0,45.65);seg(R-1.55,R+1.55,45.65,47.7);seg(R-1.8,R+1.8,47.7,48.0);seg(R-2.1,R+1.8,48.0,48.35,150,MARBLE,.45);seg(R-2.75,R+2.2,48.35,48.95);seg(R-3.0,R+2.4,48.95,49.35);
  seg(R-.9,R+3.2,49.35,53.2);seg(R-1.25,R+3.6,53.2,53.7);seg(R+1.3,R+9,47.4,48,32,MARBLE.map(c=>c*.6));seg(R+9,R+10,28,48.4,32,MARBLE.map(c=>c*.42));
  for(const t of[-.24,-.09,.09,.24]){const c=arcP(R+5.5,t);F(c.x,29.5,c.z,5)}
  for(const t of[-.2,.2]){const c=arcP(R-9,t);F(c.x,28.8,c.z,8)}
 
  /* ===== the propylaea and their quadrigas ===== */
- both(s=>{const px=X+s*48,pz=Zf+82,z0=pz-17;bx(px-12.5,px+12.5,28,45,pz-11.5,pz+16);bx(px-13.4,px+13.4,28,28.5,z0-1.6,pz-10);
+ both(s=>{const px=X+s*48,pz=Zf+82,z0=pz-17;bx(px-12.5,px+12.5,28,45,pz-11.5,pz+16,MARBLE,4,1);bx(px-13.4,px+13.4,28,28.5,z0-1.6,pz-10);
   for(let k=0;k<4;k++)column(px-10.2+k*6.8,z0,28.5,44.3,1.05);
   for(const e of[-1,1]){bx(px+e*11.3-1,px+e*11.3+1,28,44.3,pz-12.1,pz-11);bx(px+e*11.3-1.2,px+e*11.3+1.2,42.6,44.3,pz-12.4,pz-11)}
   bx(px-2.3,px+2.3,28.5,37.6,pz-11.7,pz-11.4,[.10,.085,.06],9);for(const e of[-1,1])bx(px+e*2.75-.45,px+e*2.75+.45,28.5,38,pz-12,pz-11.4);bx(px-3.6,px+3.6,38,38.9,pz-12.4,pz-11.4);
   tri(CITY,V3(px-3.8,38.9,pz-12.3),V3(px+3.8,38.9,pz-12.3),V3(px,40.6,pz-12.3),FR,MARBLE,[4,0,0,0],[0,0,1,0]);
   const e0=px-12.6,e1=px+12.6,zz=z0-1.25;bx(e0,e1,44.3,45,zz,pz+16);bx(e0-.1,e1+.1,45,45.65,zz-.13,pz+16);bx(e0-.2,e1+.2,45.65,47.7,zz-.25,pz+16);
-  for(let k=0;k<4;k++)sculpt('eagle',px-9.6+k*6.4,46.7,zz-.28,PI,1.35,MARBLE,4);cornice(e0-.2,e1+.2,47.7,zz-.3,1.25);
-  bx(px-11.6,px+11.6,49.2,55.2,zz+.6,pz+14);base(px-11.6,px+11.6,49.2,zz+.6,.7);for(const e of[-1,1])bx(px+e*10.7-.9,px+e*10.7+.9,49.9,55.2,zz+.3,zz+1);
+  pic(e0-.2,e1+.2,45.65,47.7,zz-.29,0,e0-.2,(e1-e0+.4)/3);cornice(e0-.2,e1+.2,47.7,zz-.3,1.25);
+  bx(px-11.6,px+11.6,49.2,55.2,zz+.6,pz+14,MARBLE,4,1);base(px-11.6,px+11.6,49.2,zz+.6,.7);for(const e of[-1,1])bx(px+e*10.7-.9,px+e*10.7+.9,49.9,55.2,zz+.3,zz+1);
   text(px-9.2,px+9.2,51.2,53.5,zz+.585,s>0?0:1);cornice(px-11.6,px+11.6,55,zz+.6,.8);
   bx(px-6.6,px+6.6,55.9,58,zz+2.4,zz+13);bx(px-6.9,px+6.9,58,58.5,zz+2.1,zz+13.3);
   for(let h=0;h<4;h++)sculpt('qhorse',px-4.2+h*2.8,58.5,zz+5.2+(h===0||h===3?.7:0),PI+(h-1.5)*.13,2.25,BRONZE,9,h%2===0);
