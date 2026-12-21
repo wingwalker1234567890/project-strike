@@ -109,7 +109,7 @@ function aoBlob(x,z,r,a){const g=ao.createRadialGradient(aoX(x),aoZ(z),0,aoX(x),
 function aoLine(x0,z0,x1,z1,w,a){ao.save();ao.lineCap='round';for(const k of[1,.72,.48,.28]){ao.strokeStyle=`rgba(0,0,0,${a*.32})`;ao.lineWidth=Math.max(1,w*aoS*k);ao.beginPath();ao.moveTo(aoX(x0),aoZ(z0));ao.lineTo(aoX(x1),aoZ(z1));ao.stroke()}ao.restore()}
 
 /* ============================ shared shader code ============================ */
-const NL=16,NF=10;
+const NL=16,NF=28;
 const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new THREE.Vector4(AO.x0,AO.z0,AO.x1-AO.x0,AO.z1-AO.z0)},
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
@@ -138,7 +138,8 @@ void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float 
  for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=hp-p;float d2=dot(l,l);if(d2>6400.)continue;l*=inversesqrt(d2);
   float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(1.+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
   dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}
-void floods(vec3 p,vec3 n,inout vec3 dif){for(int i=0;i<${NF};i++){vec4 F=uFlood[i];vec3 l=F.xyz-p;float d2=dot(l,l);l*=inversesqrt(d2);dif+=vec3(1.,.80,.58)*min(F.w/(1.+d2*.02),2.)*max(dot(n,l),0.);}}
+void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;for(int i=0;i<${NF};i++){vec4 F=uFlood[i];vec3 l=F.xyz-p;float d2=dot(l,l);l*=inversesqrt(d2);f+=min(F.w/(1.+d2*.02),2.)*max(dot(n,l),0.);}
+ dif+=vec3(1.,.80,.58)*f/(1.+f*.35);}   /* many floods overlap on the Vittoriano: roll the sum off so the marble keeps its modelling */
 `;
 
 /* ============================ city material: one shader, kind per vertex ============================
@@ -223,7 +224,9 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   }else if(kind<2.5){alb*=.7+.5*N1.r;
   }else if(kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
   }else if(kind<4.5){ /* marble: veining, soot in the hollows */
-   alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);if(vI.w>1.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
+   alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
+   if(wall&&vI.z>.5){float aa=1.-smoothstep(.04,.12,FWy/.8);float j=1.-step(.05,fract(y/.8))*step(.03,fract((u+step(.5,fract(y/1.6))*1.1)/2.2));alb*=1.-.38*j*aa;}
+   if(vI.w>1.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
    gloss=.15;
   }else if(kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
   }else if(kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
@@ -399,17 +402,82 @@ function column(){const g=CITY,x=6,z=445;
  addGeo(g,new THREE.CylinderGeometry(1.85,2.05,26,28,1,true),M4().makeTranslation(x,6.8+13,z),MARBLE,[4,0,0,2]);
  box(g,V3(x,0,z),V3(1,0,0),2.2,2.2,32.8,33.6,MARBLE,[4,0,0,0]);addGeo(g,new THREE.CylinderGeometry(.6,.8,4.2,12),M4().makeTranslation(x,35.7,z),BRONZE,[9,0,0,0]);
  aoBlob(x,z,6,.75);FLOODS.push(new THREE.Vector4(x-6,.5,z-8,5),new THREE.Vector4(x+7,.5,z-7,5))}
-function vittoriano(){const g=CITY,X=VIT.x,Z=VIT.z,A=V3(1,0,0);
- const bx=(x0,x1,y0,y1,z0,z1,col=MARBLE,k=4)=>box(g,V3((x0+x1)/2,0,(z0+z1)/2),A,(x1-x0)/2,(z1-z0)/2,y0,y1,col,[k,0,0,0]);
- for(let k=0;k<8;k++)bx(X-60+k*2,X+60-k*2,0,1.8*(k+1),Z-58+k*6,Z+10);
- bx(X-100,X+100,0,14.4,Z+10,Z+70);bx(X-30,X+30,14.4,26,Z+2,Z+24);
- addGeo(g,new THREE.BoxGeometry(6,7,9),M4().makeTranslation(X,29.5,Z+12),BRONZE,[9,0,0,0]);addGeo(g,new THREE.BoxGeometry(3,5,4),M4().makeTranslation(X,35.5,Z+12),BRONZE,[9,0,0,0]);
- for(let k=0;k<16;k++)addGeo(g,new THREE.CylinderGeometry(1.15,1.3,19,14),M4().makeTranslation(X-71+k*9.47,14.4+9.5,Z+30),MARBLE,[4,0,0,0]);
- bx(X-78,X+78,14.4,34,Z+38,Z+42,STONE,1);bx(X-80,X+80,33.4,38,Z+27,Z+44);bx(X-80,X+80,38,40.5,Z+30,Z+44);
- for(const s of[-1,1]){bx(X+s*82-11,X+s*82+11,14.4,46,Z+22,Z+48);addGeo(g,new THREE.BoxGeometry(13,9,9),M4().makeTranslation(X+s*82,51,Z+34),BRONZE,[9,0,0,0]);
-  addGeo(g,new THREE.BoxGeometry(3,6,3),M4().makeTranslation(X+s*82,58,Z+34),BRONZE,[9,0,0,0])}
- aoLine(X-62,Z-58,X+62,Z-58,3,.55);
- for(const [dx,dz,dy,w] of[[-50,-60,.5,16],[-18,-62,.5,14],[18,-62,.5,14],[50,-60,.5,16],[-45,7,14.8,10],[45,7,14.8,10],[-82,18,14.8,9],[82,18,14.8,9]])FLOODS.push(new THREE.Vector4(X+dx,dy,Z+dz,w))}
+/* (2026-12-21) the Vittoriano as the hero of the stretch: floodlit white marble seen down the whole of Via del Corso.
+   Built to the real arrangement, front to back: the wide lower stair with a fountain at each corner, the Altare della Patria
+   (Dea Roma in a gold niche, eternal flames), the terrace with the bronze equestrian statue of Vittorio Emanuele II on its
+   tall pedestal, the upper stair, then the long concave colonnade of 16 Corinthian columns with statues on its attic,
+   closed at each end by a temple-front propylaeum carrying a gilded quadriga. Figures are simple bronze masses read in silhouette. */
+const GOLD=[.62,.47,.20];
+function putGeo(geo,x,y,z,ry,sx,sy,sz,col,k,rx=0,rz=0){const m=M4().compose(V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),V3(sx,sy,sz));addGeo(CITY,geo,m,col,[k,0,0,0])}
+const SPH=new THREE.SphereGeometry(1,14,10),CYL=new THREE.CylinderGeometry(1,1,1,10),CONE=new THREE.CylinderGeometry(.6,1,1,12),BOXG=new THREE.BoxGeometry(1,1,1);
+/* a horse facing +z in its own frame (yaw turns it), s = scale (s=1: about 2.3 m long); rear>0 lifts the forelegs */
+function horse(x,y,z,yaw,s,col,k,rear=0){const c=Math.cos(yaw),sn=Math.sin(yaw);const P=(lx,ly,lz)=>[x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c];
+ const at=(lx,ly,lz,g,sx,sy,sz,rx=0,rz=0)=>{const q=P(lx*s,ly*s,lz*s);putGeo(g,q[0],q[1],q[2],yaw,sx*s,sy*s,sz*s,col,k,rx,rz)};
+ at(0,1.55+rear*.25,0,SPH,.48,.55,1.08,-rear*.35);at(0,1.62+rear*.5,.82,SPH,.46,.55,.5);                         // barrel, chest
+ at(0,2.2+rear*.6,1.12,CYL,.22,1.,.3,-.6-rear*.4);at(0,2.62+rear*.75,1.45,BOXG,.26,.32,.72,.75-rear*.3);           // neck, head
+ for(const sx of[-1,1]){at(sx*.27,.62,-.72,CYL,.11,1.25,.11);
+  if(rear>0)at(sx*.27,1.35+rear*.3,1.15,CYL,.1,.9,.1,-1.1-sx*.25);else at(sx*.27,.62,.72,CYL,.11,1.25,.11,sx*.12)}  // legs
+ at(0,1.45,-1.18,CYL,.12,.9,.12,.5)}                                                                               // tail
+/* a standing draped figure on its own feet at (x,y,z), height h; arm>0 raises the right arm */
+function figure(x,y,z,yaw,h,col,k,arm=0,wings=0){const u=h/3.4;
+ putGeo(CONE,x,y+.75*u,z,yaw,.42*u,1.5*u,.42*u,col,k);putGeo(CYL,x,y+2.0*u,z,yaw,.3*u,1.1*u,.24*u,col,k);putGeo(SPH,x,y+2.85*u,z,yaw,.2*u,.24*u,.2*u,col,k);
+ const c=Math.cos(yaw),sn=Math.sin(yaw);for(const sx of[-1,1]){const r=sx>0?arm:0;putGeo(CYL,x+sx*.38*u*c,y+(2.05+r*.7)*u,z-sx*.38*u*sn,yaw,.09*u,(.9+r*.3)*u,.09*u,col,k,0,sx*(.15+r*2.6))}
+ if(wings)for(const sx of[-1,1])putGeo(BOXG,x-.3*u*sn+sx*.5*u*c,y+2.5*u,z-.3*u*c-sx*.5*u*sn,yaw,.08*u,1.6*u,.9*u,col,k,0,sx*.55)}
+const VIT_F=[];   // floods of the Vittoriano, kept to be listed first
+function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0);
+ const bx=(x0,x1,y0,y1,z0,z1,col=MARBLE,k=4,r=0)=>box(CITY,V3((x0+x1)/2,0,(z0+z1)/2),A,(x1-x0)/2,(z1-z0)/2,y0,y1,col,[k,0,r,0]);
+ const stairs=(xh,z0,z1,y0,y1)=>{const n=Math.round((y1-y0)/.5);for(let k=0;k<n;k++)bx(X-xh,X+xh,y0,y0+(k+1)*.5,z0+(z1-z0)*k/n,z1)};
+ const F=(x,y,z,w)=>VIT_F.push(new THREE.Vector4(x,y,z,w));
+ /* lower stair, the plinth to either side, fountains at its foot */
+ stairs(25,Zf,Zf+20,0,10);bx(X-62,X-25,0,10,Zf,Zf+34,MARBLE,4,1);bx(X+25,X+62,0,10,Zf,Zf+34,MARBLE,4,1);F(X-12,.6,Zf-7,12);F(X+12,.6,Zf-7,12);
+ bx(X-63,X-24,9.6,10.4,Zf-.6,Zf+.6);bx(X+24,X+63,9.6,10.4,Zf-.6,Zf+.6);                                           // cornice of the plinth
+ for(const s of[-1,1]){const fx=X+s*44;bx(fx-11,fx+11,0,.9,Zf-9,Zf);bx(fx-10,fx+10,0,.35,Zf-8.2,Zf,[.05,.06,.07],3);   // basin, dark water
+  bx(fx-3,fx+3,.35,3.2,Zf-3.5,Zf);figure(fx,3.2,Zf-1.8,Math.PI,5.2,MARBLE,4,1);figure(fx-2.6*s,.9,Zf-4.5,Math.PI-.5*s,3.2,MARBLE,4);
+  F(fx,.6,Zf-14,14)}
+ /* Altare della Patria on the first terrace */
+ bx(X-62,X+62,0,22,Zf+34,Zf+62,MARBLE,4,1);                                                                                 // the block carrying terrace 2
+ bx(X-15,X+15,10,21,Zf+30,Zf+34);bx(X-15.6,X+15.6,21,22.6,Zf+29.4,Zf+34);                                        // altar front, its cornice
+ bx(X-4.2,X+4.2,12.5,19.5,Zf+29.6,Zf+30.2,GOLD,9);figure(X,12.4,Zf+29.4,Math.PI,6.2,MARBLE,4,0);                   // gold niche, Dea Roma
+ bx(X-15,X+15,10,11.2,Zf+26,Zf+30);                                                                              // the tomb step
+ for(const s of[-1,1]){const tx=X+s*10;addGeo(CITY,new THREE.CylinderGeometry(.9,.5,1.2,10),M4().makeTranslation(tx,11.8,Zf+26.5),BRONZE,[9,0,0,0]);
+  box(CITY,V3(tx,0,Zf+26.5),A,.45,.45,12.4,13.1,[0,0,0],[5,0,0,0]);LAMPS.push(V3(tx,12.9,Zf+26.5))}                 // eternal flames
+ for(const s of[-1,1]){const cx=X+s*22;for(let k=0;k<24;k++)box(CITY,V3(cx,0,Zf+22+(12*k/24+12)/2),A,5,(12-12*k/24)/2,10,10+(k+1)*.5,MARBLE,[4,0,0,0])}
+ F(X-20,10.5,Zf+22,9);F(X+20,10.5,Zf+22,9);F(X,10.6,Zf+21,9);
+ /* terrace 2: the equestrian statue */
+ bx(X-6,X+6,22,24,Zf+42,Zf+54);bx(X-4.8,X+4.8,24,33,Zf+43.4,Zf+52.6);bx(X-5.4,X+5.4,33,34.2,Zf+42.8,Zf+53.2);      // pedestal
+ horse(X,34.2,Zf+48,Math.PI-.38,3.6,BRONZE,9);                                                                       // facing the square
+ const rc=BRONZE;putGeo(CYL,X,34.2+8.6,Zf+48.2,0,1.0,2.6,.8,rc,9);putGeo(SPH,X,34.2+10.4,Zf+48,0,.62,.72,.62,rc,9);  // rider
+ for(const s of[-1,1])putGeo(CYL,X+s*1.1,34.2+7.,Zf+47.6,0,.4,2.2,.45,rc,9,.5,s*.5);
+ F(X-9,22.5,Zf+37,11);F(X+9,22.5,Zf+37,11);
+ /* upper stair to the colonnade podium */
+ stairs(22,Zf+54,Zf+62,22,28);bx(X-62,X+62,0,28,Zf+62,Zf+112,MARBLE,4,1);
+ /* the colonnade: concave arc of 16 columns */
+ const R=110,Cz=Zf+72-R,th=.33,arcP=(r,t)=>V3(X+r*Math.sin(t),0,Cz+r*Math.cos(t));
+ const seg=(r0,r1,y0,y1,n=24,col=MARBLE,k=4)=>{for(let i=0;i<n;i++){const t0=-th+2*th*i/n,t1=-th+2*th*(i+1)/n,tm=(t0+t1)/2;const c=arcP((r0+r1)/2,tm);
+  box(CITY,c,V3(Math.cos(tm),0,-Math.sin(tm)),(r0+r1)/2*(t1-t0)/2+.05,(r1-r0)/2,y0,y1,col,[k,0,0,0])}};
+ for(let i=0;i<16;i++){const t=-th+2*th*(i+.5)/16,c=arcP(R,t);
+  box(CITY,c,A,1.35,1.35,28,28.7,MARBLE,[4,0,0,0]);addGeo(CITY,new THREE.CylinderGeometry(1.2,1.25,.6,16),M4().makeTranslation(c.x,29,c.z),MARBLE,[4,0,0,0]);
+  addGeo(CITY,new THREE.CylinderGeometry(.85,.98,13.4,20,1,true),M4().makeTranslation(c.x,29.3+6.7,c.z),MARBLE,[4,0,0,2]);
+  addGeo(CITY,new THREE.CylinderGeometry(1.32,.86,1.7,16),M4().makeTranslation(c.x,42.7+.85,c.z),MARBLE,[4,0,0,0]);
+  box(CITY,c,V3(Math.cos(t),0,-Math.sin(t)),1.45,1.45,44.4,44.9,MARBLE,[4,0,0,0]);
+  figure(c.x,51.4,c.z,Math.PI+t,3.6,MARBLE,4,i%3===1?1:0)}                                                       // statues of the regions on the attic
+ seg(R-1.6,R+1.6,44.9,47.6);seg(R-1.9,R+1.9,47.6,48.4);seg(R-.8,R+3.2,48.4,51.4);seg(R-1.2,R+3.6,51.4,51.9);     // entablature, cornice, attic
+ seg(R+1.6,R+9,47.8,48.4);seg(R+9,R+10,28,48.4,24,MARBLE,4);                                                       // portico roof, back wall
+ for(const t of[-.24,-.09,.09,.24]){const c=arcP(R+6.5,t);F(c.x,30,c.z,8)}                                        // light the back wall: columns read dark against it
+ for(const t of[-.26,-.1,.1,.26]){const c=arcP(R-7,t);F(c.x,28.6,c.z,5)}                                         // and their fronts from the terrace
+ /* propylaea with quadrigas */
+ for(const s of[-1,1]){const px=X+s*47,pz=Zf+78;bx(px-12,px+12,28,52,pz-12,pz+14);
+  for(let k=0;k<4;k++){const cx=px-9+k*6;addGeo(CITY,new THREE.CylinderGeometry(.85,.98,13.4,20,1,true),M4().makeTranslation(cx,29.3+6.7,pz-16),MARBLE,[4,0,0,2]);
+   addGeo(CITY,new THREE.CylinderGeometry(1.32,.86,1.7,16),M4().makeTranslation(cx,43.55,pz-16),MARBLE,[4,0,0,0]);box(CITY,V3(cx,0,pz-16),A,1.3,1.3,28,29,MARBLE,[4,0,0,0])}
+  bx(px-12.5,px+12.5,44.4,48.4,pz-17.6,pz-12);bx(px-13,px+13,48.4,49.4,pz-18,pz-12);bx(px-12,px+12,49.4,55,pz-16,pz+12);   // entablature, attic
+  bx(px-6,px+6,55,56.5,pz-10,pz);                                                                                // quadriga base
+  for(let h=0;h<4;h++)horse(px-3.3+h*2.2,56.5,pz-7,Math.PI,1.5,GOLD,9,h%2?0:.6);
+  bx(px-1.6,px+1.6,56.5,58.6,pz-3,pz-.8,GOLD,9);figure(px,57.4,pz-2,Math.PI,5.2,GOLD,9,1,1);                      // chariot, winged Victory
+  F(px,28.6,pz-24,11);F(px,49.8,pz-24,10)}
+ /* lower wings */
+ for(const s of[-1,1]){bx(s>0?X+62:X-100,s>0?X+100:X-62,0,20,Zf+18,Zf+100,MARBLE,4,1);bx(s>0?X+61:X-101,s>0?X+101:X-61,20,21.2,Zf+17,Zf+101);F(X+s*80,.6,Zf+8,5)}
+ aoLine(X-62,Zf,X+62,Zf,3,.55);aoLine(X-100,Zf+18,X-62,Zf+18,2,.5);aoLine(X+62,Zf+18,X+100,Zf+18,2,.5);
+ for(const f of VIT_F){f.w*=.36;FLOODS.push(f)}}
 /* Palazzo Venezia (west side of the square), plain and crenellated */
 function palazzoVenezia(){const A=V3(0,0,1);box(CITY,V3(-62,0,1135),A,60,22,0,22,[.62,.50,.38],[0,33,0,0],[6,4.8,4.6,22]);
  for(let k=0;k<30;k++)box(CITY,V3(-40.5,0,1078+k*4),A,.8,.6,22,23.6,[.62,.50,.38],[1,0,0,0]);aoLine(-40,1075,-40,1195,2,.5)}
@@ -489,7 +557,7 @@ const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
    float den=(.011+.02*smoothstep(.3,.8,nz(s.xz*.03+vec2(uTime*.01,s.y*.03)).a))*exp(-max(s.y,0.)*.05);
    vec3 c=vec3(.012,.014,.02)+uFlash*vec3(.035,.04,.055);
    for(int k=0;k<${NL};k++){vec3 l=uLamps[k].xyz-s;float d2=dot(l,l);c+=LAMP*uLamps[k].w*.03/(.8+d2);}
-   for(int k=0;k<${NF};k++){vec3 l=uFlood[k].xyz-s;float d2=dot(l,l);c+=vec3(1.,.8,.58)*uFlood[k].w*.0006/(4.+d2*.25);}
+   for(int k=0;k<${NF};k++){vec3 l=uFlood[k].xyz-s;float d2=dot(l,l);c+=vec3(1.,.8,.58)*uFlood[k].w*.00045/(4.+d2*.25);}
    for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=s-hp;float d=length(l);float cc=dot(l/d,normalize(uCarDir+vec3(0.,-.06,0.)));
     c+=HEAD*uHead*smoothstep(.82,.97,cc)*.55/(1.+d*d*.03)*(1.-smoothstep(25.,60.,d));}
    acc+=c*den*dt*exp(-od);od+=den*dt;}
