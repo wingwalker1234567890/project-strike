@@ -152,7 +152,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   vec3 n=normalize(vN),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
   float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;vec3 P3=vP,Nw=n;float occR=1.;
   vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float u=dot(vP.xz,tg),y=vP.y;
-  vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417);
+  vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417),N5=nz(vec2(u,y)*.07+sd*.53),N6=nz(vec2(u*1.9,y*.09)+sd*.61);
   float FWy=fwidth(y),FWu=fwidth(u);   /* all texture fetches and derivatives up here: never inside a per-pixel branch */
   bool wall=abs(n.y)<.5;
   if(kind<.5){
@@ -165,6 +165,26 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     alb*=1.-streak;
     float h2=hash(vec2(floor(u/sp),floor((y-gH)/fH))+sd*.731);float fy=(y-gH)/fH,fi=floor(fy),ff=fract(fy),cu=fract(u/sp),ci=floor(u/sp);
     float nFl=floor((top-gH)/fH-.25);float aaW=1.-smoothstep(.06,.18,max(FWu/sp,FWy/fH));
+    /* (2026-12-21) owner: the buildings were too clean. Old Roman plaster: overall grime, soot under the cornice,
+       dirty water stains running down from every sill, old patch repairs in another tint, and places where the plaster
+       has fallen away and the brick shows, with a dark rim of broken edge. */
+    float grime=.80+.28*N4.r;alb*=grime;
+    alb*=1.-.30*smoothstep(top-3.5,top-.3,y)*(.6+.4*N6.g);                                   /* soot under the cornice */
+    alb=mix(alb,alb*vec3(.86,.90,.84),smoothstep(.55,.62,N3.g)*.8);                            /* patch repairs, a greyer plaster */
+    { /* sill stains: the wall between a sill and the window below, darker in vertical runs */
+     float sb=ff<.17?(.17-ff)*fH:(ff>.82?(1.17-ff)*fH:99.);
+     float hs=hash(vec2(ci,fi+(ff>.82?1.:0.))+sd*.37);
+     float wx2=smoothstep(.24,.30,cu)*smoothstep(.76,.70,cu);
+     float runs=.45+.55*smoothstep(.35,.75,N6.r);
+     float st2=wx2*exp(-sb/2.4)*runs*step(.25,hs)*step(gH,y)*(1.-step(nFl+.5,fy));
+     alb*=1.-.55*st2;}
+    { /* fallen plaster, brick underneath */
+     float m=N5.b+.35*N5.g+.10*N1.r-.10*smoothstep(gH,gH+8.,y);
+     float hole=smoothstep(.905,.915,m),rim=smoothstep(.885,.905,m)*(1.-hole);
+     vec2 bq=vec2(u/.25+step(.5,fract(y/.15))*.5,y/.075);float bh=hash(floor(bq)+sd*.11);
+     float mort=max(1.-step(.10,fract(bq.y)),1.-step(.06,fract(bq.x)))*(1.-smoothstep(.15,.35,FWy/.075));
+     vec3 brick=mix(vec3(.42,.20,.12),vec3(.55,.30,.18),bh)*(.8+.3*N1.r);brick=mix(brick,vec3(.45,.42,.38),mort*.8);
+     alb=mix(alb,brick,hole);alb*=1.-.45*rim;}
     if(y>gH&&fi<nFl&&fi>=0.){
      float h=hash(vec2(ci,fi)+sd*.731);
      float wx=step(.31,cu)*step(cu,.69),wy=step(.20,ff)*step(ff,.80-.08*step(nFl-1.,fi));
@@ -214,13 +234,21 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
        Nw=vec3(0.,1.,0.);alb=vec3(.62,.58,.50)*(.8+.3*N1.g);gloss=.35;occR=.85;emi+=alb*warm*.4*lit*dep;}
      } else if(shut_side(cu,ff)>.5&&h2<.58&&h2>.24){alb=vec3(.13,.21,.14)*(.8+.4*N1.r);}
     }
-    /* damp base of the walls */
-    wetW=smoothstep(1.2,0.,y);alb*=1.-.35*wetW;gloss=max(gloss,.25*wetW);
+    /* damp base of the walls: rising damp with an uneven tide line, greenish grime in it */
+    float tide=1.1+.7*N4.g;wetW=smoothstep(tide,tide-.6,y);alb=mix(alb,alb*vec3(.62,.66,.55),wetW);alb*=1.-.15*smoothstep(tide+.05,tide,y)*(1.-wetW);gloss=max(gloss,.25*wetW);
    }
   }else if(kind<1.5){ /* travertine: pitted, banded, rusticated joints on the ground floor */
    alb*=.78+.3*N1.r+.15*N3.g;float pits=smoothstep(.62,.8,N4.a);alb*=1.-.35*pits;
-   if(wall&&vI2.x>0.){float j=1.-step(.06,fract(y/.62))*step(.035,fract((u+step(.5,fract(y/1.24))*.9)/1.8));alb*=1.-.45*j;}
-   wetW=smoothstep(1.,0.,y);alb*=1.-.3*wetW;gloss=.18+.35*wetW;
+   if(wall&&vI2.x>0.){float j=1.-step(.06,fract(y/.62))*step(.035,fract((u+step(.5,fract(y/1.24))*.9)/1.8));alb*=1.-.45*j;
+    /* (2026-12-21) street grime on the rusticated base: soot, dirty runs, and old posters pasted between the shops */
+    alb*=.72+.3*N4.r;alb*=1.-.3*smoothstep(.4,.8,N6.r)*smoothstep(4.,1.5,y);
+    float pc=floor(u/1.15),ph=hash(vec2(pc,sd*.19+3.));vec2 pq=vec2(fract(u/1.15),(y-1.15)/1.25);
+    float torn=smoothstep(.62,.8,N1.b+.3*pq.y);
+    if(ph>.78&&pq.x>.08&&pq.x<.92&&pq.y>0.&&pq.y<1.&&torn<.5){
+     vec3 pcl=mix(mix(vec3(.75,.70,.58),vec3(.62,.20,.16),step(.5,fract(ph*7.))),vec3(.20,.30,.45),step(.75,fract(ph*13.)));
+     float band=step(.62,pq.y)*step(pq.y,.80)+step(.25,pq.y)*step(pq.y,.30)*step(.2,pq.x)*step(pq.x,.8);
+     alb=mix(pcl,vec3(.08),band*.7)*(.55+.35*N1.r);gloss=.12;}}
+   wetW=smoothstep(1.1+.5*N4.g,.2,y);alb*=1.-.35*wetW;gloss=.18+.35*wetW;
   }else if(kind<2.5){alb*=.7+.5*N1.r;
   }else if(kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
   }else if(kind<4.5){ /* marble: veining, soot in the hollows */
@@ -630,7 +658,60 @@ const tail=[halo(V3(),.9,0xff2a1a,.9),halo(V3(),.9,0xff2a1a,.9)],headH=[halo(V3(
 let envRT=null;
 new THREE.GLTFLoader().load('../rush/car/countach.glb',r=>{const o=r.scene;o.rotation.y=Math.PI;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
  o.scale.setScalar(4.87/Math.max(bb.max.z-bb.min.z,bb.max.x-bb.min.x));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
- w.traverse(m=>{if(m.isMesh&&m.material){m.material.envMapIntensity=1.4;if(envRT)m.material.envMap=envRT.texture;m.material.needsUpdate=true}});carG.add(w)});
+ w.traverse(m=>{if(m.isMesh&&m.material){m.material.envMapIntensity=1.4;if(envRT)m.material.envMap=envRT.texture;if(m.material.roughness!==undefined)m.material.roughness*=.7;m.material.needsUpdate=true}});carG.add(w);carRain(w)});
+
+
+/* ============================ rain on the car (2026-12-21) ============================
+   The car's upper surfaces are sampled once (rays straight down onto the body). On them: splashes — tiny crowns where drops
+   land, lit like the ground splashes by the lanterns — and beads of water that only show where they mirror a lantern,
+   twinkling as drops land and run off; at speed they live shorter and creep back along the body. */
+const carRainU={uSpd:{value:0}};
+const carSplashMat=new THREE.ShaderMaterial({uniforms:Object.assign(carRainU,U),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:COMMON+`attribute vec3 nrm;attribute vec2 sd;uniform float uSpd;varying float a;
+ void main(){float life=fract(sd.x+uTime*(2.2+uSpd*.03)*sd.y),k=clamp(life*5.,0.,1.);
+  vec3 n=normalize(mat3(modelMatrix)*nrm);vec4 w=modelMatrix*vec4(position,1.);vec3 p=w.xyz;float ang=sd.x*77.;
+  p+=n*(.006+.05*4.*k*(1.-k)*sd.y)+vec3(sin(ang),0.,cos(ang))*k*.05;
+  vec3 dif=vec3(0.),spc=vec3(0.);lamps(p,vec3(0.,1.,0.),normalize(cameraPosition-p),0.,dif,spc,0.);
+  vec4 vv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*vv;gl_PointSize=clamp(16.*sd.y/max(.1,-vv.z),1.5,4.5);
+  a=(1.-k)*(.30+1.1*min(length(dif),2.5)+.8*uFlash);}`,
+ fragmentShader:`uniform float uHdr;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.82,.88,.95)*a*(1.-r)*uHdr,1.);}`});
+const carBeadMat=new THREE.ShaderMaterial({uniforms:Object.assign({},carRainU,U),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:COMMON+`attribute vec3 nrm;attribute vec2 sd;uniform float uSpd;varying float a;
+ void main(){float life=fract(sd.x+uTime*(.05+uSpd*.012)*(.6+.8*sd.y));
+  vec4 w=modelMatrix*vec4(position+vec3(0.,0.,-life*min(uSpd*.004,.12)),1.);vec3 p=w.xyz+normalize(mat3(modelMatrix)*nrm)*.004;
+  vec3 n=normalize(mat3(modelMatrix)*nrm+vec3(sin(sd.x*91.),0.,cos(sd.x*53.))*.35);vec3 v=normalize(cameraPosition-p);
+  vec3 g=vec3(0.);
+  for(int i=0;i<${NL};i++){vec4 L=uLamps[i];vec3 l=L.xyz-p;float d2=dot(l,l);if(d2>1400.)continue;l*=inversesqrt(d2);
+   g+=LAMP*L.w/(1.+d2*.16)*pow(max(dot(reflect(-l,n),v),0.),16.)*3.;}
+  g+=vec3(.5,.56,.7)*uFlash*pow(max(n.y,0.),4.)+vec3(.04,.045,.055);
+  vec4 vv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*vv;gl_PointSize=clamp(7.*(.6+.6*sd.y)/max(.1,-vv.z),1.2,3.);
+  a=min(dot(g,vec3(.33)),3.)*smoothstep(0.,.1,life)*(1.-smoothstep(.75,1.,life));}`,
+ fragmentShader:`uniform float uHdr;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.9,.92,.96)*a*(1.-r*r)*uHdr,1.);}`});
+const carRainPts=[];
+function carRain(w){
+ const p0=carG.position.clone(),r0=carG.rotation.y;carG.position.set(0,0,0);carG.rotation.y=0;carG.updateMatrixWorld(true);
+ /* the car's meshes are quantized (normalized integer positions), which this three.js version's raycaster does not decode:
+    sample the triangles directly instead — area-weighted points on upward-facing faces, then keep only those on top
+    (within 4 cm of the highest point found in their 5 cm cell), i.e. what rain can reach */
+ const den=(a)=>{const il=a.isInterleavedBufferAttribute,arr=il?a.data.array:a.array,st=il?a.data.stride:a.itemSize,of=il?a.offset:0;
+  const k=!a.normalized?1:arr instanceof Int16Array?1/32767:arr instanceof Uint16Array?1/65535:arr instanceof Int8Array?1/127:arr instanceof Uint8Array?1/255:1;
+  return (i,c)=>Math.max(arr[i*st+of+c]*k,a.normalized?-1:-1e30)};
+ const tris=[];let tot=0;const A=V3(),B=V3(),C=V3(),e1=V3(),e2=V3();
+ w.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,pa=g.attributes.position;if(!pa)return;const get=den(pa),ix=g.index?g.index.array:null,nT=(ix?ix.length:pa.count)/3;
+  const P=(v,o)=>o.set(get(v,0),get(v,1),get(v,2)).applyMatrix4(m.matrixWorld);
+  for(let t=0;t<nT;t++){const a=ix?ix[t*3]:t*3,b=ix?ix[t*3+1]:t*3+1,c=ix?ix[t*3+2]:t*3+2;P(a,A);P(b,B);P(c,C);
+   e1.subVectors(B,A);e2.subVectors(C,A);const n=e1.clone().cross(e2);const ar=n.length()/2;if(ar<1e-7)continue;n.normalize();if(n.y<0)n.negate();if(n.y<.3)continue;
+   tot+=ar;tris.push([tot,A.clone(),B.clone(),C.clone(),n])}});
+ const raw=[];for(let k=0;k<30000&&tris.length;k++){const r=rnd()*tot;let lo=0,hi=tris.length-1;while(lo<hi){const md=(lo+hi)>>1;if(tris[md][0]<r)lo=md+1;else hi=md}
+  const T=tris[lo];let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v}const q=T[1].clone().addScaledVector(e1.subVectors(T[2],T[1]),u).addScaledVector(e2.subVectors(T[3],T[1]),v);if(q.y>.45)raw.push([q,T[4]])}
+ const top=new Map(),key=q=>Math.round(q.x/.05)+','+Math.round(q.z/.05);for(const [q] of raw){const k=key(q);top.set(k,Math.max(top.get(k)??-9,q.y))}
+ const hits=raw.filter(([q])=>q.y>top.get(key(q))-.04);
+ carG.position.copy(p0);carG.rotation.y=r0;carG.updateMatrixWorld(true);
+ if(!hits.length)return;
+ const mk=(n,mat,jit)=>{const P=[],N=[],S=[];for(let i=0;i<n;i++){const [q,nn]=hits[(rnd()*hits.length)|0];P.push(q.x+rr(-jit,jit),q.y,q.z+rr(-jit,jit));N.push(nn.x,nn.y,nn.z);S.push(rnd(),rr(.6,1.2))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('nrm',new THREE.Float32BufferAttribute(N,3));g.setAttribute('sd',new THREE.Float32BufferAttribute(S,2));
+  const o=new THREE.Points(g,mat);o.frustumCulled=false;o.renderOrder=6;carG.add(o);carRainPts.push(o);return o};
+ mk(700,carSplashMat,.02);mk(5000,carBeadMat,.02);window.__carRainN=hits.length}
 
 /* ============================ input, handling (same model as the grey box) ============================ */
 const key={};addEventListener('keydown',e=>{key[e.code]=true;if(e.code==='KeyR')restart();if(['ArrowUp','ArrowDown','Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{key[e.code]=false});
@@ -746,7 +827,7 @@ function renderFrame(dt){lampDt=dt;stormStep(dt);
  const side=V3(Math.cos(car.h),0,-Math.sin(car.h));
  for(let k=0;k<2;k++){const s=k?1:-1;tail[k].position.set(car.x-Math.sin(car.h)*2.35+side.x*.72*s,.82,car.z-Math.cos(car.h)*2.35+side.z*.72*s);headH[k].position.set(car.x+Math.sin(car.h)*2.3+side.x*.7*s,.72,car.z+Math.cos(car.h)*2.3+side.z*.7*s)}
  pickLamps();
- rain.visible=splash.visible=!!fxOn.rain;rainMat.uniforms.uVel.value.set(car.vx,0,car.vz);rainMat.uniforms.uCam.value.copy(camera.position);splashMat.uniforms.uCam.value.copy(camera.position);
+ rain.visible=splash.visible=!!fxOn.rain;for(const o of carRainPts)o.visible=!!fxOn.rain;carRainU.uSpd.value=Math.hypot(car.vx,car.vz);rainMat.uniforms.uVel.value.set(car.vx,0,car.vz);rainMat.uniforms.uCam.value.copy(camera.position);splashMat.uniforms.uCam.value.copy(camera.position);
  camera.updateMatrixWorld();
  /* 1 · mirror image for the wet ground, half resolution (every other frame at low quality) */
  U.uReflOn.value=fxOn.refl;
