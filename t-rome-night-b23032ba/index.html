@@ -466,6 +466,18 @@ function toMesh(B,mat){const g=new THREE.BufferGeometry();g.setAttribute('positi
  g.setAttribute('color',new THREE.Float32BufferAttribute(B.col,3));g.setAttribute('inf',new THREE.Float32BufferAttribute(B.inf,4));g.setAttribute('inf2',new THREE.Float32BufferAttribute(B.inf2,4));
  g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;return m}
 const M4=()=>new THREE.Matrix4();
+/* (2026-12-21) the whole street is modelled now, so the city is cut into 60 m pieces along the road, each frustum-culled
+   on its own (main view and mirror), and triangles under 0.12 m² (mouldings, brackets, pots…) are only drawn within DETAIL_D. */
+const CHUNK=60,DETAIL_D=190,chunks=[];
+function buildChunks(){const m=new Map(),p=CITY.pos;
+ for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
+  const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),k=zc*2+(ar<.12&&z<1050?1:0);
+  if(!m.has(k))m.set(k,[]);m.get(k).push(t/9)}
+ for(const [k,ts] of m){const g=new THREE.BufferGeometry(),n=ts.length*3;
+  for(const [name,src,w] of[['position',CITY.pos,3],['normal',CITY.nrm,3],['color',CITY.col,3],['inf',CITY.inf,4],['inf2',CITY.inf2,4]]){const a=new Float32Array(n*w);let o=0;
+   for(const t of ts)for(let q=t*3*w,e=q+3*w;q<e;q++)a[o++]=src[q];g.setAttribute(name,new THREE.BufferAttribute(a,w))}
+  g.computeBoundingSphere();const me=new THREE.Mesh(g,cityMat);me.userData.detail=!!(k&1);chunks.push(me);scene.add(me)}}
+function cullDetail(){for(const c of chunks)if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=Math.abs(b.center.z-camera.position.z)<DETAIL_D+CHUNK/2}}
 
 /* ---------- the street kit: Roman palazzi ---------- */
 const PLASTER=[[.78,.50,.26],[.70,.36,.22],[.82,.66,.40],[.80,.74,.60],[.74,.48,.38],[.66,.52,.36],[.84,.58,.34]];
@@ -517,7 +529,9 @@ function palazzo(i0,i1,side){
    string courses, quoins, a stepped cornice and a tiled eave, chimneys; real openings with reveals, glass with rooms
    behind, wooden shutters open / ajar / shut; and the clutter of a Roman street: drainpipes, AC units, cables, signs,
    plants. Grime follows the geometry: stain decals under every sill, balcony and the cornice. */
-const HERO={z0:-75,z1:235};
+const HERO={z0:-75,z1:1045};   // (2026-12-21, later) owner approved the look: now the whole Corso
+const lastLamp={1:-999,'-1':-999};   // never more than one palazzo without a lantern on either side
+const FACADES=[];                // what stands where, so cables only hang between two real walls
 const ROMA=[[.80,.55,.30],[.72,.38,.24],[.86,.70,.44],[.82,.62,.46],[.66,.30,.20],[.88,.78,.58],[.76,.50,.36],[.84,.60,.36]];
 const SHUT=[[.16,.27,.17],[.20,.30,.20],[.30,.20,.12],[.24,.25,.22],[.15,.22,.24]];
 const TRAV=[.76,.71,.60],SOOT=[.30,.29,.28];
@@ -672,14 +686,15 @@ function palazzo2(i0,i1,side){
  lbox(-fr/2,fr/2,gH+.4,gH+.43,0,.05,[.05,.05,.05],[3,0,0,0]);
  if(rnd()<.4){const cu=rr(-fr/2+1,fr/2-1),q=L(cu,0,-1.2);putGeo(CYL,q.x,Ht+.32+rise*.6+.4,q.z,0,.35,.05,.35,[.75,.75,.72],3,1.1)}
  /* wall lantern on an iron bracket */
- if(rnd()<.7){const cu=ops.find(o=>o.type==='door');const lu=cu?(cu.u1+.8):0,y=6.1;
+ if(rnd()<.7||p.z-lastLamp[side]>26){lastLamp[side]=p.z;const cu=ops.find(o=>o.type==='door');const lu=cu?(cu.u1+.8):0,y=6.1;
   lbox(lu-.03,lu+.03,y+.35,y+.43,0,.6,IRON,[3,0,0,0]);const LP=L(lu,0,1.0);
   box(CITY,LP,t,.18,.18,y-.32,y+.3,[0,0,0],[5,0,0,0]);box(CITY,LP,t,.24,.24,y+.3,y+.42,IRON,[3,0,0,0]);LAMPS.push(V3(LP.x,y,LP.z))}
  /* contact shadow along the foot of the wall */
  const e0=L(-fr/2,0,.2),e1=L(fr/2,0,.2);aoLine(e0.x,e0.z,e1.x,e1.z,1.6,.55);
- return {fr,Ht,p,t,no,o0}}
+ FACADES.push({side,i0,i1,Ht});return {fr,Ht,p,t,no,o0}}
 /* cables strung across the street between facades, sagging */
-function heroCables(){for(let z=HERO.z0+12;z<HERO.z1-5;z+=rr(14,26)){const i=nearestIdx(0,z),p=P[i],n=NM[i],w=HW[i]+SW,y=rr(7.5,10.5),sag=rr(.5,1.1),dz=rr(-4,4);
+function heroCables(){const wallAt=(i,sd)=>FACADES.find(f=>f.side===sd&&i>=f.i0+2&&i<=f.i1-2&&f.Ht>12);
+ for(let z=HERO.z0+12;z<HERO.z1-5;z+=rr(14,26)){let i=0;while(i<N-1&&P[i].z<z)i++;if(!wallAt(i,1)||!wallAt(i,-1))continue;const p=P[i],n=NM[i],w=HW[i]+SW,y=rr(7.5,10.5),sag=rr(.5,1.1),dz=rr(-4,4);
  const A=V3(p.x+n.x*w,y,p.z+n.z*w),B=V3(p.x-n.x*w,y+rr(-1,1),p.z-n.z*w+dz);const K=16;
  for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K;const a=A.clone().lerp(B,f0),b=A.clone().lerp(B,f1);a.y-=sag*4*f0*(1-f0);b.y-=sag*4*f1*(1-f1);
   const d=b.clone().sub(a),l=d.length();d.normalize();const s=V3(0,1,0).cross(d).normalize(),u2=d.clone().cross(s);
@@ -784,7 +799,7 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0);
 function palazzoVenezia(){const A=V3(0,0,1);box(CITY,V3(-62,0,1135),A,60,22,0,22,[.62,.50,.38],[0,33,0,0],[6,4.8,4.6,22]);
  for(let k=0;k<30;k++)box(CITY,V3(-40.5,0,1078+k*4),A,.8,.6,22,23.6,[.62,.50,.38],[1,0,0,0]);aoLine(-40,1075,-40,1195,2,.5)}
 /* square lamps on Piazza Venezia */
-function squareLamps(){for(const [x,z] of[[-22,1060],[50,1060],[-22,1110],[50,1110],[-30,1160],[58,1160]]){
+function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-30,425],[-30,465],[-50,445],[-22,1060],[50,1060],[-22,1110],[50,1110],[-30,1160],[58,1160]]){
  addGeo(CITY,new THREE.CylinderGeometry(.14,.2,6,8),M4().makeTranslation(x,3,z),IRON,[3,0,0,0]);
  for(const s of[-1,1]){box(CITY,V3(x+s*.9,0,z),V3(1,0,0),.18,.18,5.7,6.3,[0,0,0],[5,0,0,0]);LAMPS.push(V3(x+s*.9,5.9,z))}
  box(CITY,V3(x,0,z),V3(1,0,0),1.1,.06,6,6.08,IRON,[3,0,0,0]);aoBlob(x,z,1.5,.5)}}
@@ -912,7 +927,7 @@ function build(){
  for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(openZone(c.x+n.x*side*5,c.z+n.z*side*5)&&P[i].z>1040)continue;
   box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&P[i].z<1040)box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
  const aoT=new THREE.CanvasTexture(aoC);aoT.minFilter=THREE.LinearMipmapLinearFilter;U.uAO.value=aoT;
- cityMesh=toMesh(CITY,cityMat);scene.add(cityMesh);
+ buildChunks();
  const rg=ribbonGeo(w=>w,w=>-w,.02,true);roadMesh=new THREE.Mesh(rg,roadMat);roadMesh.frustumCulled=false;scene.add(roadMesh);
  /* pavements raised on both sides, and the paved squares */
  const swg=[ribbonGeo(w=>w,w=>w+SW+.4,.17),ribbonGeo(w=>-w-SW-.4,w=>-w,.17)];for(const g of swg){const m=new THREE.Mesh(g,slabMat);m.frustumCulled=false;scene.add(m)}
@@ -1088,7 +1103,7 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
  mirrorCam.updateMatrixWorld();mirrorCam.projectionMatrix.copy(camera.projectionMatrix);
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
-function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);
+function renderFrame(dt){cullDetail();lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
  let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*4.5);
