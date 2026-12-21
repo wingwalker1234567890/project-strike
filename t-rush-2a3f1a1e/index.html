@@ -1424,7 +1424,12 @@ function romaScene(){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aE',new THREE.Float32BufferAttribute(ae,1));g.setIndex(idx);g.computeVertexNormals();
   const cob=cvs(256,256,(x,w,h)=>{x.fillStyle='#5b5650';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<16;c++){const v=70+Math.random()*30|0;x.fillStyle=`rgb(${v},${v-4},${v-9})`;x.fillRect(c*16+((r%2)*8)+1,r*16+1,14,14)}});
   cob.wrapS=cob.wrapT=THREE.RepeatWrapping;
-  ROMAW.roadMat=new THREE.MeshStandardMaterial({map:cob,color:C(0xb4aca2),roughness:.86,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  const nrm=(()=>{const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),im=x.createImageData(n,n),hgt=new Float32Array(n*n);
+   for(let y=0;y<n;y++)for(let X=0;X<n;X++){const r=y>>4,cx=((X-((r%2)*8))%16+16)%16,cy=y%16;const e=Math.min(cx,15-cx,cy,15-cy);hgt[y*n+X]=Math.min(1,e/3.2)*(.85+.15*Math.sin(X*.7+y*1.3))}
+   for(let y=0;y<n;y++)for(let X=0;X<n;X++){const dx=hgt[y*n+((X+1)%n)]-hgt[y*n+((X-1+n)%n)],dy=hgt[((y+1)%n)*n+X]-hgt[((y-1+n)%n)*n+X];const l=Math.hypot(dx*2.2,dy*2.2,1),o=(y*n+X)*4;
+    im.data[o]=(-dx*2.2/l*.5+.5)*255;im.data[o+1]=(dy*2.2/l*.5+.5)*255;im.data[o+2]=(1/l*.5+.5)*255;im.data[o+3]=255}
+   x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=maxAni;return t})();
+  ROMAW.roadMat=new THREE.MeshStandardMaterial({map:cob,normalMap:nrm,normalScale:new THREE.Vector2(.9,.9),color:C(0xb4aca2),roughness:.8,envMapIntensity:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   /* wet: fountains (Trevi, Barcaccia, Rotonda, Navona's three, St Peter's two) and a few hollows along the way */
   const WD=[[272,-78,16],[196,-628,11],[-262,72,10],[-552,78,11],[-552,131,12],[-552,186,11],[-1905,-300,13],[-1905,-215,13]];
   for(const gi of [3,5,7,8]){const k=Math.round((RM.gates[gi-1]+RM.gates[gi])/2);WD.push([P[k].x,P[k].z,9])}
@@ -1515,11 +1520,19 @@ float wetAt(){float w=0.;for(int k=0;k<${WD.length};k++){float d=length(vWw.xz-w
   root.traverse(o=>{if(!o.isMesh)return;let top=o;while(top.parent&&top.parent!==root)top=top.parent;const nm=top.name||'';
    o.castShadow=false;o.receiveShadow=true;o.matrixAutoUpdate=false;
    for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);romaMat(m)}
+   if(/^\d/.test(nm)&&!/Pini|Azalee|scavi|Sostruzioni|Riva|Lampioni/.test(nm))o.material=Array.isArray(o.material)?o.material.map(romaFlood):romaFlood(o.material);
    o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
    ROMAW.meshes.push({o,b,far:!/^(Roma|Folla|Parcheggio)/.test(nm)})});
   {let bm=null;root.traverse(o=>{if(o.isMesh&&!bm){const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&m.name==='Basalto'&&m.map)bm=m}});if(bm&&ROMAW.roadMat){ROMAW.roadMat.map=bm.map;ROMAW.roadMat.color=C(0x8c8780);ROMAW.roadMat.needsUpdate=true}}
   scene.add(root);ROMAW.root=root;romaCull(true);ROMAW.ready=true;window.__romaInfo={meshes:ROMAW.meshes.length,mats:seen.size}
  }catch(e){$('load').textContent='罗马城没有载入成功（'+(e&&e.message||e)+'），请刷新页面再试';console.error(e)}})()}
+/* dusk floodlights: as in Rome at that hour, the monuments are lit warm from below, the ordinary buildings are not */
+const ROMAFL=new Map();
+function romaFlood(m){if(ROMAFL.has(m))return ROMAFL.get(m);const f=m.clone();const prev=m.onBeforeCompile;
+ f.onBeforeCompile=sh=>{if(prev)prev(sh);
+  sh.vertexShader='varying float vFlY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlY=(modelMatrix*vec4(position,1.)).y;');
+  sh.fragmentShader='varying float vFlY;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*(.16+.34*(1.-smoothstep(0.,38.,vFlY)));')};
+ const k=(m.customProgramCacheKey?m.customProgramCacheKey():'')+'|flood';f.customProgramCacheKey=()=>k;ROMAFL.set(m,f);return f}
 /* the model's own looks, as in the owner's Rome build: stone stays matt, columns and the Four Rivers fountain keep their tones */
 function romaMat(m){m.side=THREE.DoubleSide;m.envMapIntensity=.45;
  if(!m.roughnessMap){m.roughness=.89;m.metalness=0;if(m.normalMap)m.normalScale.set(.55,.55)}
@@ -1557,12 +1570,38 @@ function romaSkyline(){const W=4096,H=512,c=document.createElement('canvas');c.w
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
  m.position.set(-450,0,150);m.renderOrder=-.5;m.frustumCulled=false;scene.add(m)}
 if(ROMA)romaSkyline();
+/* rows of Roman palazzi (ochre, terracotta, cream; shutters, cornices, tiled roofs; a few windows lit), with domes and bell
+   towers, painted here; a cylinder just beyond the drawn city that moves with the camera, so the horizon is always town */
+function romaRoofs(){const W=4096,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const fogc=[226,160,138];const mixf=(rgb,f)=>`rgb(${rgb.map((v,i)=>Math.round(v*(1-f)+fogc[i]*f)).join(',')})`;
+ const walls=[[214,160,96],[196,108,70],[224,150,122],[232,200,150],[200,132,86],[180,96,66],[226,176,120]];
+ const row=(base,hmin,hmax,haze,detail)=>{for(let u=-40;u<W+40;){const w=140+rnd()*200,h=hmin+rnd()*(hmax-hmin),top=H-base-h,col=walls[rnd()*walls.length|0];
+   x.fillStyle=mixf(col,haze);x.fillRect(u,top,w+1,h+base);
+   /* roof: a darker band of tiles, sometimes a low pitched top */
+   x.fillStyle=mixf([120,62,44],haze);x.fillRect(u,top-6,w+1,8);if(rnd()<.4){x.beginPath();x.moveTo(u,top-5);x.lineTo(u+w/2,top-18-rnd()*8);x.lineTo(u+w,top-5);x.fill()}
+   if(detail){x.fillStyle=mixf([245,225,190],haze);x.fillRect(u,top+4,w,3);/* cornice */
+    const cols=Math.max(2,Math.floor(w/34)),rows=Math.max(3,Math.floor(h/52));
+    for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const wx=u+10+k*(w-20)/cols,wy=top+22+r*(h-30)/rows;const lit=rnd()<.12;
+     x.fillStyle=lit?mixf([255,206,120],haze*.5):mixf([58,48,44],haze);x.fillRect(wx,wy,14,22);if(!lit&&rnd()<.6){x.fillStyle=mixf([76,92,66],haze);x.fillRect(wx-5,wy,5,22);x.fillRect(wx+14,wy,5,22)}}}
+   u+=w}};
+ const dome=(u,base,R,haze)=>{x.fillStyle=mixf([150,140,132],haze);x.beginPath();x.ellipse(u,base,R,R*1.05,0,Math.PI,0);x.fill();x.fillRect(u-R*.9,base,R*1.8,R*.45);
+  x.fillStyle=mixf([230,215,190],haze);x.fillRect(u-R*.12,base-R*1.05-R*.35,R*.24,R*.38);x.beginPath();x.arc(u,base-R*1.45,R*.12,0,7);x.fill()};
+ const tower=(u,base,h,haze)=>{x.fillStyle=mixf([206,150,104],haze);x.fillRect(u,base-h,26,h);x.fillStyle=mixf([60,45,40],haze);for(let k=0;k<3;k++)x.fillRect(u+6,base-h+14+k*28,14,18);x.fillStyle=mixf([120,62,44],haze);x.beginPath();x.moveTo(u-3,base-h);x.lineTo(u+13,base-h-26);x.lineTo(u+29,base-h);x.fill()};
+ row(60,260,330,.6,false);
+ for(let k=0;k<3;k++)dome(400+k*1300+rnd()*400,H-330,70+rnd()*40,.55);
+ for(let k=0;k<2;k++)tower(1000+k*2000+rnd()*400,H-310,170+rnd()*60,.5);
+ row(0,200,280,.42,true);
+ const gr=x.createLinearGradient(0,H-70,0,H);gr.addColorStop(0,'rgba(232,170,140,0)');gr.addColorStop(1,'rgba(232,170,140,1)');x.fillStyle=gr;x.fillRect(0,H-70,W,70);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;const R=Math.max(950,ROMAD[1]+150),HM=45;t.repeat.x=Math.round(2*Math.PI*R/(4096*HM/512));t.anisotropy=maxAni;
+ const g=new THREE.CylinderGeometry(R,R,HM,128,1,true);g.translate(0,HM/2-3,0);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.05,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
+ m.renderOrder=-.4;m.frustumCulled=false;scene.add(m);ROMAW.roofs=m}
 /* hide what is far from the camera (the landmarks reach further than the street blocks); shadows only from what is near */
 const ROMAD=[[300,520],[380,700],[460,900],[520,1050]][QL];
 function romaCull(force){const cp=camera.position;for(const e of ROMAW.meshes){const d=e.b.distanceToPoint(cp);const v=d<(e.far?ROMAD[1]:ROMAD[0]);e.o.visible=v;if(v||force)e.o.castShadow=d<(QL>=2?110:70)}}
 window.__romaCull=(x,y,z)=>{const s=camera.position.clone();camera.position.set(x,y,z);romaCull(true);camera.position.copy(s)};
-function romaTick(dt){ROMAW.water.value+=dt;if(ROMASKY)ROMASKY.sk.position.copy(camera.position);if(!ROMAW.meshes.length)return;ROMAW.t-=dt;if(ROMAW.t<=0){ROMAW.t=.2;romaCull(false)}}
-if(ROMA)romaScene();
+function romaTick(dt){ROMAW.water.value+=dt;if(ROMASKY)ROMASKY.sk.position.copy(camera.position);if(ROMAW.roofs)ROMAW.roofs.position.set(camera.position.x,0,camera.position.z);if(!ROMAW.meshes.length)return;ROMAW.t-=dt;if(ROMAW.t<=0){ROMAW.t=.2;romaCull(false)}}
+if(ROMA){romaScene();romaRoofs()}
 /* ---------- cars ---------- */
 const M={glass:new THREE.MeshPhysicalMaterial({color:C(0x0c1118),metalness:.3,roughness:.06,clearcoat:1,clearcoatRoughness:.05}),
  dark:new THREE.MeshStandardMaterial({color:C(0x161618),roughness:.6,metalness:.2}),
@@ -1710,7 +1749,7 @@ const AICOL=[0xe8b512,0xe9e9ec,0x18181b,0xd8571b,0x2f8a5a],AINAME=['Marco','Elis
 const TRCOL=[0x8a8f99,0x3d4a66,0xc9c2b0,0x5a2f3a,0x2f5a4a,0xdedede,0x2a2a30,0x7a5a2a,0x9a2a22,0x4a6a8a];
 const LANES=[-5.3,0,5.3];
 let cars=[],player=null,mode='race',diff=1,sel=0,state='load',prevState='',raceT=0,count=0,LAPS=3,shake=0,camMode=0,autoGas=true;
-let romaSt=0,score=0,takedowns=0,bust=0,driftTotal=0,heatCool=0,finishOrder=0,resultT=0,muted=false;
+let romaSt=0,romaCardN=0,score=0,takedowns=0,bust=0,driftTotal=0,heatCool=0,finishOrder=0,resultT=0,muted=false;
 
 function newCar(kind,st,color){const m=makeCar(color,kind);scene.add(m.g);
  return {kind,st,m,pos:new THREE.Vector3(),y:0,h:0,vx:0,vz:0,vl:0,vfp:0,idx:0,prog:0,off:0,steer:0,drifting:false,nitro:.35,boosting:false,wreck:0,spin:0,roll:0,pitch:0,slp:0,rr:0,vy:0,air:0,gy:0,sPv:0,sRv:0,ax:0,ay:0,
@@ -1732,7 +1771,7 @@ function paintUI(){const st=CARS[sel],can=!st.model||!!PAINTMAT[st.model],cur=ca
  $('paintNote').textContent=can?'第一个是原厂颜色':'这台车的车身是一整张贴图，不能改颜色'}
 
 function setup(){
- clearCars();makePlayer();romaSt=0;styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=mode==='cop'?1.5:3;finishOrder=0;window.__gyroCenter();resultT=0;shake=0;
+ clearCars();makePlayer();romaSt=0;romaCardN=0;styleCR=0;raceT=0;score=0;takedowns=0;bust=0;driftTotal=0;heatCool=mode==='cop'?1.5:3;finishOrder=0;window.__gyroCenter();resultT=0;shake=0;
  if(mode==='race'){
   const slots=[];for(let r=0;r<3;r++)for(const l of[-3.2,3.2])slots.push([(ROMA?RS0:N)-12-r*7,l]);let a=0;
   for(let s=0;s<6;s++){const [i,l]=slots[s];
@@ -2183,6 +2222,11 @@ function drawSL(r,boost){const I=clamp((r-.55)/.4,0,1)*.55+(boost?.6:0);const W=
  for(const p of SLp){p.r+=p.v*sp*.016*(.3+p.r);if(p.r>1.05){p.r=.32+Math.random()*.1;p.a=Math.random()*6.283}
   const r0=D*p.r,r1=r0+D*(.06+.16*I)*p.v,ca=Math.cos(p.a),sa=Math.sin(p.a);const al=I*Math.min(1,(p.r-.32)*3)*.55;
   x.strokeStyle=boost?`rgba(190,225,255,${al})`:`rgba(255,250,240,${al*.8})`;x.lineWidth=p.w*(boost?1.6:1);x.beginPath();x.moveTo(cx+ca*r0,cy+sa*r0);x.lineTo(cx+ca*r1,cy+sa*r1);x.stroke()}}
+const ROMAIT=['Piazza Venezia · Altare della Patria','Colosseo','Arco di Costantino','Foro Romano','Fontana di Trevi','Piazza di Spagna','Pantheon','Piazza Navona',"Castel Sant'Angelo",'Piazza San Pietro'];
+let romaCardT=null;
+function romaCard(k){let el=$('lmCard');if(!el){el=document.createElement('div');el.id='lmCard';el.innerHTML='<b></b><i></i>';document.body.appendChild(el);
+  const st=document.createElement('style');st.textContent='#lmCard{position:fixed;left:50%;top:12%;transform:translate(-50%,-14px);opacity:0;transition:opacity .45s,transform .45s;pointer-events:none;z-index:30;text-align:center;padding:10px 26px 12px;border-radius:6px;background:linear-gradient(90deg,rgba(20,14,12,0),rgba(20,14,12,.62) 18%,rgba(20,14,12,.62) 82%,rgba(20,14,12,0));color:#fff}#lmCard.on{opacity:1;transform:translate(-50%,0)}#lmCard b{display:block;font-size:clamp(20px,3.4vw,34px);letter-spacing:.12em;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.5)}#lmCard i{display:block;margin-top:2px;font-style:normal;font-size:clamp(11px,1.5vw,15px);letter-spacing:.28em;color:#f2c879;text-transform:uppercase}#lmCard:before{content:"";display:block;width:56px;height:2px;margin:0 auto 6px;background:#f2c879}';document.head.appendChild(st)}
+ el.querySelector('b').textContent=RM.names[k];el.querySelector('i').textContent=ROMAIT[k]||'';el.classList.add('on');clearTimeout(romaCardT);romaCardT=setTimeout(()=>el.classList.remove('on'),3200)}
 function pop(t,col){const d=document.createElement('div');d.className='pop';d.textContent=t;d.style.color=col;$('pops').appendChild(d);setTimeout(()=>d.remove(),1400)}
 const heat=()=>Math.min(5,1+Math.floor(raceT/40));
 
@@ -2219,6 +2263,7 @@ function update(dt){
   const psp=Math.hypot(player.vx,player.vz);
   if(near&&psp<14)bust=Math.min(1,bust+dt*.45*near);else bust=Math.max(0,bust-dt*(dmin>40?.35:.15));
   if(bust>=1)finish(false);else if(raceT>=180||ROMA&&player.idx>=RF)finish(true)}
+ if(ROMA&&player&&state==='run'){const g=RM.gates;if(romaCardN===0&&raceT>.3){romaCard(0);romaCardN=1}while(romaCardN<g.length&&player.idx>=g[romaCardN]-140){romaCard(romaCardN);romaCardN++}}
  if(ROMA&&player&&(state==='run'||state==='done')){const g=RM.gates;while(romaSt<g.length-1&&player.idx>=g[romaSt+1]){romaSt++;if(romaSt<g.length-1)pop('第 '+(romaSt+1)+' 站 · '+RM.names[romaSt],'#ffd24a');else pop('圣彼得广场 · 终点','#ffd24a')}}
  if(state==='done'){resultT-=dt;if(resultT<=0)finish(true)}
  updParts(dt)}
@@ -2395,7 +2440,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
  camH+=wrapA(c.h-camH)*Math.min(1,dt*(VR.on?2.2:c.drifting?2.6:6));
  const fx=Math.sin(camH),fz=Math.cos(camH);
  if(camMode===2){const hx=Math.sin(c.h),hz=Math.cos(c.h);camera.position.set(c.pos.x+hx*.4,c.y+1.1,c.pos.z+hz*.4);camera.lookAt(c.pos.x+hx*20,c.y+1+c.slp*20,c.pos.z+hz*20)}
- else{camA+=(clamp((c.ax||0)*.05,-.6,1.4)-camA)*Math.min(1,dt*2.2);const want=(camMode?10:5.1)+sp*.024+camA,hg0=(camMode?3.8:1.8)-Math.min(.3,sp*.004);
+ else{camA+=(clamp((c.ax||0)*.05,-.6,1.4)-camA)*Math.min(1,dt*2.2);const want=ROMA?(camMode?10:5.1)+sp*.024+camA:(camMode?10:6.6)+sp*.04+camA,hg0=ROMA?(camMode?3.8:1.8)-Math.min(.3,sp*.004):(camMode?3.8:2.3)-Math.min(.45,sp*.006);/* closer camera in Rome only (owner 2026-12-21) */
    /* owner 2026-12-09: the chase camera passed through other cars. Walk the line from the car back to the camera; if it
       enters another car's box (with a margin), pull the camera in in front of it, then ease back out once it is clear */
    let lim=want;for(const o of cars){if(o===c||!o.alive||!o.m)continue;const dx0=o.pos.x-c.pos.x,dz0=o.pos.z-c.pos.z;if(dx0*dx0+dz0*dz0>(want+8)**2)continue;
@@ -2413,7 +2458,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
  if(shake>.01){camera.position.x+=rnd(-1,1)*shake*.4;camera.position.y+=rnd(-1,1)*shake*.3;shake*=Math.exp(-6*dt)}
  /* kerb rumble: the car chatters on the red-white kerbs */
  onKerb=!VR.on&&state==='run'&&KB[c.idx]&&Math.abs(c.off)>HW-1.95&&sp>6&&c.air<=0;if(onKerb){const tt=performance.now()/1000,f=sp/1.5;camera.position.y+=(Math.sin(tt*f*6.283)>0?.022:-.022)*Math.min(1,sp/25);c.sRv+=rnd(-1,1)*.9*dt*60*.05;c.sPv+=rnd(-1,1)*.5*dt*60*.05}
- const fov=55+sp*.22+(c.boosting?18:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*(c.boosting?7:3));camera.updateProjectionMatrix();
+ const fov=ROMA?55+sp*.22+(c.boosting?18:0):60+sp*.26+(c.boosting?22:0);camera.fov+=(fov-camera.fov)*Math.min(1,dt*(c.boosting?7:3));camera.updateProjectionMatrix();
  /* speed blur strength: starts at about half of top speed, more with nitro; focused on the road far ahead */
  const bt=camMode===2?0:clamp((sp/c.st.max-.42)/.58,0,1)*.05+(c.boosting?.04:0);blurS+=(bt-blurS)*Math.min(1,dt*4);
  {const v=new THREE.Vector3(c.pos.x+Math.sin(c.h)*60,c.y+1,c.pos.z+Math.cos(c.h)*60).project(camera);blurC.set(clamp(v.x*.5+.5,.2,.8),clamp(v.y*.5+.5,.3,.8))}}
@@ -2628,6 +2673,7 @@ function loop(now){requestAnimationFrame(loop);const rawDt=(now-last)/1000;const
  if(player){updCam(dt);xmTick(dt);if(ROMA)romaTick(dt);sky.position.copy(camera.position);
   sun.target.position.set(player.pos.x,player.y,player.pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN,700)}
  if(VR.on&&player&&state!=='menu')vrRender();
+ else if(ROMA&&BLR&&BLR.grade&&QL>=1){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);const u=BLR.grade.uniforms;u.s.value=blurS;u.c.value.copy(blurC);u.tm.value=performance.now()/1000%100;renderer.render(BLR.gsc,BLR.cam)}
  else if(BLR&&QL>=1&&blurS>.004){renderer.setRenderTarget(BLR.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);BLR.mat.uniforms.s.value=blurS;BLR.mat.uniforms.c.value.copy(blurC);renderer.render(BLR.sc,BLR.cam)}
  else renderer.render(scene,camera)}
 /* owner 2026-12-09 speed feel: radial motion blur at high speed. The scene goes into an (anti-aliased) offscreen image, then a
@@ -2639,7 +2685,26 @@ const BLR=(()=>{try{const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
   fragmentShader:'uniform sampler2D t;uniform float s;uniform vec2 c;varying vec2 vU;void main(){vec2 d=vU-c;float w=smoothstep(.1,.65,length(d*vec2(1.5,1.)));vec4 a=vec4(0.);for(int i=0;i<8;i++){a+=texture2D(t,vU-d*(s*w*float(i)/7.));}gl_FragColor=a/8.;}'});
  const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);q.frustumCulled=false;const sc=new THREE.Scene();sc.add(q);
  addEventListener('resize',()=>{const z=renderer.getDrawingBufferSize(new THREE.Vector2());rt.setSize(z.x,z.y)});
- return {rt,mat,sc,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)}}catch(e){return null}})();
+ let grade=null,gsc=null;
+ if(ROMA){grade=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},s:{value:0},c:{value:new THREE.Vector2(.5,.56)},px:{value:new THREE.Vector2(1/sz.x,1/sz.y)},tm:{value:0}},depthTest:false,depthWrite:false,toneMapped:false,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D t;uniform float s,tm;uniform vec2 c,px;varying vec2 vU;
+  float lum(vec3 x){return dot(x,vec3(.299,.587,.114));}
+  void main(){vec2 d=vU-c;float w=smoothstep(.1,.65,length(d*vec2(1.5,1.)));vec3 a=vec3(0.);
+   for(int i=0;i<6;i++)a+=texture2D(t,vU-d*(s*w*float(i)/5.)).rgb;a/=6.;
+   /* soft glow: the bright parts bleed a little light round them */
+   vec3 g=vec3(0.);for(int i=0;i<8;i++){float an=float(i)*.785+.39;vec2 o=vec2(cos(an),sin(an))*px*9.;vec3 q=(texture2D(t,clamp(vU+o,0.,1.)).rgb+texture2D(t,clamp(vU+o*2.3,0.,1.)).rgb)*.5;g+=max(q-vec3(.78),0.);}
+   a+=g*.045;
+   /* grade: contrast curve, a little more colour, warm highlights and cool shadows */
+   float l=lum(a);a=mix(vec3(l),a,1.12);a=mix(a,a*a*(3.-2.*a),.32);
+   a+=vec3(.035,.014,-.02)*smoothstep(.45,1.,l)+vec3(-.018,-.004,.024)*(1.-smoothstep(0.,.45,l));
+   /* vignette and fine film grain */
+   vec2 v=vU-.5;a*=1.-.34*dot(v*vec2(1.15,1.),v*vec2(1.15,1.))*1.6;
+   a+=(fract(sin(dot(vU*vec2(12.9898,78.233)+tm,vec2(1.,1.)))*43758.5453)-.5)*.022;
+   gl_FragColor=vec4(clamp(a,0.,1.),1.);}`});
+  const gq=new THREE.Mesh(new THREE.PlaneGeometry(2,2),grade);gq.frustumCulled=false;gsc=new THREE.Scene();gsc.add(gq);
+  addEventListener('resize',()=>{const z=renderer.getDrawingBufferSize(new THREE.Vector2());grade.uniforms.px.value.set(1/z.x,1/z.y)})}
+ return {rt,mat,sc,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),grade,gsc}}catch(e){return null}})();
 /* test hook: run the game logic for some seconds without drawing (headless checks of the Rome course) */
 window.__rushSim=(sec)=>{const n=Math.round(sec*120);for(let k=0;k<n&&state!=='over';k++){update(1/120);if(ROMA)romaTick(1/120)}for(const c of cars)sync(c);updHud();
  return {state,raceT:+raceT.toFixed(1),st:romaSt,cars:cars.map(c=>({k:c.kind,i:c.idx,p:Math.round(c.prog),off:+c.off.toFixed(2),v:Math.round(Math.hypot(c.vx,c.vz)*3.6),fin:c.finished,w:c.wreck>0}))}};
