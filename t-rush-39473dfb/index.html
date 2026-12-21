@@ -273,9 +273,19 @@ const skyVert='varying vec3 vP;void main(){vP=position;gl_Position=projectionMat
 const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:envU,vertexShader:skyVert,
  fragmentShader:ENVGL+'varying vec3 vP;void main(){vec3 d=normalize(vP);vec3 c=envAt(vec3(d.x,max(d.y,.02),d.z))*expo;gl_FragColor=vec4(pow(aces(c),vec3(1./2.2)),1.);}'}));
 sky.renderOrder=-1;scene.add(sky);
+/* Rome at dusk: Preetham sky model (three.js examples, MIT), low warm sun, the haze tinted to match */
+const ROMASKY=ROMA?(()=>{SUN.set(-.86,.075,.5).normalize();sky.visible=false;
+ const mk=sc=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{turbidity:{value:10},rayleigh:{value:3.2},mieCoefficient:{value:.007},mieDirectionalG:{value:.86},sunPosition:{value:SUN.clone().multiplyScalar(4e5)},up:{value:new THREE.Vector3(0,1,0)}},
+  vertexShader:"\n\t\tuniform vec3 sunPosition;\n\t\tuniform float rayleigh;\n\t\tuniform float turbidity;\n\t\tuniform float mieCoefficient;\n\t\tuniform vec3 up;\n\n\t\tvarying vec3 vWorldPosition;\n\t\tvarying vec3 vSunDirection;\n\t\tvarying float vSunfade;\n\t\tvarying vec3 vBetaR;\n\t\tvarying vec3 vBetaM;\n\t\tvarying float vSunE;\n\n\t\t// constants for atmospheric scattering\n\t\tconst float e = 2.71828182845904523536028747135266249775724709369995957;\n\t\tconst float pi = 3.141592653589793238462643383279502884197169;\n\n\t\t// wavelength of used primaries, according to preetham\n\t\tconst vec3 lambda = vec3( 680E-9, 550E-9, 450E-9 );\n\t\t// this pre-calcuation replaces older TotalRayleigh(vec3 lambda) function:\n\t\t// (8.0 * pow(pi, 3.0) * pow(pow(n, 2.0) - 1.0, 2.0) * (6.0 + 3.0 * pn)) / (3.0 * N * pow(lambda, vec3(4.0)) * (6.0 - 7.0 * pn))\n\t\tconst vec3 totalRayleigh = vec3( 5.804542996261093E-6, 1.3562911419845635E-5, 3.0265902468824876E-5 );\n\n\t\t// mie stuff\n\t\t// K coefficient for the primaries\n\t\tconst float v = 4.0;\n\t\tconst vec3 K = vec3( 0.686, 0.678, 0.666 );\n\t\t// MieConst = pi * pow( ( 2.0 * pi ) / lambda, vec3( v - 2.0 ) ) * K\n\t\tconst vec3 MieConst = vec3( 1.8399918514433978E14, 2.7798023919660528E14, 4.0790479543861094E14 );\n\n\t\t// earth shadow hack\n\t\t// cutoffAngle = pi / 1.95;\n\t\tconst float cutoffAngle = 1.6110731556870734;\n\t\tconst float steepness = 1.5;\n\t\tconst float EE = 1000.0;\n\n\t\tfloat sunIntensity( float zenithAngleCos ) {\n\t\t\tzenithAngleCos = clamp( zenithAngleCos, -1.0, 1.0 );\n\t\t\treturn EE * max( 0.0, 1.0 - pow( e, -( ( cutoffAngle - acos( zenithAngleCos ) ) / steepness ) ) );\n\t\t}\n\n\t\tvec3 totalMie( float T ) {\n\t\t\tfloat c = ( 0.2 * T ) * 10E-18;\n\t\t\treturn 0.434 * c * MieConst;\n\t\t}\n\n\t\tvoid main() {\n\n\t\t\tvec4 worldPosition = modelMatrix * vec4( position, 1.0 );\n\t\t\tvWorldPosition = worldPosition.xyz;\n\n\t\t\tgl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );\n\t\t\tgl_Position.z = gl_Position.w; // set z to camera.far\n\n\t\t\tvSunDirection = normalize( sunPosition );\n\n\t\t\tvSunE = sunIntensity( dot( vSunDirection, up ) );\n\n\t\t\tvSunfade = 1.0 - clamp( 1.0 - exp( ( sunPosition.y / 450000.0 ) ), 0.0, 1.0 );\n\n\t\t\tfloat rayleighCoefficient = rayleigh - ( 1.0 * ( 1.0 - vSunfade ) );\n\n\t\t\t// extinction (absorbtion + out scattering)\n\t\t\t// rayleigh coefficients\n\t\t\tvBetaR = totalRayleigh * rayleighCoefficient;\n\n\t\t\t// mie coefficients\n\t\t\tvBetaM = totalMie( turbidity ) * mieCoefficient;\n\n\t\t}",fragmentShader:"\n\t\tvarying vec3 vWorldPosition;\n\t\tvarying vec3 vSunDirection;\n\t\tvarying float vSunfade;\n\t\tvarying vec3 vBetaR;\n\t\tvarying vec3 vBetaM;\n\t\tvarying float vSunE;\n\n\t\tuniform float mieDirectionalG;\n\t\tuniform vec3 up;\n\n\t\tconst vec3 cameraPos = vec3( 0.0, 0.0, 0.0 );\n\n\t\t// constants for atmospheric scattering\n\t\tconst float pi = 3.141592653589793238462643383279502884197169;\n\n\t\tconst float n = 1.0003; // refractive index of air\n\t\tconst float N = 2.545E25; // number of molecules per unit volume for air at 288.15K and 1013mb (sea level -45 celsius)\n\n\t\t// optical length at zenith for molecules\n\t\tconst float rayleighZenithLength = 8.4E3;\n\t\tconst float mieZenithLength = 1.25E3;\n\t\t// 66 arc seconds -> degrees, and the cosine of that\n\t\tconst float sunAngularDiameterCos = 0.999956676946448443553574619906976478926848692873900859324;\n\n\t\t// 3.0 / ( 16.0 * pi )\n\t\tconst float THREE_OVER_SIXTEENPI = 0.05968310365946075;\n\t\t// 1.0 / ( 4.0 * pi )\n\t\tconst float ONE_OVER_FOURPI = 0.07957747154594767;\n\n\t\tfloat rayleighPhase( float cosTheta ) {\n\t\t\treturn THREE_OVER_SIXTEENPI * ( 1.0 + pow( cosTheta, 2.0 ) );\n\t\t}\n\n\t\tfloat hgPhase( float cosTheta, float g ) {\n\t\t\tfloat g2 = pow( g, 2.0 );\n\t\t\tfloat inverse = 1.0 / pow( 1.0 - 2.0 * g * cosTheta + g2, 1.5 );\n\t\t\treturn ONE_OVER_FOURPI * ( ( 1.0 - g2 ) * inverse );\n\t\t}\n\n\t\tvoid main() {\n\n\t\t\tvec3 direction = normalize( vWorldPosition - cameraPos );\n\n\t\t\t// optical length\n\t\t\t// cutoff angle at 90 to avoid singularity in next formula.\n\t\t\tfloat zenithAngle = acos( max( 0.0, dot( up, direction ) ) );\n\t\t\tfloat inverse = 1.0 / ( cos( zenithAngle ) + 0.15 * pow( 93.885 - ( ( zenithAngle * 180.0 ) / pi ), -1.253 ) );\n\t\t\tfloat sR = rayleighZenithLength * inverse;\n\t\t\tfloat sM = mieZenithLength * inverse;\n\n\t\t\t// combined extinction factor\n\t\t\tvec3 Fex = exp( -( vBetaR * sR + vBetaM * sM ) );\n\n\t\t\t// in scattering\n\t\t\tfloat cosTheta = dot( direction, vSunDirection );\n\n\t\t\tfloat rPhase = rayleighPhase( cosTheta * 0.5 + 0.5 );\n\t\t\tvec3 betaRTheta = vBetaR * rPhase;\n\n\t\t\tfloat mPhase = hgPhase( cosTheta, mieDirectionalG );\n\t\t\tvec3 betaMTheta = vBetaM * mPhase;\n\n\t\t\tvec3 Lin = pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * ( 1.0 - Fex ), vec3( 1.5 ) );\n\t\t\tLin *= mix( vec3( 1.0 ), pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * Fex, vec3( 1.0 / 2.0 ) ), clamp( pow( 1.0 - dot( up, vSunDirection ), 5.0 ), 0.0, 1.0 ) );\n\n\t\t\t// nightsky\n\t\t\tfloat theta = acos( direction.y ); // elevation --> y-axis, [-pi/2, pi/2]\n\t\t\tfloat phi = atan( direction.z, direction.x ); // azimuth --> x-axis [-pi/2, pi/2]\n\t\t\tvec2 uv = vec2( phi, theta ) / vec2( 2.0 * pi, pi ) + vec2( 0.5, 0.0 );\n\t\t\tvec3 L0 = vec3( 0.1 ) * Fex;\n\n\t\t\t// composition + solar disc\n\t\t\tfloat sundisk = smoothstep( sunAngularDiameterCos, sunAngularDiameterCos + 0.00002, cosTheta );\n\t\t\tL0 += ( vSunE * 19000.0 * Fex ) * sundisk;\n\n\t\t\tvec3 texColor = ( Lin + L0 ) * 0.04 + vec3( 0.0, 0.0003, 0.00075 );\n\n\t\t\tvec3 retColor = pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );\n\n\t\t\tgl_FragColor = vec4( retColor, 1.0 );\n\n\t\t\t#include <tonemapping_fragment>\n\t\t\t#include <encodings_fragment>\n\n\t\t}"}));m.scale.setScalar(sc);return m};
+ const sk=mk(9000);sk.renderOrder=-1;sk.frustumCulled=false;scene.add(sk);
+ sun.color=C(0xffa45c);sun.intensity=2.35;scene.children.forEach(o=>{if(o.isHemisphereLight){o.color=C(0x8e9cc6);o.groundColor=C(0x6e4a36);o.intensity=.62}});
+ scene.fog.color.setRGB(.74,.62,.58);renderer.toneMappingExposure=.92;
+ return {sk,mk}})():null;
 const acesJ=x=>Math.min(1,Math.max(0,(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14)));
 {const H=[.5,.55,.63].map(v=>Math.pow(acesJ(v*EXPO),1/2.2));scene.fog.color.setRGB(H[0],H[1],H[2])}
-function buildEnv(){const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:envU,vertexShader:skyVert,
+function buildEnv(){if(ROMASKY){const es=new THREE.Scene();es.add(ROMASKY.mk(50));const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0,.1,200).texture;pm.dispose();return}
+ const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:envU,vertexShader:skyVert,
   fragmentShader:ENVGL+'varying vec3 vP;void main(){vec3 d=normalize(vP);vec3 c=d.y>0.?envAt(d):mix(vec3(.16,.17,.12),vec3(.3,.32,.35),smoothstep(-.3,0.,d.y));gl_FragColor=vec4(min(c,vec3(30.)),1.);}'})));
  const crt=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
  new THREE.CubeCamera(.1,200,crt).update(renderer,es);scene.environment=crt.texture}
@@ -1376,21 +1386,90 @@ function romaScene(){
   const tex=cvs(1024,192,(x,w,h)=>{x.fillStyle='#14365f';x.fillRect(0,0,w,h);x.fillStyle='#ff6a2b';x.fillRect(0,h-24,w,24);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
    let fs=100;const font=f=>'bold '+f+'px "PingFang SC","Microsoft YaHei",sans-serif';x.font=font(fs);while(fs>40&&x.measureText('PROJECT RUSH · ROMA 起点').width>w-110){fs-=4;x.font=font(fs)}x.fillText('PROJECT RUSH · ROMA 起点',w/2,h/2-8)});
   const fm=new THREE.MeshStandardMaterial({map:tex,roughness:.7}),b=new THREE.Mesh(new THREE.BoxGeometry(2*W+1.7,1.9,.3),[pm,pm,pm,pm,fm,fm]);b.position.y=7.3;b.castShadow=true;g.add(b);scene.add(g)}
- /* yellow chevrons on the road (as in the owner's Rome build): which way the route goes at every junction */
- {const pos=[],idx=[],v=[-.49,-.56,0,.41,.49,-.56,.49,-.23,0,.82,-.49,-.23];
-  for(let i=RS0+8;i<RF-4;i+=RM.barriers?10:5){const p=P[i],d=T[i],a=Nm[i],b=pos.length/3;
-   for(let k=0;k<v.length;k+=2){const s=1.25;pos.push(p.x+a.x*v[k]*s+d.x*v[k+1]*s,.075,p.z+a.z*v[k]*s+d.z*v[k+1]*s)}
-   for(const j of[0,1,4,0,4,5,1,2,3,1,3,4])idx.push(b+j)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:C(0xffba39),roughness:.6,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));m.receiveShadow=true;scene.add(m)}
+ /* the race surface: darker cobbles from kerb to kerb, white edge lines, grid boxes (the paving around stays light);
+    wet patches where water would lie: round the fountains, in the gutters, in a few hollows */
+ {const A=Math.max(0,RS0-45),B=N-1,pos=[],uv=[],ae=[],idx=[],lp=[],li=[];let v=0;const OV=new Set(RM.ov||[]);
+  for(let i=A;i<=B;i++){const p=P[i],a=Nm[i],w=RM.pts[i][2];v+=i>A?step:0;
+   pos.push(p.x+a.x*w,-.06,p.z+a.z*w,p.x,-.06,p.z,p.x-a.x*w,-.06,p.z-a.z*w);uv.push(0,v/2.2,w/2.2,v/2.2,2*w/2.2,v/2.2);ae.push(1,0,1);
+   const ln=OV.has(i)||OV.has(i+1);
+   for(const sd of[1,-1]){const o=w-.35;lp.push(p.x+a.x*sd*(o+.11),ln?-9:-.055,p.z+a.z*sd*(o+.11),p.x+a.x*sd*(o-.11),ln?-9:-.055,p.z+a.z*sd*(o-.11))}
+   if(i<B){if(!OV.has(i)&&!OV.has(i+1)){const k=(i-A)*3;idx.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4)}
+    const q=(i-A)*4;if(!ln)li.push(q,q+1,q+4,q+1,q+5,q+4,q+2,q+3,q+6,q+3,q+7,q+6)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aE',new THREE.Float32BufferAttribute(ae,1));g.setIndex(idx);g.computeVertexNormals();
+  const cob=cvs(256,256,(x,w,h)=>{x.fillStyle='#5b5650';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let c=0;c<16;c++){const v=70+Math.random()*30|0;x.fillStyle=`rgb(${v},${v-4},${v-9})`;x.fillRect(c*16+((r%2)*8)+1,r*16+1,14,14)}});
+  cob.wrapS=cob.wrapT=THREE.RepeatWrapping;
+  ROMAW.roadMat=new THREE.MeshStandardMaterial({map:cob,color:C(0xb4aca2),roughness:.86,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  /* wet: fountains (Trevi, Barcaccia, Rotonda, Navona's three, St Peter's two) and a few hollows along the way */
+  const WD=[[272,-78,16],[196,-628,11],[-262,72,10],[-552,78,11],[-552,131,12],[-552,186,11],[-1905,-300,13],[-1905,-215,13]];
+  for(const gi of [3,5,7,8]){const k=Math.round((RM.gates[gi-1]+RM.gates[gi])/2);WD.push([P[k].x,P[k].z,9])}
+  const wetU={value:WD.map(d=>new THREE.Vector3(d[0],d[1],d[2]))};
+  ROMAW.roadMat.onBeforeCompile=sh=>{sh.uniforms.wetD=wetU;
+   sh.vertexShader='attribute float aE;varying float vE;varying vec3 vWw;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=aE;vWw=(modelMatrix*vec4(position,1.)).xyz;');
+   sh.fragmentShader=`uniform vec3 wetD[${WD.length}];varying float vE;varying vec3 vWw;
+float whs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(whs(i),whs(i+vec2(1,0)),f.x),mix(whs(i+vec2(0,1)),whs(i+vec2(1,1)),f.x),f.y);}
+float wetAt(){float w=0.;for(int k=0;k<${WD.length};k++){float d=length(vWw.xz-wetD[k].xy);w=max(w,1.-smoothstep(wetD[k].z*.45,wetD[k].z,d));}
+ float n=wvn(vWw.xz*.22)*.55+wvn(vWw.xz*.9)*.3+wvn(vWw.xz*3.1)*.15;
+ float gut=smoothstep(.78,.97,vE)*smoothstep(.5,.62,wvn(vWw.xz*.05+3.7));
+ return smoothstep(.42,.58,max(w*(.55+n*.7),gut*(.35+n)));}
+`+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat wet=wetAt();diffuseColor.rgb*=mix(1.,.36,wet);')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.1,wet);')};
+  ROMAW.roadMat.customProgramCacheKey=()=>'romaRoadWet';
+  const road=new THREE.Mesh(g,ROMAW.roadMat);road.receiveShadow=true;scene.add(road);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lg.setIndex(li);lg.computeVertexNormals();
+  const lm=new THREE.MeshStandardMaterial({color:C(0xeeeeea),roughness:.55,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
+  const lines=new THREE.Mesh(lg,lm);lines.receiveShadow=true;scene.add(lines);
+  /* grid boxes: an open white bracket for each of the six slots */
+  const gp=[],gi=[];const quad=(cx,cz,tx,tz,nx,nz,al,ac,l,w)=>{const b=gp.length/3,X=cx+tx*al+nx*ac,Z=cz+tz*al+nz*ac;
+   for(const [u,q] of[[-l/2,-w/2],[l/2,-w/2],[l/2,w/2],[-l/2,w/2]])gp.push(X+tx*u+nx*q,-.05,Z+tz*u+nz*q);gi.push(b,b+1,b+2,b,b+2,b+3)};
+  for(let r=0;r<3;r++)for(const l of[-3.2,3.2]){const i=RS0-12-r*7,p=P[i],t=T[i],n=Nm[i];quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.6,0,.2,2.4);quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.1,-1.1,1.2,.2);quad(p.x+n.x*l,p.z+n.z*l,t.x,t.z,n.x,n.z,1.1,1.1,1.2,.2)}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));gg.setIndex(gi);gg.computeVertexNormals();scene.add(new THREE.Mesh(gg,lm))}
  if(RM.barriers&&RM.barriers.length){const tex=cvs(256,64,(x,w,h)=>{x.fillStyle='#b9b4aa';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=150+Math.random()*60|0;x.fillStyle=`rgba(${v},${v-4},${v-10},.5)`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}
    for(let k=0;k<8;k++){x.fillStyle=k%2?'#f1efe9':'#c8231e';x.fillRect(k*32,0,32,15)}x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,h-6,w,6)});
   const sh=new THREE.Shape();sh.moveTo(-.3,0);sh.lineTo(.3,0);sh.lineTo(.3,.08);sh.lineTo(.12,.3);sh.lineTo(.1,.85);sh.lineTo(-.1,.85);sh.lineTo(-.12,.3);sh.lineTo(-.3,.08);sh.lineTo(-.3,0);
   const g=new THREE.ExtrudeGeometry(sh,{depth:2.38,bevelEnabled:false});g.translate(0,0,-1.19);
   {const uv=g.attributes.uv,pos=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getZ(i)+1.19)/2.38,1-pos.getY(i)/.85)}
-  const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({map:tex,roughness:.85}),RM.barriers.length),m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1);
-  RM.barriers.forEach(([x,z,h],k)=>{qq.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2-h);m4.compose(new THREE.Vector3(x,0,z),qq,one);im.setMatrixAt(k,m4)});
-  im.castShadow=im.receiveShadow=true;scene.add(im)}
+  const BW=RM.barriers,BT=RM.barriers.filter(b=>b[4]);
+  const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({map:tex,roughness:.85}),Math.max(1,BW.length)),m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),Y1=new THREE.Vector3(0,1,0),v3=new THREE.Vector3();
+  /* each piece faces the road: its local +x points at the track */
+  const put=(mesh,k,x,y,z,h,sd,sc)=>{qq.setFromAxisAngle(Y1,Math.PI/2-h+(sd<0?Math.PI:0));m4.compose(v3.set(x,y,z),qq,sc||one);mesh.setMatrixAt(k,m4)};
+  BW.forEach(([x,z,h,sd],k)=>put(im,k,x,0,z,h,sd));im.castShadow=im.receiveShadow=true;scene.add(im);
+  /* tyre walls on the outside of the bends: stacks of three, every other stack painted red and white */
+  if(BT.length){const tg=new THREE.CylinderGeometry(.3,.3,.25,14,1,true),gs=[];for(let k=0;k<3;k++){const c=tg.clone();c.translate(0,.14+k*.27,0);gs.push(c)}
+   const stack=merge(gs);stack.computeVertexNormals();
+   const tb=new THREE.InstancedMesh(stack,new THREE.MeshStandardMaterial({color:C(0x18181a),roughness:.95,side:THREE.DoubleSide}),BT.length*8),
+         tr=new THREE.InstancedMesh(stack,new THREE.MeshStandardMaterial({color:C(0xd8302a),roughness:.8,side:THREE.DoubleSide}),BT.length*8);
+   let nb=0,nr=0;BT.forEach(([x,z,h,sd],k)=>{const tx=Math.cos(h),tz=Math.sin(h),ox=-Math.sin(h)*sd,oz=Math.cos(h)*sd;for(const o of[.8,1.45])for(const u of[-.93,-.31,.31,.93]){const red=((k*4+Math.round(u*1.6)+4)%8)<2&&o<1;put(red?tr:tb,red?nr++:nb++,x+tx*u+ox*o,0,z+tz*u+oz*o,h,sd)}});
+   tb.count=nb;tr.count=nr;tb.castShadow=tr.castShadow=true;scene.add(tb,tr)}
+  /* debris fence over the barriers on the straights, with banners on it */
+  let bt;{const fe=cvs(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='rgba(60,62,64,.85)';x.lineWidth=2;for(let k=-w;k<w*2;k+=12){x.beginPath();x.moveTo(k,0);x.lineTo(k+h,h);x.stroke();x.beginPath();x.moveTo(k,h);x.lineTo(k+h,0);x.stroke()}x.fillStyle='#4a4d50';x.fillRect(0,0,6,h)});
+   const fm=new THREE.MeshStandardMaterial({map:fe,transparent:true,alphaTest:.2,side:THREE.DoubleSide,roughness:.6,metalness:.4,depthWrite:false});
+   const fg=new THREE.PlaneGeometry(2.4,2.4);fg.rotateY(Math.PI/2);fg.translate(0,.85+1.2,0);
+   const FB=BW.filter((b,k)=>{const nx=BW[k+1],pv=BW[k-1];return (nx&&nx[5]===b[5]+1&&nx[3]===b[3])||(pv&&pv[5]===b[5]-1&&pv[3]===b[3])});
+   const fi=new THREE.InstancedMesh(fg,fm,Math.max(1,FB.length));FB.forEach(([x,z,h,sd],k)=>put(fi,k,x,0,z,h,sd));scene.add(fi);
+   const words=[['PROJECT RUSH','#0f2f5c','#ffffff'],['ROMA','#8c1d18','#f4d06f'],['GRAN PREMIO DI ROMA','#f2efe8','#8c1d18'],['SPQR · ROMA','#1d1d1f','#d9b25a']];
+   bt=cvs(1024,512,(x,w,h)=>{words.forEach(([t,bg,fg2],k)=>{const y=k*128;x.fillStyle=bg;x.fillRect(0,y,w,128);x.fillStyle=fg2;x.font='bold 76px "Russo One","Arial Black",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,y+66);x.fillRect(0,y+6,w,5);x.fillRect(0,y+117,w,5)})});
+   const banners=[0,1,2,3].map(v=>{const g2=new THREE.PlaneGeometry(2.36,.72);const uv=g2.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,(3-v+uv.getY(i))/4);g2.rotateY(Math.PI/2);g2.translate(.04,1.38,0);
+     return new THREE.InstancedMesh(g2,new THREE.MeshStandardMaterial({map:bt,roughness:.7,side:THREE.DoubleSide}),Math.max(1,FB.length))});
+   const nbn=[0,0,0,0];FB.forEach(([x,z,h,sd,ty,k])=>{if(((k/6)|0)%3===2)return;const v=(((k/18)|0)+(sd>0?1:0))%4;put(banners[v],nbn[v]++,x,0,z,h,sd)});
+   banners.forEach((b,v)=>{b.count=nbn[v];b.receiveShadow=true;scene.add(b)})}
+  /* grandstands with spectators beside the start, the Colosseum straight and St Peter's Square */
+  if(RM.stands)for(const [x,z,h,sd] of RM.stands){const g3=new THREE.Group();g3.position.set(x,0,z);g3.rotation.y=Math.PI/2-h+(sd<0?Math.PI:0);
+   const Lg=30,rows=7,stone=new THREE.MeshStandardMaterial({color:C(0x9a9ea3),roughness:.8}),seat=new THREE.MeshStandardMaterial({color:C(0x1f4f8c),roughness:.6});
+   for(let r=0;r<rows;r++){const st=new THREE.Mesh(new THREE.BoxGeometry(1.1,.55,Lg),stone);st.position.set(-(.55+r*1.1),.3+r*.55,0);st.receiveShadow=st.castShadow=true;g3.add(st);
+    const sb=new THREE.Mesh(new THREE.BoxGeometry(.45,.12,Lg-.4),seat);sb.position.set(-(.75+r*1.1),.62+r*.55,0);g3.add(sb)}
+   const back=new THREE.Mesh(new THREE.BoxGeometry(.3,rows*.55+3.4,Lg),stone);back.position.set(-(rows*1.1+.2),(rows*.55+3.4)/2,0);back.castShadow=true;g3.add(back);
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(rows*1.1+1.6,.25,Lg+1),new THREE.MeshStandardMaterial({color:C(0xe9e6df),roughness:.5}));roof.position.set(-(rows*1.1)/2,rows*.55+3.4,0);roof.castShadow=true;g3.add(roof);
+   for(const zz of[-Lg/2,0,Lg/2]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,rows*.55+3.4,8),stone);post.position.set(-.2,(rows*.55+3.4)/2,zz);g3.add(post)}
+   const ban=new THREE.Mesh(new THREE.PlaneGeometry(Lg,1.1),new THREE.MeshStandardMaterial({map:bt,roughness:.7,side:THREE.DoubleSide}));{const uv=ban.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,(3+uv.getY(i))/4)}
+   ban.rotation.y=Math.PI/2;ban.position.set(.05,rows*.55+2.9,0);g3.add(ban);
+   /* spectators: simple figures in many shirt colours, some standing */
+   const body=new THREE.CylinderGeometry(.2,.24,.72,7);body.translate(0,.36,0);const head=new THREE.SphereGeometry(.13,8,6);head.translate(0,.86,0);const fig=merge([body.toNonIndexed(),head.toNonIndexed()]);fig.computeVertexNormals();
+   const n=rows*Math.floor((Lg-1)/.62),pm2=new THREE.InstancedMesh(fig,new THREE.MeshStandardMaterial({roughness:.8}),n),col=new THREE.Color();let k=0;
+   const shirts=[0xc8231e,0x1f4f8c,0xf2efe8,0xf4d06f,0x2a2a2c,0x3f7a3a,0xe07a2f,0x8a4fa0];
+   for(let r=0;r<rows;r++)for(let a=0;a<Math.floor((Lg-1)/.62);a++){if(Math.random()<.22)continue;m4.compose(v3.set(-(.85+r*1.1),.68+r*.55+(Math.random()<.15?.25:0),-Lg/2+.5+a*.62+(Math.random()-.5)*.15),qq.setFromAxisAngle(Y1,Math.PI/2+(Math.random()-.5)*.5),one);pm2.setMatrixAt(k,m4);pm2.setColorAt(k,col.set(shirts[Math.random()*shirts.length|0]).convertSRGBToLinear());k++}
+   pm2.count=k;pm2.castShadow=true;g3.add(pm2);g3.traverse(o=>{if(o.isMesh)o.receiveShadow=true});scene.add(g3)}
+ }
  (async()=>{try{
   const r=await fetch(RM.glb||'../rushroma/roma.glb');if(!r.ok)throw new Error('HTTP '+r.status);
   const total=+r.headers.get('content-length')||65e6;let buf;
@@ -1408,6 +1487,7 @@ function romaScene(){
    for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);romaMat(m)}
    o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
    ROMAW.meshes.push({o,b,far:!/^(Roma|Folla|Parcheggio)/.test(nm)})});
+  {let bm=null;root.traverse(o=>{if(o.isMesh&&!bm){const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&m.name==='Basalto'&&m.map)bm=m}});if(bm&&ROMAW.roadMat){ROMAW.roadMat.map=bm.map;ROMAW.roadMat.color=C(0x8c8780);ROMAW.roadMat.needsUpdate=true}}
   scene.add(root);ROMAW.root=root;romaCull(true);ROMAW.ready=true;window.__romaInfo={meshes:ROMAW.meshes.length,mats:seen.size}
  }catch(e){$('load').textContent='罗马城没有载入成功（'+(e&&e.message||e)+'），请刷新页面再试';console.error(e)}})()}
 /* the model's own looks, as in the owner's Rome build: stone stays matt, columns and the Four Rivers fountain keep their tones */
@@ -1427,11 +1507,31 @@ function romaMat(m){m.side=THREE.DoubleSide;
     float ripples=sin(q.x*13.+q.y*24.+uFiumi*4.+sin(q.z*9.-uFiumi))*cos(q.z*16.+uFiumi*2.);diffuseColor.rgb+=waterMask*(vec3(.008,.047,.062)+vec3(.088,.13,.14)*pow(max(0.,ripples),3.));`)};
   m.customProgramCacheKey=()=>'Navona.Fiumi'}
  m.needsUpdate=true}
+/* distant Rome all round, painted here (no photos): far hills, then roofs, domes, bell towers and stone pines; colours from
+   the dusk haze, warmer towards the sun. Beyond the model's edge the city never ends in empty ground. */
+function romaSkyline(){const W=4096,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const sunA=Math.atan2(SUN.z,SUN.x);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const tone=(u,dark)=>{const a=u/W*Math.PI*2-Math.PI,w=Math.pow(Math.max(0,Math.cos(a-sunA)),2);const r=(188+38*w)*dark,g=(160+12*w)*dark,b=(170-30*w)*dark;return `rgb(${r|0},${g|0},${b|0})`};
+ /* hills */
+ for(let u=0;u<W;u+=8){const h=60+40*Math.sin(u/W*Math.PI*6+1.3)+25*Math.sin(u/W*Math.PI*17)+12*rnd();x.fillStyle=tone(u,.97);x.fillRect(u,H-h-120,8,h+120)}
+ /* city roofline with landmarks */
+ for(let u=0;u<W;){const w=10+rnd()*34,h=40+rnd()*42;x.fillStyle=tone(u,.88);x.fillRect(u,H-h,w,h);
+  const r=rnd();if(r<.06){const R=10+rnd()*12;x.beginPath();x.arc(u+w/2,H-h-R*.35,R,Math.PI,0);x.fill();x.fillRect(u+w/2-2,H-h-R*1.35-10,4,12)}
+  else if(r<.11){x.fillRect(u+w/2-4,H-h-40-rnd()*30,8,60)}
+  else if(r<.2){const R=8+rnd()*10;x.beginPath();x.ellipse(u+w/2,H-h-12,R*1.6,R*.7,0,0,7);x.fill();x.fillRect(u+w/2-1,H-h-12,2,14)}
+  u+=w}
+ /* the bottom melts into the haze so it meets the ground */
+ const gr=x.createLinearGradient(0,H-60,0,H);gr.addColorStop(0,'rgba(190,158,148,0)');gr.addColorStop(1,'rgba(190,158,148,1)');x.fillStyle=gr;x.fillRect(0,H-60,W,60);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.anisotropy=maxAni;
+ const g=new THREE.CylinderGeometry(2700,2700,300,128,1,true);g.translate(0,120,0);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
+ m.position.set(-450,0,150);m.renderOrder=-.5;m.frustumCulled=false;scene.add(m)}
+if(ROMA)romaSkyline();
 /* hide what is far from the camera (the landmarks reach further than the street blocks); shadows only from what is near */
 const ROMAD=[[300,520],[380,700],[460,900],[520,1050]][QL];
 function romaCull(force){const cp=camera.position;for(const e of ROMAW.meshes){const d=e.b.distanceToPoint(cp);const v=d<(e.far?ROMAD[1]:ROMAD[0]);e.o.visible=v;if(v||force)e.o.castShadow=d<(QL>=2?110:70)}}
 window.__romaCull=(x,y,z)=>{const s=camera.position.clone();camera.position.set(x,y,z);romaCull(true);camera.position.copy(s)};
-function romaTick(dt){ROMAW.water.value+=dt;if(!ROMAW.meshes.length)return;ROMAW.t-=dt;if(ROMAW.t<=0){ROMAW.t=.2;romaCull(false)}}
+function romaTick(dt){ROMAW.water.value+=dt;if(ROMASKY)ROMASKY.sk.position.copy(camera.position);if(!ROMAW.meshes.length)return;ROMAW.t-=dt;if(ROMAW.t<=0){ROMAW.t=.2;romaCull(false)}}
 if(ROMA)romaScene();
 /* ---------- cars ---------- */
 const M={glass:new THREE.MeshPhysicalMaterial({color:C(0x0c1118),metalness:.3,roughness:.06,clearcoat:1,clearcoatRoughness:.05}),
@@ -2274,7 +2374,7 @@ function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
      if(Math.abs(px*ox+pz*oz)<L&&Math.abs(px*oz-pz*ox)<W&&c.y+1.1+(hg0-1.1)*t/want<o.y+H){lim=Math.max(1.6,t-.35);break}}}
    camD=lim<camD?lim:camD+(lim-camD)*Math.min(1,dt*1.8);const dist=Math.min(want,camD),hg=hg0+(want-dist)*.12;
    camera.position.set(c.pos.x-fx*dist,c.y+hg-c.slp*dist,c.pos.z-fz*dist);
-   if(ROMA){const n=nearest(camera.position.x,camera.position.z);if(n.i>=0){const p=P[n.i],q=Nm[n.i],d=(camera.position.x-p.x)*q.x+(camera.position.z-p.z)*q.z,m=HWA[n.i]+.5;if(Math.abs(d)>m){const k=Math.sign(d)*m-d;camera.position.x+=q.x*k;camera.position.z+=q.z*k}}}
+   if(ROMA){const n=nearest(camera.position.x,camera.position.z);if(n.i>=0){const p=P[n.i],q=Nm[n.i],d=(camera.position.x-p.x)*q.x+(camera.position.z-p.z)*q.z,m=HWA[n.i]-(RM.barriers?.4:-.5);if(Math.abs(d)>m){const k=Math.sign(d)*m-d;camera.position.x+=q.x*k;camera.position.z+=q.z*k}}}
    camera.lookAt(c.pos.x+fx*6,c.y+1.1+c.slp*6,c.pos.z+fz*6)}
  if(c.boosting&&!c.wasB){shake=Math.max(shake,.45);camKick=2.6}c.wasB=c.boosting;camKick*=Math.exp(-2.5*dt);
  if(camMode!==2&&camKick>.01){camera.position.x-=fx*camKick;camera.position.z-=fz*camKick}
