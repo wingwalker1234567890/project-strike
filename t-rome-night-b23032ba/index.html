@@ -62,7 +62,7 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
-<script src="stages.js?v=5"></script>
+<script src="stages.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -628,26 +628,27 @@ const FACADES=[];                // what stands where, so cables only hang betwe
 const ROMA=[[.80,.55,.30],[.72,.38,.24],[.86,.70,.44],[.82,.62,.46],[.66,.30,.20],[.88,.78,.58],[.76,.50,.36],[.84,.60,.36]];
 const SHUT=[[.16,.27,.17],[.20,.30,.20],[.30,.20,.12],[.24,.25,.22],[.15,.22,.24]];
 const TRAV=[.76,.71,.60],SOOT=[.30,.29,.28];
-function palazzo2(i0,i1,side,off=0){
+/* era 'med': the oldest lanes round the Pantheon: lower, narrower, some fronts of bare brick and tufa */
+function palazzo2(i0,i1,side,off=0,era=''){const med=era==='med';
  const im=Math.round((i0+i1)/2),p=P[im],t=T[im].clone(),n=NM[im].clone().multiplyScalar(side),w=HW[im];
  const fr=(i1-i0)*STEP,o0=w+SW+off,no=n.clone().negate(),UP=V3(0,1,0);
- const sd=1+((rnd()*900)|0),col=ROMA[(rnd()*ROMA.length)|0].map(c=>c*rr(.93,1.05)),stone=TRAV.map(c=>c*rr(.92,1.04));
- const style=(rnd()*6)|0;   // 0 rusticated base + pediments, 1 plain + cornices, 2 arcaded shops, 3 narrow tall, 4 modest, 5 with loggia attic
+ const sd=1+((rnd()*900)|0),colB=ROMA[(rnd()*ROMA.length)|0].map(c=>c*rr(.93,1.05)),stone=TRAV.map(c=>c*rr(.92,1.04)*(med?.8:1)),bare=med&&rnd()<.4,col=med?(bare?[[.46,.29,.20],[.48,.39,.29],[.42,.33,.25]]:[[.62,.42,.26],[.56,.33,.22],[.66,.50,.34],[.58,.45,.33]])[rnd()*3|0]:colB;
+ const style0=(rnd()*6)|0,style=med?(rnd()<.7?4:3):style0;   // 0 rusticated base + pediments, 1 plain + cornices, 2 arcaded shops, 3 narrow tall, 4 modest, 5 with loggia attic
  /* local frame: u along the street (centre of the frontage = 0), y up, d out of the wall towards the street */
  const L=(u,y,d)=>V3(p.x+n.x*o0+t.x*u+no.x*d,y,p.z+n.z*o0+t.z*u+no.z*d);
  const LN=(nu,ny,nd)=>V3(t.x*nu+no.x*nd,ny,t.z*nu+no.z*nd).normalize();
  const UW=(u,d)=>{const q=L(u,0,d);return q.x*(-no.z)+q.z*no.x};       // the shader's u on a wall facing the street
- const PL=[0,sd,1,0];
+ const PL=bare?[1,sd,0,0]:[0,sd,1,0],mk_=med?.76:1;
  const Q=(a,b,c,d,nr,cl,inf,inf2=[0,4,4,0])=>quad(CITY,a,b,c,d,nr,cl,inf,inf2);
  const lbox=(u0,u1,y0,y1,d0,d1,cl,inf,inf2=[0,4,4,0])=>box(CITY,L((u0+u1)/2,0,(d0+d1)/2),t,(u1-u0)/2,(d1-d0)/2,y0,y1,cl,inf,inf2);
  /* storeys */
- const gH=style===3?rr(4.2,4.8):rr(4.6,5.6),pn=rr(4.5,5.2),fu=rr(3.6,4.1),nUp=style===4?2+((rnd()*2)|0):style===3?4+((rnd()*2)|0):3+((rnd()*2)|0);
+ const gH=(style===3?rr(4.2,4.8):rr(4.6,5.6))*mk_,pn=rr(4.5,5.2)*mk_,fu=rr(3.6,4.1)*(med?.84:1),nUp=style===4?2+((rnd()*2)|0):style===3?(med?3:4)+((rnd()*2)|0):3+((rnd()*2)|0);
  const fl=[0,gH];let yy=gH+pn;fl.push(yy);for(let k=1;k<nUp;k++){yy+=k===nUp-1&&(style===0||style===5||rnd()<.4)?rr(2.8,3.2):fu;fl.push(yy)}
  const Ht=yy+.6,inf2W=[0,4,4,Ht],stoneBase=style===0||style===2;
  /* axes of windows */
  const edge=rr(1.1,1.8),nAx=Math.max(2,Math.round((fr-2*edge)/rr(3.2,4.1))),ax=(fr-2*edge)/nAx;
  const axU=j=>-fr/2+edge+ax*(j+.5)+rr(-.04,.04);
- const ww=Math.min(ax-1.2,rr(1.2,1.45));
+ const ww=Math.min(ax-1.2,rr(1.2,1.45)*(med?.78:1));
  const ops=[];   // openings {u0,u1,y0,y1,type,arch,lit,floor}
  const door=(nAx>=3?(nAx/2|0):((rnd()*nAx)|0));
  for(let j=0;j<nAx;j++){const uc=axU(j);
