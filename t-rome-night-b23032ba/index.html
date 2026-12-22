@@ -161,12 +161,12 @@ void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float 
   float a=L.w/(1.+d2*.16)*(1.-smoothstep(500.,1400.,d2));
   if(shad>.5&&dot(p.xz-uCarPos.xz,p.xz-uCarPos.xz)<900.){vec3 lp=L.xyz-p;float t=.95/max(lp.y,.6);vec3 q=p+lp*t;float pen=.10+.55*t*length(lp.xz)*.18;a*=1.-.88*carBox(q,pen,vec2(.92,2.25));}
   float nl=max(dot(n,l),0.);dif+=LAMP*a*nl;
-  vec3 h=normalize(l+v);spc+=LAMP*a*pow(max(dot(n,h),0.),mix(12.,160.,gloss))*gloss*mix(.5,2.5,gloss)*nl;}
+  if(gloss>.1){vec3 h=normalize(l+v);spc+=LAMP*a*pow(max(dot(n,h),0.),mix(12.,160.,gloss))*gloss*mix(.5,2.5,gloss)*nl;}}
  /* headlights: two cones from the car's nose */
  vec3 side=vec3(uCarDir.z,0.,-uCarDir.x);vec3 dir=normalize(uCarDir+vec3(0.,-.06,0.));
  for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=hp-p;float d2=dot(l,l);if(d2>6400.)continue;l*=inversesqrt(d2);
   float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(1.+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
-  dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}
+  dif+=HEAD*a*nl;if(gloss>.1){vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}}
 void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
  #ifdef LITE
  #define FLD uHazeF
@@ -184,7 +184,12 @@ void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
 const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
  vertexShader:`attribute vec4 ck;attribute vec2 iw;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vC=ck.rgb;float ks=floor(ck.a*65535.+.5),kd=floor(ks/1024.);vI=vec4(kd,ks-kd*1024.,iw);vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ fragmentShader:COMMON+`
+ #ifndef CLS
+ #define CLS 0
+ #endif
+ const bool C_WALL=CLS==0,C_STONE=CLS==1,C_GLASS=CLS==2,C_RAIL=CLS==3,PAINTED=false;   /* PAINTED: the old painted window grid, no wall uses it now */
+ uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
  vec3 rel(vec4 r,vec2 t,float lod){t.y=clamp(t.y,.006,.994);if(r.z<.99)t.x=clamp(t.x,.004,.996);return pow(texture2DLodEXT(uRelief,vec2(r.x+t.x*r.z,1.-(r.y+(1.-t.y)*r.w)),lod).rgb,vec3(2.2));}
@@ -196,7 +201,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417),N5=nz(vec2(u,y)*.07+sd*.53),N6=nz(vec2(u*1.9,y*.09)+sd*.61);
   float FWy=fwidth(y),FWu=fwidth(u);   /* all texture fetches and derivatives up here: never inside a per-pixel branch */
   bool wall=abs(n.y)<.5;
-  if(kind<.5){
+  if(C_WALL&&kind<.5){
    if(!wall){alb=vec3(.20,.085,.055)*(.7+.6*nz(vP.xz*.2).r);}
    else{
     float gH=vI2.x,fH=vI2.y,sp=vI2.z,top=vI2.w;
@@ -235,7 +240,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
      float mort=max(1.-step(.10,fract(bq.y)),1.-step(.06,fract(bq.x)))*(1.-smoothstep(.15,.35,FWy/.075));
      vec3 brick=mix(vec3(.42,.20,.12),vec3(.55,.30,.18),bh)*(.8+.3*N1.r);brick=mix(brick,vec3(.45,.42,.38),mort*.8);
      alb=mix(alb,brick,hole);alb*=1.-.45*rim;}
-    if(y>gH&&fi<nFl&&fi>=0.){
+    if(PAINTED&&y>gH&&fi<nFl&&fi>=0.){
      float h=hash(vec2(ci,fi)+sd*.731);
      float wx=step(.31,cu)*step(cu,.69),wy=step(.20,ff)*step(ff,.80-.08*step(nFl-1.,fi));
      float fr=step(.27,cu)*step(cu,.73)*step(.16,ff)*step(ff,.84-.08*step(nFl-1.,fi));
@@ -287,7 +292,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     /* damp base of the walls: rising damp with an uneven tide line, greenish grime in it */
     float tide=1.1+.7*N4.g;wetW=smoothstep(tide,tide-.6,y);alb=mix(alb,alb*vec3(.62,.66,.55),wetW);alb*=1.-.15*smoothstep(tide+.05,tide,y)*(1.-wetW);gloss=max(gloss,.25*wetW);
    }
-  }else if(kind<1.5){ /* travertine: pitted, banded, rusticated joints on the ground floor */
+  }else if(C_WALL&&kind<1.5){ /* travertine: pitted, banded, rusticated joints on the ground floor */
    alb*=.78+.3*N1.r+.15*N3.g;float pits=smoothstep(.62,.8,N4.a);alb*=1.-.35*pits;
    if(wall&&vI2.x>0.){float j=1.-step(.06,fract(y/.62))*step(.035,fract((u+step(.5,fract(y/1.24))*.9)/1.8));alb*=1.-.45*j;
     /* (2026-12-21) street grime on the rusticated base: soot, dirty runs, and old posters pasted between the shops */
@@ -299,10 +304,10 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
      float band=step(.62,pq.y)*step(pq.y,.80)+step(.25,pq.y)*step(pq.y,.30)*step(.2,pq.x)*step(pq.x,.8);
      alb=mix(pcl,vec3(.08),band*.7)*(.55+.35*N1.r);gloss=.12;}}
    wetW=smoothstep(1.1+.5*N4.g,.2,y);alb*=1.-.35*wetW;gloss=.18+.35*wetW;
-  }else if(kind<2.5){alb*=.7+.5*(wall?N1.r:nz(vP.xz*.35).r);
+  }else if(C_WALL&&kind<2.5){alb*=.7+.5*(wall?N1.r:nz(vP.xz*.35).r);
    if(vI.z>.5){float aa=1.-smoothstep(.05,.2,FWu/.21);alb*=1.-.35*aa*smoothstep(.3,.5,abs(fract(u/.21)-.5)*2.);alb*=1.-.25*aa*step(.85,fract(dot(vP,vec3(0.,1.,0.))/.28+.5*step(.5,fract(u/.42))));gloss=.25;}
-  }else if(kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
-  }else if(kind<4.5){ /* marble: veining, soot in the hollows */
+  }else if(C_WALL&&kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
+  }else if(C_STONE&&kind<4.5){ /* marble: veining, soot in the hollows */
    alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
    float dc=length(cameraPosition-vP);
    if(vI.z<.5){ /* weathered marble (from the owner's old pedestal) on statues, columns, steps and mouldings, projected from three sides;
@@ -330,8 +335,8 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
    if(wall&&vI.z>.5&&vI.z<1.5){}
    if(vI.w>1.5&&vI.z<.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
    if(vI.z<3.5||vI.z>8.5||vI.z<7.5)gloss=max(gloss,.15);
-  }else if(kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
-  }else if(kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
+  }else if(C_WALL&&kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
+  }else if(C_GLASS&&kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
    float h=hash(vec2(sd*.37,7.));vec2 q=vec2(fract(u/vI2.z),clamp(y/3.4,0.,1.));
    float sst=vI.z>.5?floor(vI2.x+.5):(h<.45?0.:h<.62?1.:2.);if(uDbg>8.5)sst=2.;
    if(sst<.5&&vI.z>.5){ /* the owner's rolled-down shutters */
@@ -386,15 +391,15 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     float aa=1.-smoothstep(.05,.2,FWy*5./3.4);
     float mull=max(step(abs(fract(q.x*2.)-.5),.012*(vI.z>.5?2.9/W/2.:1.)),step(abs(y-2.75),.05))*aa;
     emi=inside*(1.-mull);alb=vec3(.05)*mull+vec3(.015);gloss=.7*(1.-mull);}
-  }else if(kind<9.5){ /* bronze and gilded bronze: the owner's metals, projected from three sides; occlusion comes in with the colour */
+  }else if(C_STONE&&kind<9.5){ /* bronze and gilded bronze: the owner's metals, projected from three sides; occlusion comes in with the colour */
    float gd=step(3.,vC.r/max(vC.b,.001)),ld=log2(max(1.,170.*length(cameraPosition-vP)*uPxA));
    if(gd>.5){ /* old gilding: worn to brown in the hollows and in rain runs, verdigris patches, bright only on the raised parts */
     float ao=clamp(vC.r/.60,0.,1.),hi=smoothstep(.62,.98,ao);vec3 g=tri2(uGoldT,vP,n,.45,ld),old=tri2(uBronzeT,vP,n,.33,ld);
     float worn=clamp(1.-hi+.75*smoothstep(.45,.72,nz(vec2(u*1.3,y*.14)).r+.25*(N1.g-.5)),0.,1.);
     alb=mix(g*vec3(1.25,1.32,1.35),old*vec3(1.25,1.0,.75)+vec3(.03,.018,.006),worn*.85)*(.30+.70*ao);gloss=mix(.7,.3,worn);}
    else{alb=tri2(uBronzeT,vP,n,.33,ld)*2.1*(vC.r/.30);gloss=.45;}
-  }else if(kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
-  else if(kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
+  }else if(C_RAIL&&kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
+  else if(C_GLASS&&kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
      for lit windows a room behind it (interior mapping: side walls, floor, ceiling with its lamp, back wall), with a curtain */
    float Ww=vI2.x,Hw=vI2.y,lit=vI2.z;vec2 q=vec2((u-vI.z)/Ww,(y-vI.w)/Hw);
    float h=hash(vec2(sd*.37,floor(vI.z*3.)+floor(vI.w)*7.));
@@ -421,35 +426,36 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
     inside=mix(inside,warm*.42,clamp(cur,0.,1.));
     emi=inside*(1.-mull)*(.75+.5*fract(h*31.));}
    alb=mix(glass,vec3(.85,.82,.75)*.6,mull);gloss=.6*(1.-mull);
-  }else if(kind<12.5){ /* louvred shutter (persiana): slats across, frame round the edge */
+  }else if(C_WALL&&kind<12.5){ /* louvred shutter (persiana): slats across, frame round the edge */
    float aa=1.-smoothstep(.1,.4,FWy/.055);float sl=mix(.6,smoothstep(.2,.6,fract(y/.055)),aa);
    alb*=(.55+.45*sl)*(.75+.4*N1.r);alb*=1.-.25*smoothstep(.5,.85,N4.a);gloss=.22;
-  }else if(kind<13.5&&vI2.z>.5){ /* the owner's street doors */
+  }else if(C_GLASS&&kind<13.5&&vI2.z>.5){ /* the owner's street doors */
    float di=floor(vI2.z-.5);vec2 t=vec2(clamp(1.-(u-vI.z)/vI2.x,0.,1.),clamp((y-vI.w)/vI2.y,0.,1.));
    alb=texture2D(uDeco,vec2((di+t.x)/8.,1.-(512.+(1.-t.y)*640.)/2048.)).rgb*(.9+.2*N1.r);gloss=.22;
-  }else if(kind<13.5){ /* wooden door: panels and studs, old varnish */
+  }else if(C_GLASS&&kind<13.5){ /* wooden door: panels and studs, old varnish */
    vec2 q=vec2((u-vI.z)/vI2.x,(y-vI.w)/vI2.y);float aa=1.-smoothstep(.02,.1,FWy/vI2.y*4.);
    vec2 g=fract(q*vec2(2.,4.));float pan=(1.-step(.08,g.x)*step(g.x,.92)*step(.06,g.y)*step(g.y,.94))*aa;
    float mid=step(abs(q.x-.5),.012)*aa;alb*=(.7+.35*N1.r)*(1.-.4*pan)*(1.-.6*mid)*(.8+.3*smoothstep(.2,.8,fract(u*9.+N1.g)));gloss=.2;
-  }else if(vI.z>.5){ /* the owner's shop signs: painted boards, a lamp's worth of light on them, glowing letters on some */
+  }else if(C_GLASS&&vI.z>.5){ /* the owner's shop signs: painted boards, a lamp's worth of light on them, glowing letters on some */
    float si=floor(vI.z-.5);vec2 t=vec2(clamp(1.-(u-vI2.x)/vI2.y,0.,1.),clamp((y-vI.w)/vI2.z,0.,1.));
    vec3 tx=texture2D(uDeco,vec2((mod(si,2.)+t.x)*.5,1.-(1152.+floor(si*.5)*96.+(1.-t.y)*96.)/2048.)).rgb;
    alb=tx;gloss=.3;float lum=dot(tx,vec3(.3,.55,.15));emi=tx*(.10+vI2.w*1.6*smoothstep(.55,.85,lum));
-  }else{ /* lit shop sign */
+  }else if(C_GLASS){ /* lit shop sign */
    float aa=1.-smoothstep(.03,.15,FWy*3.);float tx=step(.35,fract(u*2.6+.2*sin(y*30.)))*step(.25,fract((y-vI.w)*4.))*aa;
    emi=vC*(.18+.75*tx);alb=vC*.15;}
   vec3 dif=hemi(Nw),spc=vec3(0.);
   lamps(P3,Nw,v,gloss,dif,spc,0.);
-  if(kind>3.5&&kind<4.5||kind>8.5&&kind<9.5||vP.z>1060.)floods(vP,n,dif);
+  if(C_STONE||vP.z>1060.)floods(vP,n,dif);
   float occ=(wall?mix(.55,1.,smoothstep(0.,2.2,y))*mix(aoAt(vP+n*.6),1.,smoothstep(0.,3.,y)):aoAt(vP))*occR;
   vec3 col=alb*dif*occ+spc*occ+emi;
   if(uDbg>.5&&uDbg<1.5)col=emi;if(uDbg>1.5&&uDbg<2.5)col=alb;if(uDbg>2.5&&uDbg<3.5)col=spc+dif*.2;if(uDbg>3.5&&uDbg<4.5)col=vec3(fract(u*.5),fract(y*.5),0.);if(uDbg>4.5&&uDbg<8.5)col=vec3(vI2.z/5.,kind/10.,vI.y/50.);
   gl_FragColor=vec4(col*uHdr,1.);
- }`.replace('if(b>.5)discard;','\n#ifdef RAIL\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)')});
-/* (2026-12-22) three versions of the city shader. A shader that may discard a pixel makes phone GPUs shade every hidden layer, so only
-   the railings keep the discard; the blurred mirror image uses a light one (12 lanterns, a few merged floods). */
-const vari=d=>{const m=cityMat.clone();m.uniforms=U;m.defines=d;return m};
-const cityRail=vari({RAIL:1}),cityLite=vari({LITE:1}),cityRailLite=vari({RAIL:1,LITE:1});
+ }`.replace('if(b>.5)discard;','\n#if CLS==3\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)')});
+/* (2026-12-22) The one big shader made every pixel carry all kinds (rooms, reliefs, signs ...), and a shader that may discard makes phone
+   GPUs shade every hidden layer. Now compiled as four: 0 walls and trim, 1 marble and metal, 2 windows, shops, doors and signs, 3 railings
+   (the only one that discards); each also as a LITE version for the blurred mirror image. */
+const CLASS_OF=k=>k===10?3:k===4||k===9?1:k===6||k===11||k===13||k===14?2:0;
+const cityV=[0,1].map(l=>[0,1,2,3].map(c=>{const m=cityMat.clone();m.uniforms=U;m.defines=l?{CLS:c,LITE:1}:{CLS:c};return m}));
 
 /* ============================ floor material: sampietrini road and travertine slabs, wet ============================ */
 function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},defines:cobble?{COBBLE:1}:{},
@@ -532,13 +538,13 @@ const M4=()=>new THREE.Matrix4();
 const CHUNK=60,DETAIL_D=190,chunks=[];
 /* (2026-12-22) equal corners are shared (indexed) and packed: 56 bytes a corner, most used by two triangles, instead of 68 bytes for every
    corner of every triangle. ck = colour + (kind·1024 + seed) in 16 bits each. The JS arrays are dropped afterwards. */
-function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.length/9;let prev=-1;
+function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.length/9;let prev=-1;{let q=0;for(let i=0;i<F.length;i+=12)if(F[i]<.5&&F[i+2]<.5)q++;if(q)console.warn('walls that would need the painted grid:',q)}
  for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
   const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),rail=Math.round(F[t/9*12])===10;
   /* sculpture (marble inf.z = -1, bronze and gold) is made of small triangles but must be seen from afar: never in the culled class */
   const kd=Math.round(F[t/9*12]),statue=kd===9||(kd===4&&F[t/9*12+2]<-.5);
-  let k=zc*3+(rail?2:ar<.12&&!statue?1:0);
-  if(prev>=0&&p[t]===p[t-9]&&p[t+1]===p[t-8]&&p[t+2]===p[t-7]&&p[t+3]===p[t-3]&&p[t+4]===p[t-2]&&p[t+5]===p[t-1])k=prev;   // the second half of a rectangle stays with the first
+  let k=zc*8+CLASS_OF(kd)*2+(rail||ar<.12&&!statue?1:0);
+  if(prev>=0&&p[t]===p[t-9]&&p[t+1]===p[t-8]&&p[t+2]===p[t-7]&&p[t+3]===p[t-3]&&p[t+4]===p[t-2]&&p[t+5]===p[t-1]&&(k>>1)===(prev>>1))k=prev;   // the second half of a rectangle stays with the first
   prev=k;let q=m.get(k);if(!q)m.set(k,q=[]);q.push(t/9)}
  const SRC=[[CITY.pos,3],[CITY.nrm,3],[CITY.col,3],[CITY.inf,4],[CITY.inf2,4]],HS=1<<17,tab=new Int32Array(HS),f32=new Float32Array(3),u32=new Uint32Array(f32.buffer);let vs=0;
  for(const [k,ts] of [...m].sort((a,b)=>a[0]-b[0])){const n=ts.length*3,ix=new Uint32Array(n),use=[];tab.fill(-1);let o=0;
@@ -549,8 +555,8 @@ function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.lengt
   for(let i=0;i<N_;i++){const v=use[i];for(let q=0;q<3;q++){P_[i*3+q]=p[v*3+q];Nn[i*3+q]=CITY.nrm[v*3+q];C_[i*4+q]=Math.round(clamp(CITY.col[v*3+q],0,1)*65535)}
    C_[i*4+3]=Math.round(F[v*4])*1024+(Math.round(F[v*4+1])&1023);W_[i*2]=F[v*4+2];W_[i*2+1]=F[v*4+3];for(let q=0;q<4;q++)I2[i*4+q]=CITY.inf2[v*4+q]}
   const g=new THREE.BufferGeometry(),at=(nm,a,w,nz)=>g.setAttribute(nm,new THREE.BufferAttribute(a,w,!!nz));at('position',P_,3);at('normal',Nn,3);at('ck',C_,4,true);at('iw',W_,2);at('inf2',I2,4);
-  g.setIndex(new THREE.BufferAttribute(N_<65536?new Uint16Array(ix):ix,1));g.computeBoundingSphere();const ty=((k%3)+3)%3,me=new THREE.Mesh(g,ty===2?cityRail:cityMat);
-  me.userData.detail=ty>0;me.userData.D=k/3*CHUNK>=1040?300:DETAIL_D;me.userData.m=[me.material,ty===2?cityRailLite:cityLite];chunks.push(me);scene.add(me)}
+  g.setIndex(new THREE.BufferAttribute(N_<65536?new Uint16Array(ix):ix,1));g.computeBoundingSphere();const ty=((k%8)+8)%8,zc=(k-ty)/8,me=new THREE.Mesh(g,cityV[0][ty>>1]);
+  me.userData.detail=ty&1;me.userData.D=zc*CHUNK>=1040?300:DETAIL_D;me.userData.m=[cityV[0][ty>>1],cityV[1][ty>>1]];chunks.push(me);scene.add(me)}
  CITY.verts=vs;for(const q of['pos','nrm','col','inf','inf2'])CITY[q]=[]}
 /* mouldings and other small pieces are drawn only as far as a 35 cm thing still covers about a pixel, so a low resolution draws fewer */
 function cullDetail(mirror){const px=.35*(mirror?.5:1)/Math.max(1e-6,U.uPxA.value);
@@ -1098,10 +1104,10 @@ const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
   float span=min(dist,90.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   vec3 acc=vec3(0.);float od=0.;
   vec3 side=vec3(uCarDir.z,0.,-uCarDir.x);
-  for(int i=0;i<12;i++){float t=(float(i)+j)/12.;t=t*t*span;float dt=(2.*float(i)+1.)/144.*span;vec3 s=ro+rd*t;
+  for(int i=0;i<10;i++){float t=(float(i)+j)/10.;t=t*t*span;float dt=(2.*float(i)+1.)/100.*span;vec3 s=ro+rd*t;
    float den=(.011+.02*smoothstep(.3,.8,nz(s.xz*.03+vec2(uTime*.01,s.y*.03)).a))*exp(-max(s.y,0.)*.05);
    vec3 c=vec3(.012,.014,.02)+uFlash*vec3(.035,.04,.055);
-   for(int k=0;k<${NL};k++){vec3 l=uLamps[k].xyz-s;float d2=dot(l,l);c+=LAMP*uLamps[k].w*.03/(.8+d2);}
+   for(int k=0;k<12;k++){vec3 l=uLamps[k].xyz-s;float d2=dot(l,l);c+=LAMP*uLamps[k].w*.03/(.8+d2);}
    if(s.z>930.)for(int k=0;k<8;k++){vec3 l=uHazeF[k].xyz-s;float d2=dot(l,l);c+=vec3(1.,.8,.58)*uHazeF[k].w*.00045/(9.+d2*.25);}
    for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=s-hp;float d=length(l);float cc=dot(l/d,normalize(uCarDir+vec3(0.,-.06,0.)));
     c+=HEAD*uHead*smoothstep(.82,.97,cc)*.55/(1.+d*d*.03)*(1.-smoothstep(25.,60.,d));}
@@ -1401,7 +1407,7 @@ async function bench(){if(benching)return;benching=true;window.__pause=true;cons
   if(z>1000){await run(pn+' 关倒影',1,{refl:0});await run(pn+' 关雾',1,{fog:0});await run(pn+' 关雨',1,{rain:0});scene.visible=false;await run(pn+' 只有后期',1,{refl:0});scene.visible=true}}
  Object.assign(fxOn,f0);Object.assign(car,c0);camH=c0.ch;viewScale=q0;resize();window.__pause=false;benching=false;
  box.textContent='每帧毫秒（16.7 = 60 帧）\n'+out.map(([n,m])=>m.toFixed(1).padStart(6)+'  '+n).join('\n')+'\n\n请截图发给我，点一下关闭';window.__bench=out;box.onclick=()=>box.style.display='none'}
-$('bBench').onclick=bench;
+$('bBench').onclick=bench;if(location.hash==='#bench'){const w=setInterval(()=>{if(window.__carRainN){clearInterval(w);setTimeout(bench,1500)}},300)}
 /* test hooks */
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
 window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
