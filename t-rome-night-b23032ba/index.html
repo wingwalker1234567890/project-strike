@@ -62,7 +62,7 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
-<script src="stages.js?v=4"></script>
+<script src="stages.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -801,8 +801,18 @@ function buildStreet(){
    if(p.z>HERO.z0&&p.z<HERO.z1)palazzo2(i,i1,side);else palazzo(i,i1,side);i=i1+1}}
  heroCables()}
 
+/* ---------- squares ---------- (owner, 2026-12-22: a square is closed in by buildings and the road runs across it)
+   frontage(): a row of palazzi along the line A-B, fronts towards the inside point, leaving out whatever 'ok' refuses (the streets).
+   SQ: inside a square there is no kerb, no pavement and no separate road surface, only the paving. */
+const SQR=SG===1?[[-36,413,23,482.5],[-42,1071,72,1184]]:(CFG.sq||[]),inSq=(x,z)=>SQR.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),SQ=P.map(p=>inSq(p.x,p.z));
+function frontage(ax,az,bx,bz,ix,iz,ok,done){let dx=bx-ax,dz=bz-az;const len=Math.hypot(dx,dz);dx/=len;dz/=len;if((ix-ax)*dz-(iz-az)*dx>0){dx=-dx;dz=-dz;[ax,bx]=[bx,ax];[az,bz]=[bz,az]}
+ const t=V3(dx,0,dz),n=V3(dz,0,-dx);let s=0;while(s<len-9.9){let made=0;const want=Math.round(rr(7,13));for(let h=Math.min(want,Math.floor((len-s)/2/STEP*1.0001));h>=5;h--){const L=2*h*STEP/2,c=s+L/2;if(s+L>len+.01)continue;
+   const x=ax+dx*c,z=az+dz*c,q=[x+n.x*8.2,z+n.z*8.2,dx,dz,L/2-.05,8];if(!ok(q))continue;const k=P.length+4,hh=h/2;for(let i=0;i<=h;i++){P[k+i]=V3(x+dx*(i-hh)*STEP,0,z+dz*(i-hh)*STEP);T[k+i]=t.clone();NM[k+i]=n.clone();HW[k+i]=-SW}
+   palazzo2(k,k+h,1);if(done)done(q,t);s+=L;made=1;break}if(!made)s+=1}}
+function closeSquares1(){const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=0;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
+ for(const l of[[-36,413,-36,482.5],[-36,413,8,413],[-36,482.5,8,482.5]])frontage(...l,0,446,ok);frontage(-42,1071,72,1071,14,1120,ok)}
 /* ---------- sidewalks, kerbs ---------- */
-function ribbonGeo(o0,o1,y,withLat){const pos=[],idx=[],lat=[];for(let i=0;i<N;i++){const p=P[i],n=NM[i],w=HW[i];for(const o of[o0(w),o1(w)]){pos.push(p.x+n.x*o,y,p.z+n.z*o);lat.push(withLat?o/w:0)}if(i<N-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+function ribbonGeo(o0,o1,y,withLat){const pos=[],idx=[],lat=[];for(let i=0;i<N;i++){const p=P[i],n=NM[i],w=HW[i];for(const o of[o0(w),o1(w)]){pos.push(p.x+n.x*o,y,p.z+n.z*o);lat.push(withLat?o/w:0)}if(i<N-1&&!(SQ[i]&&SQ[i+1])){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('lat',new THREE.Float32BufferAttribute(lat,1));g.setIndex(idx);return g}
 
 /* ---------- landmarks ---------- */
@@ -1047,7 +1057,7 @@ function squareGarden(){const cx=14,cz=1151,n=48,G=[.045,.085,.03];const E=(a,rx
   for(let k=0;k<11;k++){const a=k*2.4,r=k?rr(1.6,3.6):0;putGeo(SPH,x+Math.sin(a)*r,h*.93+rr(-.3,.7),z+Math.cos(a)*r,rnd()*6,rr(1.7,2.5),rr(.7,1.1),rr(1.7,2.5),[.05,.11,.05].map(c=>c*rr(.7,1.35)),2)}aoBlob(x,z,3,.5)}}
 function palazzoVenezia(){squarePalace(-42,1,33,[.60,.42,.26],false);squarePalace(72,-1,57,[.72,.55,.36],true);squareGarden()}
 /* cast-iron street lamps: moulded foot, fluted post, two curled arms */
-function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-30,425],[-30,465],[-50,445],[-22,1062],[50,1062],[-24,1112],[52,1112],[-24,1160],[52,1160]])lampPost(x,z)}
+function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-28,422],[-28,472],[-28,447],[-22,1078],[50,1078],[-24,1112],[52,1112],[-24,1160],[52,1160]])lampPost(x,z)}
 function lampPost(x,z){{
  loft(x,z,[[0,.42],[.25,.42],[.3,.3],[.9,.24],[1.0,.3],[1.1,.14]],10,IRON,3);loft(x,z,[[1.1,.12],[5.9,.07]],0,IRON,3,6);loft(x,z,[[5.9,.07],[6.0,.16],[6.15,.16],[6.6,.02]],8,IRON,3);
  for(const s of[-1,1]){for(let k=0;k<5;k++){const a0=k/5*Math.PI/2,a1=(k+1)/5*Math.PI/2,q=a=>V3(x+s*.95*Math.sin(a),5.5+.55*Math.sin(a*2)*.6+.35*(1-Math.cos(a)),z),A0=q(a0),A1=q(a1),d=A1.clone().sub(A0),l=d.length();d.normalize();const w=V3(0,0,1),u=w.clone().cross(d);addGeo(CITY,BOXG,M4().makeBasis(d,u,w).scale(V3(l+.02,.06,.06)).setPosition((A0.x+A1.x)/2,(A0.y+A1.y)/2,z),IRON,[3,0,0,0])}
@@ -1179,10 +1189,10 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
 /* ============================ build the world ============================ */
 let roadMesh,slabMesh,cityMesh,rain,splash;const lampHalos=[];
 function build(){
- if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();squareLamps()}
- else window.ROMA_BUILD({SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+ if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();closeSquares1();squareLamps()}
+ else window.ROMA_BUILD({SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
  /* kerbs: travertine faces, and the iron bollards along the Corso */
- for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SG===1&&openZone(c.x+n.x*side*5,c.z+n.z*side*5)&&P[i].z>1040)continue;
+ for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SQ[i])continue;
   box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&w>3.6&&(SG>1||P[i].z<1040))box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
  const aoT=new THREE.CanvasTexture(aoC);aoT.minFilter=THREE.LinearMipmapLinearFilter;U.uAO.value=aoT;
  buildChunks();

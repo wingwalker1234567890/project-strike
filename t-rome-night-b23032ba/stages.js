@@ -11,22 +11,24 @@ window.ROMA_CFG={
  hero:[[965,1660,330,.82],[860,1779,120,.82]],open:[[965,1660,125]],openR:[[0,1380,870,1960],[60,1880,1120,2300],[800,1520,1130,1830]]},
 /* 3: old town: a street that ends at the Trevi facade, another that ends at the porch of the Pantheon, Piazza Navona */
 3:{name:'老城技巧段',end:'纳沃纳广场',
- cp:[[-170,1470,8],[-170,1420,8],[-185,1300,7],[-222,1200,7],[-258,1115,6.5],[-274,1040,6],[-275,960,6],[-275,905,6],[-275.5,886,6.5],[-283,866,7],[-301,854,7],[-335,852,6.5],[-385,847,6.5],[-430,828,6.5],[-468,808,6.5],[-505,800,6.5],[-560,800,6.5],[-580,799,6.5],[-598,791,7],[-609,774,7],[-614,755,7],[-625,736,7],[-647,725,7],
-  [-687,721,8],[-745,728,8],[-783,744,7],[-805,767,7],[-815,797,6],[-820,830,6],[-820,870,6],[-820,960,6],[-826,1000,7],[-840,1040,8],[-862,1085,8]],
- start:[-170,1430],fin:[-839,1035],cards:[[-270,1060,'许愿池','Fontana di Trevi'],[-455,814,'万神殿','Pantheon'],[-775,738,'纳沃纳广场','Piazza Navona']],
- open:[[-275,832,24],[-665,800,34],[-604,806,24]],openR:[[-868,756,-812,1004],[-304,800,-243,888]],
+ cp:[[-170,1470,8],[-170,1420,8],[-185,1300,7],[-222,1200,7],[-258,1115,6.5],[-274,1040,6],[-275,960,6],[-275,905,6],[-275.5,886,7],[-283,866,8.5],[-301,854,7],[-335,852,6.5],[-385,847,6.5],[-430,828,6.5],[-468,808,6.5],[-505,800,6.5],[-560,800,6.5],[-580,799,8],[-598,791,8.5],[-609,774,7],[-614,755,7],[-625,736,7],[-647,725,7],
+  [-687,721,8],[-745,728,8],[-795,731,7.5],[-829,741,7],[-846,760,6.5],[-856,790,7],[-855,816,7],[-841,841,7],[-825,862,6.5],[-821,885,6],[-826,910,6.5],[-842,930,7],[-855,950,7],[-855,972,7],[-845,995,6.5],[-840,1016,6.5],[-840,1045,8],[-862,1085,8]],
+ start:[-170,1430],fin:[-840,1035],cards:[[-270,1060,'许愿池','Fontana di Trevi'],[-455,814,'万神殿','Pantheon'],[-775,730,'纳沃纳广场','Piazza Navona']],
+ /* squares, closed in by buildings: [x0,z0,x1,z1] */
+ sq:[[-303,811,-247,888],[-629,772,-570,830],[-868,756,-812,1006]],
+ open:[[-275,835,20]],openR:[[-303,790,-247,888],[-660,772,-570,830],[-868,756,-812,1006]],
  /* camera: [x, z, from, lens]: within 'from' metres and heading for it, the lens lengthens and the camera drops back and down */
- hero:[[-275,811,170,.82],[-631,800,150,.82],[-868,885,110,.84]]},
+ hero:[[-275,811,170,.82],[-631,800,150,.82],[-860,885,110,.84]]},
 /* 4: along the Tiber, over Ponte Sant'Angelo straight at the castle, then the whole length of Via della Conciliazione facing St Peter's and into the square */
 4:{name:'台伯河到圣彼得',end:'圣彼得广场',
  cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-960,2150,8],[-960,2230,8],[-966,2288,7],[-986,2332,6],[-1018,2349,4.8],[-1055,2350,4.8],[-1100,2350,4.8],[-1125,2354,6],[-1146,2371,7.5],[-1155,2400,8],[-1156,2440,8],[-1167,2480,8],[-1197,2509,8],[-1245,2520,9],
   [-1350,2520,10],[-1550,2520,10],[-1750,2520,10],[-1880,2520,9],[-1935,2518,8],[-1965,2508,8],[-2000,2503,8],[-2035,2509,8],[-2062,2518,8],[-2090,2520,9],[-2112,2520,9]],
  start:[-962,1600],fin:[-2084,2520],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1290,2520,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2520,'圣彼得广场','Piazza San Pietro']],
- hero:[[-1236,2350,240,.82],[-2163,2520,560,.80]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
+ sq:[[-2150,2385,-1888,2655]],hero:[[-1236,2350,240,.82],[-2163,2520,560,.80]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
  river:[-1108,-984]}
 };
 window.ROMA_BUILD=function(A){
-const {SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo}=A;
+const {SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage}=A;
 const PI=Math.PI,TAU=PI*2,UP=V3(0,1,0);
 const TRAV=[.76,.70,.58],MAR=[.86,.84,.80],BRICK=[.46,.29,.20],GRAN=[.44,.40,.38],IRON=[.06,.06,.065],BRONZE=[.30,.26,.17],DARK=[.05,.045,.04],TILE=[.36,.17,.10],LEAF=[.075,.12,.045],PINE=[.05,.095,.04],GRASS=[.085,.125,.05],LEAD=[.30,.33,.35];
 /* ---------- floodlight worked out per corner while building (no cost per frame, so any number of floods) ----------
@@ -259,7 +261,7 @@ function trevi(){const f=frame(-275,811,0),v0=vN();   /* facade faces +z, down t
  falls([[0,2.3,818.4,4.6,1.6],[0,3.6,820,3.1,1.6],[0,5,821.6,1.6,1.6],[-9.5,1.4,820.4,3,2],[10.4,1.5,820.4,3.1,2],[-14.6,1,819.6,2.8,1.8],[15,1.1,819.6,2.9,1.8],[-19.4,.8,819,2.4,1.6],[19.6,.8,819,2.4,1.6]].map(q=>[q[0]-275,...q.slice(1)]),-299,-251,824.4);
  /* basin: rim on the town side, steps */
  const B={x0:-297,x1:-253,z0:813,z1:838};water(B.x0,B.x1,B.z0,B.z1,.05);glowWater(B.x0+.3,B.x1-.3,B.z0+8,B.z1-.1,.07);{const g=frame(0,0,0);let X=B.x0;for(;X<B.x1;X+=3)if(!nearRoad(X+1.5,B.z1+.6,.6)){g.bx(X,Math.min(B.x1,X+3),0,.42,B.z1,B.z1+.8,MAR,4);g.bx(X,Math.min(B.x1,X+3),0,.2,B.z1+.8,B.z1+1.9,TRAV,1)}for(const x of[B.x0-1,B.x1])for(let z=B.z0;z<B.z1;z+=2)if(!nearRoad(x+.5,z+1,1))g.bx(x,x+1,0,.75,z,z+2,MAR,4)}
- for(const [x,z] of[[-303,822],[-247,822]])if(!nearRoad(x,z,.6))lampPost(x,z);flush()}
+ for(const [x,z] of[])if(!nearRoad(x,z,.6))lampPost(x,z);flush()}
 function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front faces +x; local x runs north */
  loft(X,Z,[[0,27.8],[9.4,27.8],[9.5,28.3],[10.3,28.3],[10.4,27.7],[19.4,27.7],[19.5,28.2],[20.4,28.2],[20.5,27.6],[29,27.6],[29.1,28.5],[30.2,28.5]],56,BRICK,1);
  const pr=[];for(let k=0;k<7;k++)pr.push([30.2+k*1.05,27.6-k*1.35],[31.25+k*1.05,27.5-k*1.35]);for(let k=0;k<=7;k++){const a=.42+k/7*.98;pr.push([37.6+(Math.sin(a)-Math.sin(.42))*12.2,19*Math.cos(a)/Math.cos(.42)])}loft(X,Z,pr,56,LEAD,2);
@@ -280,7 +282,7 @@ function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front fac
  for(let k=0;k<12;k++){const a=k/12*TAU;if(Math.cos(a)<.75)L.push([X+Math.cos(a)*36,1,Z+Math.sin(a)*36,2.6,.008,1500])}for(const e of[-14,14])L.push([...f.w(e,31.5,31).toArray(),2.6,.012,1500]);
  bake(v0,K,true,1.25,.03);bake(v0,L,false,.85,.015,(x,y,z)=>!inside(x,y,z));
  for(const e of[-11,-3.6,3.6,11]){const q=f.w(e,0,47.6);LAMPS.push(V3(q.x-4,9.5,q.z));box(CITY,V3(q.x-4,0,q.z),V3(1,0,0),.18,.18,9.2,9.8,[0,0,0],[5,0,0,0])}
- {const v1=vN();obelisk(-604,823,4.6,6.3,.75);loft(-604,823,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-604,0,823),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-604,-604,823,823,1.05,4.5);bake(v1,[[-600,1.3,820,2.4,.03],[-607,1.3,826,2.4,.03]],false)}flush()}
+ {const v1=vN();obelisk(-603,817,4.6,6.3,.75);loft(-603,817,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-603,0,817),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-603,-603,817,817,1.05,4.5);bake(v1,[[-599,1.3,814,2.4,.03],[-606,1.3,820,2.4,.03]],false)}flush()}
 function fountain(x,z,R,fig,sc){const v0=vN();loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.9,R+.4],[1.05,R+.4],[1.05,R-.1],[.5,R-.2]],32,MAR);water(x,x,z,z,.8,R-.15);
  for(let k=0;k<9;k++)putGeo(ICO,x+rr(-1.4,1.4),rr(.6,1.6),z+rr(-1.4,1.4),rnd()*6,rr(.6,1.4),rr(.5,1),rr(.6,1.3),TRAV,1);sculpt(fig,x,1.9,z,rnd()*6,sc,MAR,4);for(let k=0;k<6;k++){const a=k/6*TAU;sculpt(k%2?'river':'manL',x+Math.sin(a)*R*.62,.85,z+Math.cos(a)*R*.62,a,k%2?.8:.85,MAR,4)}bake(v0,[[x+R*.7,.9,z,2.2,.04],[x-R*.7,.9,z+1,2.2,.04],[x,.9,z-R*.7,2,.04]],false);aoBlob(x,z,R+1,.4)}
 function fourRivers(x,z){const v0=vN(),R=11;loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.8,R+.35],[.95,R+.35],[.95,R-.1],[.4,R-.2]],40,MAR);water(x,x,z,z,.75,R-.15);
@@ -300,21 +302,21 @@ function agnese(){const f=frame(-869,885,PI/2),v0=vN();   /* Sant'Agnese in Agon
  size('圣阿涅塞教堂',v0);const L=[];for(const a of[-15,-7,0,7,15])L.push([...f.w(a,1,13).toArray(),3.2,.007,2800]);L.push([...f.w(-9,23,3).toArray(),2.4,.012,1500],[...f.w(9,23,3).toArray(),2.4,.012,1500],[...f.w(0,37,-1).toArray(),2.2,.02,1200],[...f.w(-15.6,23,-3.5).toArray(),1.4,.06,200],[...f.w(15.6,23,-3.5).toArray(),1.4,.06,200]);bake(v0,L,false,1.05,.05);flush()}
 function stage3(){
  trevi();pantheon();
- for(const [x,z] of[[-289,841.6],[-287.8,841.9],[-281,841.5],[-270,841.7],[-268.9,841.4],[-262,842],[-257,843],[-248.5,832],[-248,826],[-301,834],[-300.6,829]])if(!nearRoad(x,z,.6))person(x,z,Math.atan2(-275-x,815-z));
- for(const [x,z] of[[-627.5,787],[-626.6,788.2],[-627,797],[-626,806],[-627.2,807.2],[-634,794],[-635,803],[-641,799],[-641.4,801],[-625,813],[-611,814],[-598,826],[-637,787]])if(!nearRoad(x,z,.6))person(x,z);flush();
- /* Piazza Navona: palace fronts on the long sides stand back from the road, the shape of Domitian's stadium */
- {const i0=idx(-805,775),i1=idx(-832,1000);for(const side of[1,-1]){let i=i0;while(i<i1-6){const di=Math.round(rr(18,28)/STEP),j=Math.min(i1,i+di),im=(i+j)>>1,p=P[im],wx=side*NM[im].x<0?-868:-812,off=Math.max(0,Math.abs(p.x-wx)-HW[im]-SW);
-   if(wx===-868&&p.z>862-12&&p.z<908+12){i++;continue}if(j-i<6){i++;continue}
-   const c=[wx+(wx<-800?-8:8),p.z,T[im].x,T[im].z,(j-i)*STEP/2+.5,8];if(!free(c)||!clear(c,1.4)){i++;continue}RECT.push(c);palazzo2(i,j,side,off);tick();i=j+1}}
-  RECT.push([-883,885,0,1,22,14]);agnese();fourRivers(-843,885);fountain(-843,960,5.4,'man',1.3);fountain(-843,806,5.4,'man',1.3);for(const z of[782,830,850,922,940,990])for(const x of[-862])if(!nearRoad(x,z,1.5))lampPost(x,z);flush()}
- RECT.push([-275,803,1,0,29,9],[-680,800,1,0,29,29]);
- for(const [x,z,ry] of[[-315,806,0],[-235,806,0]]){const r=[x,z,1,0,11,7];if(clear(r,1.6)&&free(r)){RECT.push(r);house(x,z,ry,22,14,20,.3)}}
-for(const [x,z,w,d,h] of[[-639,767,20,18,19]]){RECT.push([x,z,1,0,w/2,d/2]);house(x,z,0,w,d,h,.35)}
- streets();
- /* Piazza della Rotonda: fronts round the fountain */
- for(const [x,z,ry,w] of[[-566,826,-PI/2,20],[-590,842,PI,24],[-616,846,PI,24]]){const r=[x,z,Math.cos(ry),-Math.sin(ry),w/2,6];if(clear(r,3)&&free(r)){RECT.push(r);house(x,z,ry,w,12,rr(17,22),.35)}}
- for(const [x,z] of[[-620,826],[-584,830]])if(!nearRoad(x,z,1))lampPost(x,z);
- roadLamps(idx(-812,782),idx(-826,1000),28);backdrop();gables();cablesOver();flush()}
+ for(const [x,z] of[[-289,841.6],[-287.8,841.9],[-281,841.5],[-270,841.7],[-268.9,841.4],[-262,842],[-257,843],[-251,832],[-250.6,826],[-301,834],[-300.6,829],[-256,860],[-255,861.4],[-294,884]])if(!nearRoad(x,z,.6))person(x,z,Math.atan2(-275-x,815-z));
+ for(const [x,z] of[[-627.5,787],[-626.6,788.2],[-627,797],[-626,806],[-627.2,807.2],[-634,794],[-635,803],[-641,799],[-641.4,801],[-625,813],[-613,814],[-592,824],[-580,820],[-578,781],[-637,787]])if(!nearRoad(x,z,.6))person(x,z);flush();
+ RECT.push([-275,803,1,0,25,9],[-680,800,1,0,29,29],[-647,800,1,0,18,17],[-883,885,0,1,21.5,14]);
+ const row=(...l)=>frontage(...l,q=>clear(q,SW-.35)&&free(q),(q,t)=>{RECT.push(q);ENDS.push([q,t]);tick()});
+ /* Piazza di Trevi: small and tight; in from the south, out to the west */
+ row(-247,811,-247,888,-275,850);row(-303,811,-303,888,-275,850);row(-303,888,-247,888,-275,850);
+ /* Piazza della Rotonda: in from the east, out to the north, the porch closes the west side */
+ row(-570,772,-570,830,-600,800);row(-645,830,-570,830,-600,800);row(-645,772,-570,772,-600,800);row(-633,818,-633,830,-600,800);row(-633,772,-633,782.5,-600,800);
+ /* Piazza Navona: the long shape of Domitian's stadium; the road winds between the three fountains */
+ row(-812,756,-812,1006,-840,880);row(-868,756,-868,1006,-840,880);row(-868,756,-812,756,-840,880);row(-868,1006,-812,1006,-840,880);
+ agnese();fourRivers(-843,885);fountain(-841,960+1,5.4,'man',1.3);fountain(-840,806,5.4,'man',1.3);
+ for(const z of[770,800,832,862,910,940,970,996])for(const x of[-864.5,-815.5])if(!nearRoad(x,z,.8)&&!(x<-860&&z>861&&z<911))lampPost(x,z);
+ for(const [x,z] of[[-299,846],[-251,846],[-251,878],[-296,880],[-574,776],[-574,826],[-624,826],[-592,776]])if(!nearRoad(x,z,.6))lampPost(x,z);
+ for(let k=0;k<22;k++){const x=rr(-865,-815),z=rr(765,1000);if(!nearRoad(x,z,1)&&Math.hypot(x+843,z-885)>13&&Math.hypot(x+841,z-961)>7&&Math.hypot(x+840,z-806)>7)person(x,z)}flush();
+ streets();backdrop();gables();cablesOver();flush()}
 function cablesOver(){for(let i=20;i<N-20;i+=Math.round(rr(9,16))){const p=P[i],n=NM[i],w=HW[i]+SW;if([1,-1].some(s=>!RECT.some(q=>Math.hypot(q[0]-(p.x+n.x*s*(w+8)),q[1]-(p.z+n.z*s*(w+8)))<9)))continue;const y=rr(7.5,10),sag=rr(.5,1),K=12,a0=V3(p.x+n.x*w,y,p.z+n.z*w),b0=V3(p.x-n.x*w,y+rr(-.8,.8),p.z-n.z*w);
  for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K,a=a0.clone().lerp(b0,f0),b=a0.clone().lerp(b0,f1);a.y-=sag*4*f0*(1-f0);b.y-=sag*4*f1*(1-f1);const d=b.clone().sub(a),l=d.length();d.normalize();const s=UP.clone().cross(d).normalize();addGeo(CITY,BOXG,M4().makeBasis(d,d.clone().cross(s),s).scale(V3(l,.025,.025)).setPosition((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),[.03,.03,.03],[3,0,0,0])}}}
 
