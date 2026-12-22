@@ -62,7 +62,7 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
-<script src="stages.js?v=1"></script>
+<script src="stages.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -146,7 +146,7 @@ for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','r
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
 const sgl=t=>SG===1?t:t.replace('p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods').replace('if(s.z>930.)for','if(s.y>999.)for')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
- .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.88,.70))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
+ .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.88,.70))*1.05*(1.+.006*clamp(length(cameraPosition-vP)-90.,0.,420.));\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
 const COMMON=sgl(`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
 uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec4 uHazeF[8];uniform vec3 uCarPos,uCarDir;
@@ -864,6 +864,8 @@ function loft(x,z,prof,n,col,k=4,flutes=0){const m=flutes?flutes*3:n,R=(r,j)=>fl
    quad(CITY,P(y0,r0,a0,j),P(y0,r0,a1,j+1),P(y1,r1,a1,j+1),P(y1,r1,a0,j),V3(Math.sin(am+tw)*ch,sl,Math.cos(am+tw)*ch).normalize(),dk===1?col:col.map(c=>c*dk),[k,0,0,0],[0,0,1,0])}}}
 const MSH=MARBLE.map(c=>c*.55);
 /* the Vittoriano, x mirrored about X, front line Zf, looking towards -z */
+/* raise what was built since the mark by a height rule; reliefs and letters keep their place on it */
+function lift(m,f){const p=CITY.pos,F=CITY.inf,G=CITY.inf2,e=p.length/3;if(m[2]==null)m[2]=m[0];for(let v=m[0];v<e;v++){p[v*3+1]=f(p[v*3+1]);if(Math.round(F[v*4])===4&&F[v*4+2]>1.5&&F[v*4+2]<9.5)G[v*4+2]=f(G[v*4+2])}for(let i=m[1];i<VIT_F.length;i++)VIT_F[i].y=f(VIT_F[i].y);m[0]=e;m[1]=VIT_F.length}
 function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,1,0),DN=V3(0,-1,0),FR=V3(0,0,-1);
  const F=(x,y,z,w)=>VIT_F.push(new THREE.Vector4(x,y,z,w));
  const bx=(x0,x1,y0,y1,z0,z1,col=MARBLE,k=4,r=0)=>{box(CITY,V3((x0+x1)/2,0,(z0+z1)/2),A,Math.abs(x1-x0)/2,(z1-z0)/2,y0,y1,col,[k,0,r,0]);
@@ -933,6 +935,9 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
  bx(X-7,X+7,10,10.4,Za-6,Za);bx(X-4,X+4,10.4,11.2,Za-4.8,Za-2.4,[.24,.16,.14]);{const g=new THREE.TorusGeometry(.75,.2,6,18);addGeo(CITY,g,M4().makeTranslation(X,11.7,Za-4.95),[.035,.075,.03],[2,0,0,0])}
  F(X-15,10.5,Za-8,8);F(X+15,10.5,Za-8,8);F(X,10.8,Za-8.5,6);
 
+ /* (2026-12-22) owner: the volumes were wrong. Real: 135 m wide, 70 m high, 81 m to the top of the quadrigas; this was 200 wide and 67 high.
+    The king's terrace is raised 5 m, colonnade and propylaea 12 m (their own sizes were right), the made-up lower wings are gone. */
+ const VL=[CITY.pos.length/3,VIT_F.length];
  /* ===== level 2: terrace of the king ===== */
  bx(X-62,X+62,0,22,Zf+36,Zf+64,MARBLE,4,1);both(s=>{const [a,b]=sx(s,34.6,62);base(a,b,10,Zf+36);face(a,b,11.1,21.4,Zf+36,3);cornice(a,b,21.0,Zf+36,.85);balus(a,b,22.05,Zf+35.7);
   /* triumphal column with its Victory */
@@ -945,6 +950,7 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
   sculpt('king',X,Y+12.1,cz,PI,4.1,BRONZE,9);F(X-10,22.6,cz-13,10);F(X+10,22.6,cz-13,10)}
  stair(X-22,X+22,Zf+56,Zf+64,22,28);
 
+ lift(VL,y=>y<=10?y:y<22?10+(y-10)*17/12:y+5);
  /* ===== level 3: podium, colonnade ===== */
  bx(X-62,X+62,0,28,Zf+64,Zf+114,MARBLE,4,1);both(s=>{const [a,b]=sx(s,22,62);base(a,b,22,Zf+64,.8);face(a,b,22.9,27.4,Zf+64,5);cornice(a,b,27.0,Zf+64,.75);balus(a,b,27.95,Zf+63.8)});
  const R=110,Cz=Zf+74-R,th=.33,arcP=(r,t)=>V3(X+r*Math.sin(t),0,Cz+r*Math.cos(t));
@@ -980,11 +986,10 @@ function vittoriano(){const X=VIT.x,Zf=VIT.z-58,A=V3(1,0,0),PI=Math.PI,UPV=V3(0,
   loft(px,zz+10.6,[[59.2,1.5],[59.5,1.7],[61.6,1.95],[61.8,1.8]],14,BRONZE,9);for(const e of[-1,1]){const g=new THREE.TorusGeometry(1.05,.14,5,16);g.rotateY(PI/2);addGeo(CITY,g,M4().makeTranslation(px+e*2.1,59.6,zz+10.8),BRONZE,[9,0,0,0])}
   sculpt('victory',px,60.2,zz+10.4,PI,3.3,BRONZE,9,s<0);
   F(px-5,29.2,z0-8,9);F(px+5,29.2,z0-8,9);F(px,50.4,zz-5,7);
-  /* ===== lower wings ===== */
-  const [wa,wb]=sx(s,62,100);bx(wa,wb,0,20,Zf+20,Zf+100,MARBLE,4,1);base(wa,wb,0,Zf+20,1.2);face(wa,wb,1.4,18.8,Zf+20,5);cornice(wa,wb,18.8,Zf+20);balus(wa,wb,20.05,Zf+19.8);
-  for(let i=0;i<5;i++){const cx=wa+(i+.5)*7.6;bx(cx-1.3,cx+1.3,4,9.4,Zf+19.8,Zf+20,[.10,.09,.08],9);bx(cx-1.9,cx+1.9,9.4,10,Zf+19.4,Zf+20);bx(cx-1.6,cx-1.3,3.7,9.4,Zf+19.7,Zf+20);bx(cx+1.3,cx+1.6,3.7,9.4,Zf+19.7,Zf+20)}
-  F(X+s*80,.6,Zf+6,6)});
- aoLine(X-62,Zf,X+62,Zf,3,.55);aoLine(X-100,Zf+20,X-62,Zf+20,2,.5);aoLine(X+62,Zf+20,X+100,Zf+20,2,.5);
+  /* ===== the flanks: the plinth runs on to the full 135 m ===== */
+  const [wa,wb]=sx(s,62,67.5);bx(wa,wb,0,20,Zf+20,Zf+100,MARBLE,4,1);base(wa,wb,0,Zf+20,1.2);cornice(wa,wb,18.8,Zf+20);
+  F(X+s*66,.6,Zf+6,6)});
+ lift(VL,y=>y<=10?y:y<22?10+(y-10)*17/12:y<28?27+(y-22)*13/6:y+12);aoLine(X-67.5,Zf,X+67.5,Zf,3,.55);{const b=[1e9,-1e9,-1e9];for(let v=VL[2];v<CITY.pos.length/3;v++){b[0]=Math.min(b[0],CITY.pos[v*3]);b[1]=Math.max(b[1],CITY.pos[v*3]);b[2]=Math.max(b[2],CITY.pos[v*3+1])}window.__sizes={'祖国祭坛':[b[0],0,Zf,b[1],b[2],Zf+114]}}
  for(const f of VIT_F){f.w*=.36;FLOODS.push(f)}}
 /* the two facing palaces: Palazzo Venezia (west, fifteenth century) and its twin, the Generali palace (east) */
 function squarePalace(xf,out,sd,col,twin){const z0=1078,z1=1190,zc=(z0+z1)/2,FL=z1-z0,tw=17,Ht=22.5,nF=V3(out,0,0),UPV=V3(0,1,0);
@@ -1178,7 +1183,7 @@ function build(){
  else window.ROMA_BUILD({SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
  /* kerbs: travertine faces, and the iron bollards along the Corso */
  for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SG===1&&openZone(c.x+n.x*side*5,c.z+n.z*side*5)&&P[i].z>1040)continue;
-  box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&(SG>1||P[i].z<1040))box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
+  box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&w>3.6&&(SG>1||P[i].z<1040))box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
  const aoT=new THREE.CanvasTexture(aoC);aoT.minFilter=THREE.LinearMipmapLinearFilter;U.uAO.value=aoT;
  buildChunks();
  const rg=ribbonGeo(w=>w,w=>-w,.02,true);roadMesh=new THREE.Mesh(rg,roadMat);roadMesh.frustumCulled=false;scene.add(roadMesh);

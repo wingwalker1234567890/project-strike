@@ -2,24 +2,25 @@
    Each stage is a page of its own (?s=2..4), so a phone only ever holds one stage in memory. x = east, z = south, metres. */
 window.ROMA_CFG={
 1:{name:'科尔索大道',end:'祖国祭坛'},
-/* 2: from the foot of the Vittoriano down the Fori, through the Colosseum (gate, arena, gate), the Arch of Constantine, the Circus Maximus */
+/* (2026-12-22) owner: no need to drive through the landmarks, but the road must face them. So every one stands at the end of a straight. */
+/* 2: down the Fori straight at the Colosseum, a wide sweep round its tall side, head on through the Arch of Constantine, the Circus Maximus */
 2:{name:'帝国大道',end:'马西莫竞技场',
- cp:[[60,1508,10],[120,1510,11],[200,1515,12],[330,1528,12],[500,1560,12],[650,1600,11],[770,1640,9],[840,1657,8],[880,1660,7],[965,1660,7],[1050,1660,7],[1100,1668,8],[1135,1695,8],[1152,1735,6],[1155,1770,5],[1153,1805,6],[1145,1840,8],
-  [1110,1890,10],[1020,1940,10],[900,1995,11],[780,2050,11],[690,2085,11],[600,2090,11],[400,2092,11],[250,2090,11],[180,2088,11]],
- start:[118,1510],fin:[250,2090],cards:[[150,1511,'图拉真纪念柱','Colonna Traiana'],[560,1575,'斗兽场','Colosseo'],[1105,1670,'君士坦丁凯旋门','Arco di Costantino'],[930,1982,'马西莫竞技场','Circo Massimo']],
- open:[[965,1660,150],[1155,1770,60]],openR:[[0,1380,870,1960],[60,1880,1120,2300],[1060,1560,1230,1830]]},
-/* 3: old town: Trevi basin, Pantheon portico, Piazza Navona */
+ cp:[[60,1508,10],[120,1510,11],[200,1515,12],[330,1528,12],[500,1562,12],[650,1595,11],[760,1619,10],[812,1622,9],[850,1598,8.5],[886,1571,9],[926,1553,9],[965,1548,9],[1028,1563,9],[1074,1604,9],[1091,1660,9],[1074,1716,9],[1028,1756,9],
+  [970,1773,8],[915,1778,6],[872,1779,3.1],[848,1779,3.1],[812,1783,6],[780,1801,8],[757,1840,9],[748,1890,10],[733,1960,10],[700,2028,10],[640,2074,11],[560,2091,11],[400,2092,11],[250,2090,11],[180,2088,11]],
+ start:[118,1510],fin:[250,2090],cards:[[150,1511,'图拉真纪念柱','Colonna Traiana'],[560,1575,'斗兽场','Colosseo'],[1010,1763,'君士坦丁凯旋门','Arco di Costantino'],[735,1955,'马西莫竞技场','Circo Massimo']],
+ open:[[965,1660,125]],openR:[[0,1380,870,1960],[60,1880,1120,2300],[800,1520,1130,1830]]},
+/* 3: old town: a street that ends at the Trevi facade, another that ends at the porch of the Pantheon, Piazza Navona */
 3:{name:'老城技巧段',end:'纳沃纳广场',
- cp:[[-150,1470,8],[-150,1420,8],[-165,1300,7],[-200,1200,7],[-230,1110,6],[-235,1000,6],[-228,920,6],[-232,868,7],[-255,840,7],[-292,831,7],[-340,833,7],[-430,845,7],[-510,862,7],[-570,868,7],[-608,855,7],[-627,828,6],[-630,800,6],[-630,772,6],[-642,742,7],
-  [-685,722,8],[-745,728,8],[-785,752,8],[-812,790,9],[-822,830,10],[-812,870,10],[-812,905,10],[-825,945,10],[-832,990,9],[-840,1040,8],[-862,1085,8]],
- start:[-150,1430],fin:[-839,1035],cards:[[-234,980,'许愿池','Fontana di Trevi'],[-520,863,'万神殿','Pantheon'],[-770,740,'纳沃纳广场','Piazza Navona']],
- open:[[-275,825,34],[-672,800,48],[-598,800,24]],openR:[[-884,752,-772,1004]]},
-/* 4: along the Tiber, over Ponte Sant'Angelo, straight through the castle's gate and out behind, Via della Conciliazione, the colonnade of St Peter's */
+ cp:[[-170,1470,8],[-170,1420,8],[-185,1300,7],[-222,1200,7],[-258,1115,6.5],[-274,1040,6],[-275,960,6],[-275,908,6],[-283,881,6.5],[-303,863,6.5],[-335,856,6.5],[-385,848,6.5],[-430,828,6.5],[-468,808,6.5],[-505,800,6.5],[-560,799,6.5],[-588,790,7],[-604,765,7],[-618,739,7],[-645,724,7],
+  [-687,721,8],[-745,728,8],[-783,744,7],[-805,767,7],[-815,797,6],[-820,830,6],[-820,870,6],[-820,960,6],[-826,1000,7],[-840,1040,8],[-862,1085,8]],
+ start:[-170,1430],fin:[-839,1035],cards:[[-270,1060,'许愿池','Fontana di Trevi'],[-455,814,'万神殿','Pantheon'],[-775,738,'纳沃纳广场','Piazza Navona']],
+ open:[[-275,832,30],[-665,800,38],[-602,798,26]],openR:[[-868,756,-812,1004],[-304,800,-246,902]]},
+/* 4: along the Tiber, over Ponte Sant'Angelo straight at the castle, then the whole length of Via della Conciliazione facing St Peter's and into the square */
 4:{name:'台伯河到圣彼得',end:'圣彼得广场',
- cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-960,2150,8],[-960,2230,8],[-968,2290,7.5],[-990,2334,7.5],[-1020,2349,7],[-1055,2350,7],[-1100,2350,7],[-1140,2350,6],[-1190,2350,5.5],[-1250,2350,6],[-1320,2353,7],[-1390,2362,8],[-1440,2385,8],[-1478,2430,8],[-1505,2485,9],
-  [-1550,2520,9],[-1650,2520,10],[-1760,2520,10],[-1840,2516,8],[-1882,2500,6],[-1904.7,2465,6],[-1945,2424.7,6],[-2000,2410,6],[-2055,2424.7,6],[-2095.3,2465,6],[-2106,2500,6],[-2110,2532,6],[-2108,2560,7]],
- start:[-962,1600],fin:[-2109,2538],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1520,2503,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2490,'贝尼尼柱廊','Colonnato del Bernini']],
- open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1262,2262,-1100,2438],[-2420,2380,-2100,2660]],
+ cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-960,2150,8],[-960,2230,8],[-966,2288,7],[-986,2332,6],[-1018,2349,4.8],[-1055,2350,4.8],[-1100,2350,4.8],[-1125,2354,6],[-1146,2371,7.5],[-1155,2400,8],[-1156,2440,8],[-1167,2480,8],[-1197,2509,8],[-1245,2520,9],
+  [-1350,2520,10],[-1550,2520,10],[-1750,2520,10],[-1880,2520,9],[-1935,2518,8],[-1965,2508,8],[-2000,2503,8],[-2035,2509,8],[-2062,2518,8],[-2090,2520,9],[-2112,2520,9]],
+ start:[-962,1600],fin:[-2084,2520],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1290,2520,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2520,'圣彼得广场','Piazza San Pietro']],
+ open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
  river:[-1108,-984]}
 };
 window.ROMA_BUILD=function(A){
@@ -34,6 +35,11 @@ function bake(v0,L,amber,gain=1,amb=.03){const p=CITY.pos,n=CITY.nrm,F=CITY.inf,
  for(let v=v0;v<e;v++){const k=Math.round(F[v*4]),z=F[v*4+2];if(!(k===1||k===2||k===9||k===0&&z<1.5||k===4&&z<3.5))continue;let f=0;
   for(const l of L){const dx=l[0]-p[v*3],dy=l[1]-p[v*3+1],dz=l[2]-p[v*3+2],d2=dx*dx+dy*dy+dz*dz+.01,r=l[4]||.02;if(d2>(l[5]||16000))continue;const nl=(dx*n[v*3]+dy*n[v*3+1]+dz*n[v*3+2])/Math.sqrt(d2);if(nl>0)f+=Math.min(l[3]/(1+d2*r),1.6)*nl}
   f=(f*gain+amb);f=f/(1+.4*f);F[v*4+3]=(amber?-1:1)*Math.min(1.45,f*.75)}}
+function resize(v0,x,z,kx,ky=kx,kz=kx){const p=CITY.pos,F=CITY.inf,G=CITY.inf2,n=CITY.nrm,e=vN();for(let v=v0;v<e;v++){p[v*3]=x+(p[v*3]-x)*kx;p[v*3+1]*=ky;p[v*3+2]=z+(p[v*3+2]-z)*kz;
+  if(Math.round(F[v*4])===4&&F[v*4+2]>3.5&&F[v*4+2]<9.5){const tx=-n[v*3+2],tz=n[v*3],c=x*tx+z*tz,k=Math.abs(tx)>.7?kx:kz;G[v*4]=c+(G[v*4]-c)*k;G[v*4+1]*=k;G[v*4+2]*=ky;G[v*4+3]*=ky}
+  if(Math.round(F[v*4])===11){const tx=-n[v*3+2],tz=n[v*3],c=x*tx+z*tz,k=Math.abs(tx)>.7?kx:kz;F[v*4+2]=c+(F[v*4+2]-c)*k;F[v*4+3]*=ky;G[v*4]*=k;G[v*4+1]*=ky}}}
+/* sizes of what was built, for the comparison with the real ones (tools/roma/sizes.cjs) */
+const SIZE=window.__sizes={};const size=(name,v0)=>{const p=CITY.pos,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],e=vN();for(let i=v0*3;i<e*3;i++){const q=i%3;if(p[i]<b[q])b[q]=p[i];if(p[i]>b[q+3])b[q+3]=p[i]}const o=SIZE[name];if(o)for(let q=0;q<3;q++){b[q]=Math.min(b[q],o[q]);b[q+3]=Math.max(b[q+3],o[q+3])}SIZE[name]=b};
 /* quad with its normal turned towards ref */
 function q3(a,b,c,d,ref,col,k,z=0,i2=[0,0,1,0]){const n=b.clone().sub(a).cross(d.clone().sub(a));if(n.lengthSq()<1e-9)n.copy(c).sub(a).cross(d.clone().sub(a));n.normalize();if(n.dot(ref)<0)n.negate();quad(CITY,a,b,c,d,n,col,[k,0,z,0],i2)}
 /* local frame: lx along ax, lz along az (lz points out of the front of a building) */
@@ -134,51 +140,48 @@ function maxentius(x,z){ /* three great vaulted bays of the basilica, opening to
  arcade((s,d)=>f.w(-36+s*24,0,d),3,0,29,{col:BRICK,dep:18,open:.84,top:24.5,back:.62,nA:16});f.bx(-37,37,29,31,-19,.6,BRICK,1);
  for(let b=0;b<3;b++){for(let j=0;j<7;j++)for(let k=0;k<4;k++){const a=PI*(j+1)/8,r=10.1,X=-24+b*24+Math.cos(a)*r*.985,Y=14.4+Math.sin(a)*r*.985;const c=f.w(X,Y,-3-k*4);putGeo(BOXG,c.x,Y,c.z,0,1.7,1.7,2.6,BRICK.map(c=>c*.55),1,0,0)}
   arcade((s,d)=>f.w(-32+b*24+s*5.33,0,d-17.7),3,3,11,{col:BRICK,dep:.6,open:.6,top:9.6,back:.25,nA:6})}
- const L=[];for(let b=0;b<3;b++)L.push([...f.w(-24+b*24,.8,-6).toArray(),3.4,.008,1400],[...f.w(-24+b*24,1,12).toArray(),2.6,.006,2600]);bake(v0,L,true,1.1);rubble(x,z-10,34,30)}
-function colosseum(cx,cz){const RX=94,RZ=78,NB=80,m=k=>(s,d)=>{const a=s/NB*TAU,rx=RX+k,rz=RZ+k,c=Math.cos(a),q=Math.sin(a),l=Math.hypot(c/rx,q/rz);return V3(cx+c*rx+c/rx/l*d,0,cz+q*rz+q/rz/l*d)},O=m(0),I=m(-13);
- const gate=b=>{const p=O(b+.5,0);return Math.abs(p.z-cz)<13.4},south=b=>b>=4&&b<=34;   /* the outer ring fell on the south side; the inner one, two storeys, stands there */
- const H=[0,12.4,24.2,35.6,48.5];
- let v0=vN();const L=[],G=[];
- for(let t=0;t<3;t++){const sk=b=>south(b)||(t<2&&gate(b));arcade(O,NB,H[t],H[t+1]-1.7,{col:TRAV,dep:4.6,open:.62,top:H[t+1]-3.4,half:.62,ring:.45,sill:t?1.1:0,back:.72,skip:sk,nA:8});
-  band(O,NB,H[t+1]-1.7,H[t+1]-.5,0,.75,TRAV,1,sk);band(O,NB,H[t+1]-.5,H[t+1],0,1.25,TRAV,1,sk)}
- /* attic: plain wall with small square windows and pilasters */
- for(let b=0;b<NB;b++){if(south(b))continue;const n=O(b+.5,1).sub(O(b+.5,0)),at=(s,y,d)=>{const p=O(b+s,d);p.y=y;return p};for(const [y0,y1] of[[H[3],42],[42,H[4]]])q3(at(0,y0,0),at(1,y0,0),at(1,y1,0),at(0,y1,0),n,TRAV,1);
-  q3(at(0,H[3],-3),at(1,H[3],-3),at(1,H[4],-3),at(0,H[4],-3),n.clone().negate(),TRAV,1);if(b%2)q3(at(.36,41,.03),at(.64,41,.03),at(.64,43.2,.03),at(.36,43.2,.03),n,DARK,1);q3(at(-.06,H[3],.3),at(.06,H[3],.3),at(.06,H[4]-1,.3),at(-.06,H[4]-1,.3),n,TRAV.map(c=>c*1.05),1)}
- band(O,NB,H[4]-1,H[4],-3,1.1,TRAV,1,south);
+ const L=[];for(let b=0;b<3;b++)L.push([...f.w(-24+b*24,.8,-6).toArray(),3.4,.008,1400],[...f.w(-24+b*24,1,12).toArray(),2.6,.006,2600]);size('马克森提乌斯会堂（残存三跨）',v0);bake(v0,L,true,1.1);rubble(x,z-10,34,30)}
+function colosseum(cx,cz){ /* 188 x 156 x 48.5 m, 80 bays of 6.8 m, arches 4.2 m wide, 7.05 m high below and 6.45 m above; arena 86 x 54 m. */
+ const RX=94,RZ=78,NB=80,AT=[];{let L=0,M=4000,q=[0];for(let i=1;i<=M;i++){const a=(i-1)/M*TAU,b=i/M*TAU;L+=Math.hypot(RX*(Math.cos(b)-Math.cos(a)),RZ*(Math.sin(b)-Math.sin(a)));q.push(L)}let k=0;for(let i=0;i<=NB*20;i++){const t=L*i/(NB*20);while(k<M-1&&q[k+1]<t)k++;AT.push((k+(t-q[k])/(q[k+1]-q[k]))/M*TAU)}}
+ const ang=s=>{let u=(s-.5)*20,t=0;while(u<0){u+=NB*20;t-=TAU}while(u>=NB*20){u-=NB*20;t+=TAU}const k=Math.floor(u);return AT[k]+(AT[k+1]-AT[k])*(u-k)+t};
+ const m=k=>(s,d)=>{const a=ang(s),rx=RX+k,rz=RZ+k,c=Math.cos(a),q=Math.sin(a),l=Math.hypot(c/rx,q/rz);return V3(cx+c*rx+c/rx/l*d,0,cz+q*rz+q/rz/l*d)},O=m(0),I=m(-13);
+ const south=b=>b>=5&&b<=35;   /* the outer ring fell on the south side; the inner one, two storeys, stands there */
+ const H=[0,10.5,22.4,34,48.5],TOP=[7.05,18.1,30];
+ let v0=vN();const L=[],vS=v0;
+ for(let t=0;t<3;t++){const o={col:TRAV,dep:4.6,open:.62,top:TOP[t],half:.5,ring:.4,sill:t?1.1:0,back:.72,nA:8};arcade(O,NB,H[t],H[t+1]-1.9,Object.assign({},o,{skip:south}));
+  band(O,NB,H[t+1]-1.9,H[t+1]-.6,0,.55,TRAV,1,south);band(O,NB,H[t+1]-.6,H[t+1],0,1,TRAV,1,south)}
+ /* attic: plain wall with pilasters, a small window in every other bay, corbels for the awning masts */
+ for(let b=0;b<NB;b++){if(south(b))continue;const n=O(b+.5,1).sub(O(b+.5,0)),at=(s,y,d)=>{const p=O(b+s,d);p.y=y;return p};for(const [y0,y1] of[[H[3],41],[41,H[4]]])q3(at(0,y0,0),at(1,y0,0),at(1,y1,0),at(0,y1,0),n,TRAV,1);
+  q3(at(0,H[3],-3),at(1,H[3],-3),at(1,H[4],-3),at(0,H[4],-3),n.clone().negate(),TRAV,1);if(b%2)q3(at(.36,38.4,.03),at(.64,38.4,.03),at(.64,40.8,.03),at(.36,40.8,.03),n,DARK,1);q3(at(-.07,H[3],.3),at(.07,H[3],.3),at(.07,H[4]-1,.3),at(-.07,H[4]-1,.3),n,TRAV.map(c=>c*1.05),1);
+  for(const u of[.25,.5,.75])q3(at(u-.035,43.6,.5),at(u+.035,43.6,.5),at(u+.035,44.3,.5),at(u-.035,44.3,.5),n,TRAV,1)}
+ band(O,NB,H[4]-1,H[4],-3,1,TRAV,1,south);
  /* the two storeys of the inner ring, on the fallen side */
- const sn=b=>!south(b)&&!(gate(b)&&false);for(let t=0;t<2;t++){const h0=t*11.6;arcade(I,NB,h0,h0+10.4,{col:BRICK.map((c,i)=>(c+TRAV[i])/2),dep:4.6,open:.6,top:h0+9,back:.62,skip:b=>sn(b)||gate(b),nA:7,sill:t?1:0});band(I,NB,h0+10.4,h0+11.6,-2,.6,TRAV,1,b=>sn(b)||gate(b))}
+ for(let t=0;t<2;t++){const h0=t*10.8;arcade(I,NB,h0,h0+9.6,{col:BRICK.map((c,i)=>(c+TRAV[i])/2),dep:4.6,open:.6,top:h0+(t?7.6:7),back:.62,skip:b=>!south(b),nA:7,sill:t?1:0});band(I,NB,h0+9.6,h0+10.8,-2,.5,TRAV,1,b=>!south(b))}
  /* the stepped brick buttresses where the outer ring breaks off (1807, 1820s) */
- for(const b of[4,35]){for(let k=0;k<4;k++){const p=O(b+(b===4?1:-1)*(k*.55+.15),-2);const q=O(b,1).sub(O(b,0));if(Math.abs(p.z-cz)>12)box(CITY,V3(p.x,0,p.z),V3(-q.z,0,q.x),1.9,2.6,0,46-k*11,BRICK,[1,0,0,0])}}
- /* gates: one great arch at each end of the long axis, over the road */
- for(const s of[-1,1]){const f=frame(cx+s*RX,cz,s>0?PI/2:-PI/2);arcade((q,d)=>f.w(-14.5+q*29,0,d),1,0,24.2,{col:TRAV,dep:7,open:.655,top:18,back:0,nA:18,ring:1.1,flat:.9});for(const e of[-1,1])for(const y of[10.6,22.6])f.bx(e>0?9.6:-14.8,e>0?14.8:-9.6,y,y+1,0,.9,TRAV,1);f.bx(-14.8,14.8,23.4,24.2,-7,1,TRAV,1);
-  /* passage between the gate and the arena */
-  for(const e of[-1,1]){f.bx(e*9.3,e*10.6,0,12,-46,-7,BRICK,1,0,4);}for(let k=0;k<4;k++){const zz=-12-k*9;arcade((q,d)=>f.w(-10.6+q*21.2,0,zz+d),1,0,14,{col:BRICK,dep:1.6,open:.87,top:12.6,back:0,nA:12,flat:.55})}}
- for(let b=0;b<NB;b++){if(!south(b))for(let t=0;t<3;t++){const p=O(b+.5,-2.6);if(b%2===t%2)L.push([p.x,H[t]+2.6,p.z,4.2,.10,130])}else for(let t=0;t<2;t++){const p=I(b+.5,-2.4);if(b%2===t%2)L.push([p.x,t*11.6+2.6,p.z,4,.10,130])}
+ for(const b of[5,36])for(let k=0;k<4;k++){const p=O(b+(b===5?1:-1)*(k*.55+.15),-2),q=O(b,1).sub(O(b,0));box(CITY,V3(p.x,0,p.z),V3(-q.z,0,q.x),1.9,2.6,0,46-k*11,BRICK,[1,0,0,0])}
+ for(let b=0;b<NB;b++){if(!south(b))for(let t=0;t<3;t++){const p=O(b+.5,-2.6);if(b%2===t%2)L.push([p.x,H[t]+2.4,p.z,4.2,.10,130])}else for(let t=0;t<2;t++){const p=I(b+.5,-2.4);if(b%2===t%2)L.push([p.x,t*10.8+2.4,p.z,4,.10,130])}
   if(b%3===0){const p=O(b+.5,south(b)?-1:12);L.push([p.x,.5,p.z,.75,.004,2600])}}
- for(const s of[-1,1])for(const e of[-1,1]){L.push([cx+s*(RX+8),1,cz+e*8,1.6,.01,900]);for(let k=0;k<4;k++)L.push([cx+s*(RX-12-k*10),1.2,cz+e*7.5,1.5,.03,260])}
- bake(v0,L,true,1.35,.04);flush();
- /* the cavea, seen from the arena: broken tiers, vomitoria, radial walls */
- v0=vN();const S=72,GW=10.8,ro=6;for(let s=0;s<S;s++){const a0=s/S*TAU,a1=(s+1)/S*TAU,am=(a0+a1)/2,E=(a,r,y)=>V3(cx+Math.cos(a)*(46+r*38),y,cz+Math.sin(a)*(30+r*38));if(Math.abs(Math.sin(am)*(30+.0))<GW+3.4&&Math.abs(Math.sin(am)*68)<GW+10)continue;
-  let cut=.55+.45*Math.abs(Math.sin(s*1.7))*(Math.sin(am)<0?1:.75);for(let r=0;r<ro;r++){const r0=r/ro,r1=(r+1)/ro;if(r1>cut+.2)break;const y=5+r*4.6,y2=y+4.6,o=E(am,r0,y).sub(V3(cx,y,cz)).normalize().negate(),cl=TRAV.map((c,i)=>(c*.45+BRICK[i]*.55)*rr(.86,1));
-   if(Math.min(Math.abs(E(a0,r0,0).z-cz),Math.abs(E(a1,r0,0).z-cz))<GW)continue;
-   q3(E(a0,r0,r?y:0),E(a1,r0,r?y:0),E(a1,r0,y2),E(a0,r0,y2),o,cl,1);q3(E(a0,r0,y2),E(a1,r0,y2),E(a1,r1,y2),E(a0,r1,y2),UP,sh(TRAV,.6,.9),1);
-   if(r&&s%2===0){const u0=a0+(a1-a0)*.28,u1=a0+(a1-a0)*.72;q3(E(u0,r0-.004,y+.2),E(u1,r0-.004,y+.2),E(u1,r0-.004,y+3),E(u0,r0-.004,y+3),o,DARK,1)}}
-  if(s%3===0){const e=E(a0,.25,0),g=E(a0,1,0);if(Math.abs(e.z-cz)>GW+1){const d=g.clone().sub(e),l=d.length();d.normalize();box(CITY,e.clone().addScaledVector(d,l/2),d,l/2,.7,10,rr(20,30),BRICK,[1,0,0,0])}}}
- /* walls of the hypogeum, low beside the road */
- for(const e of[-1,1])for(let k=0;k<4;k++){const z=cz+e*(11.5+k*4.6),hx=46*Math.sqrt(Math.max(0,1-((z-cz)/30)**2))-3;let x=-hx;while(x<hx-3){const l=rr(4,11);box(CITY,V3(cx+Math.min(hx,x+l/2),0,z),V3(1,0,0),l/2-.6,.45,0,rr(.7,2.1),BRICK,[1,0,0,0]);x+=l}}
- const M=[];for(let k=0;k<16;k++){const a=(k+.5)/16*TAU;M.push([cx+Math.cos(a)*40,1,cz+Math.sin(a)*25,1.3,.02,900]);M.push([cx+Math.cos(a)*62,14,cz+Math.sin(a)*46,1.7,.02,700])}bake(v0,M,true,.75,.02);
- for(const s of[-1,1])for(const e of[-1,1]){lampPost(cx+s*24,cz+e*9.6);lampPost(cx+s*(RX+9),cz+e*13)}flush()}
-function constantine(x,z){const v0=vN();for(const [ry,zz] of[[0,1],[PI,-1]]){const f=frame(x,z,ry),D=5.5;
+ bake(v0,L,true,2.1,.07);size('斗兽场',vS);flush();
+ /* the cavea, seen from the arena: slope of 37 degrees, broken tiers, dark stair mouths, radial walls; it runs on above the two corridors */
+ v0=vN();const S=72,ro=8,AX=43,AZ=27;for(let s=0;s<S;s++){const a0=(s-.5)/S*TAU,a1=(s+.5)/S*TAU,am=s/S*TAU,E=(a,r,y)=>V3(cx+Math.cos(a)*(AX+r*37),y,cz+Math.sin(a)*(AZ+r*37)),over=false;
+  const cut=.55+.45*Math.abs(Math.sin(s*1.7))*(Math.sin(am)<0?1:.75);for(let r=0;r<ro;r++){const r0=r/ro,r1=(r+1)/ro;if(r1>cut+.2)break;const y=r?3.6+r*3.5:0,y2=3.6+(r+1)*3.5,o=E(am,r0,0).sub(V3(cx,0,cz)).normalize().negate(),cl=TRAV.map((c,i)=>(c*.45+BRICK[i]*.55)*rr(.86,1));const yb=over&&r===0?0:y;
+   if(!(over&&r===0))q3(E(a0,r0,r?y:0),E(a1,r0,r?y:0),E(a1,r0,y2),E(a0,r0,y2),o,cl,1);
+   if(!(over&&r===0))q3(E(a0,r0,y2),E(a1,r0,y2),E(a1,r1,y2),E(a0,r1,y2),UP,sh(TRAV,.6,.9),1);
+   if(r&&s%2===0){const u0=a0+(a1-a0)*.36,u1=a0+(a1-a0)*.64;q3(E(u0,r0-.004,y+.3),E(u1,r0-.004,y+.3),E(u1,r0-.004,y+2.4),E(u0,r0-.004,y+2.4),o,DARK,1)}}
+  if(s%3===0&&!over){const e=E(a0,.25,0),g=E(a0,1,0),d=g.clone().sub(e),l=d.length();if(Math.abs(e.z-cz)>5&&Math.abs(g.z-cz)>5){d.normalize();box(CITY,e.clone().addScaledVector(d,l/2),d,l/2,.7,8,rr(18,27),BRICK,[1,0,0,0])}}}
+ const M=[];for(let k=0;k<16;k++){const a=(k+.5)/16*TAU;M.push([cx+Math.cos(a)*36,1,cz+Math.sin(a)*21,1.3,.02,900]);M.push([cx+Math.cos(a)*62,12,cz+Math.sin(a)*46,1.7,.02,700])}bake(v0,M,true,.75,.02);
+ flush()}
+function constantine(x,z){const v0=vN(),W_=(a,y,d)=>[x+d,y,z+a];for(const [ry,zz] of[[PI/2,1],[-PI/2,-1]]){const f=frame(x,z,ry),D=5.5;
   /* front wall: three arches */
-  arcade((s,d)=>f.w(-7.9+s*15.8,0,d+D),1,0,22,{col:MAR,k:4,dep:D,open:.74,top:17.5,back:0,nA:16,ring:.9});
-  for(const e of[-1,1]){arcade((s,d)=>f.w((e<0?-19.5:7.9)+s*11.6,0,d+D),1,0,22,{col:MAR,k:4,dep:D,open:.46,top:9.6,back:0,nA:10,ring:.55});
-   const xc=e*13.7;relief(f,xc-3.9,xc-.3,12.6,16.4,D+.06,1);relief(f,xc+.3,xc+3.9,12.6,16.4,D+.06,2);f.bx(xc-5,xc+5,11.2,11.7,D,D+.3,MAR,4);relief(f,xc-4.6,xc+4.6,10.1,11.2,D+.08,0)}
+  arcade((s,d)=>f.w(-7.9+s*15.8,0,d+D),1,0,22,{col:MAR,k:4,dep:D,open:.634,top:17.6,back:0,nA:16,ring:.9});
+  for(const e of[-1,1]){arcade((s,d)=>f.w((e<0?-19.5:7.9)+s*11.6,0,d+D),1,0,22,{col:MAR,k:4,dep:D,open:.452,top:11.4,back:0,nA:10,ring:.45});
+   const xc=e*13.7;relief(f,xc-3.9,xc-.3,14.5,18.3,D+.06,1);relief(f,xc+.3,xc+3.9,14.5,18.3,D+.06,2);f.bx(xc-5,xc+5,13.6,14.1,D,D+.3,MAR,4);relief(f,xc-4.6,xc+4.6,12.2,13.6,D+.08,0)}
   for(const xx of[-18.4,-8.6,8.6,18.4]){f.bx(xx-1.15,xx+1.15,0,4.2,D,D+2.5,MAR,4);f.column(xx,D+1.35,4.2,14.6,.78,[.78,.66,.42],{fl:14});f.bx(xx-1.1,xx+1.1,18.8,21.6,D,D+2.3,MAR,4);f.bx(xx-.9,xx+.9,21.6,23.4,D,D+2.1,MAR,4);const q=f.w(xx,0,D+1.2);sculpt('man',q.x,23.4,q.z,ry,2.5,[.70,.66,.60],4)}
   f.bx(-19.7,19.7,18.9,20,D,D+.5,MAR,4);f.bx(-19.9,19.9,20,21.4,D-.2,D+.9,MAR,4);
   f.bx(-19.3,19.3,22,31,0,D-.4,MAR,4,0,3);f.bx(-19.9,19.9,31,32.3,0,D+.4,MAR,4);
   f.bx(-7,7,23.4,29.6,D-.4,D-.2,[.72,.70,.66],4);for(let r=0;r<6;r++)for(let c=0,xx=-6.2;xx<6;c++){const l=rr(.5,1.6);f.bx(xx,Math.min(6.2,xx+l),24+r*.92,24.45+r*.92,D-.2,D-.16,[.16,.13,.10],3);xx+=l+.4}   /* the inscription, as marks only */
   for(const e of[-1,1])for(const a of[9.6,14.4])relief(f,Math.min(e*a,e*(a+4)),Math.max(e*a,e*(a+4)),23.6,29.4,D-.34,a<10?1:2)}
- const L=[];for(const s of[-1,1])for(const e of[-16,-7,7,16])L.push([x+e,.6,z+s*13,3.2,.01,2600]);L.push([x,1,z,2,.03,500],[x-13.7,1,z,1.6,.05,300],[x+13.7,1,z,1.6,.05,300]);bake(v0,L,false,.42,.03);for(const s of[-1,1]){A.FLOODS.push([x-13,1,z+s*13,1.6],[x+13,1,z+s*13,1.6])}aoBlob(x-13,z,7,.5);aoBlob(x+13,z,7,.5);flush()}
+ resize(v0,x,z,.65);size('君士坦丁凯旋门',v0);const L=[];for(const s of[-1,1])for(const e of[-11,-5.4,5.4,11])L.push([...W_(e,.6,s*9.5),3.2,.016,1400]);L.push([x,1,z,2,.05,300],[...W_(-8.9,1,0),1.6,.08,160],[...W_(8.9,1,0),1.6,.08,160]);bake(v0,L,false,.42,.03);for(const s of[-1,1]){A.FLOODS.push([...W_(-8.5,1,s*9),1.6],[...W_(8.5,1,s*9),1.6])}aoBlob(x,z-8.5,5,.5);aoBlob(x,z+8.5,5,.5);flush()}
 function palatine(x0,x1,z){ /* the great brick arches of the imperial palaces over the Circus */const v0=vN(),f=frame((x0+x1)/2,z,0),W=x1-x0,L=[];let x=-W/2;
  while(x<W/2-20){const n=3+(rnd()*4|0),bw=rr(7,9.5),t=1+(rnd()*2.4|0);for(let k=0;k<=t;k++){const nn=Math.max(1,n-(rnd()<.5?k:0));brickArches(f,x,nn,bw,k*10.5,10.5,5-k*.8,{top:k*10.5+9,nA:9,ring:.4});for(let b=0;b<nn;b++)L.push([...f.w(x+(b+.5)*bw,k*10.5+1.2,-1.4).toArray(),1.7,.035,420])}
   f.bx(x-1,x+n*bw+1,0,t*7+6,-9,-5.6,BRICK,1,0,6);x+=n*bw+rr(3,12);L.push([...f.w(x-20,1,16).toArray(),2.6,.004,4200])}
@@ -186,30 +189,30 @@ function palatine(x0,x1,z){ /* the great brick arches of the imperial palaces ov
 function stage2(){
  lawn(100,870,1400,1488);lawn(100,850,1700,1960);lawn(60,1000,2125,2300);lawn(100,1010,1965,2010);lawn(60,680,2010,2062);
  for(const x of[240,320,410,500])lawn(x,x+60,1590,1690);
- trajanColumn(168,1470);trajanMarkets(268,1462);flush();forumAugustus(395,1470);flush();
+ trajanColumn(168,1470);size('图拉真纪念柱',0);trajanMarkets(268,1462);flush();forumAugustus(395,1470);flush();
  /* Forum valley, south of the road */
  {const v0=vN();const f=frame(300,1610,PI);for(const xx of[-4.4,0,4.4])f.column(xx,0,2.6,14.5,.85,MAR,{fl:14});f.bx(-6,6,17.1,19.3,-1.2,1.2,MAR,4);f.bx(-12,12,0,2.6,-9,6,TRAV,1);   /* three columns of Castor and Pollux */
   const g=frame(205,1605,PI*.92);for(let k=0;k<6;k++)g.column(-10+k*4,6,4,11.5,.75,GRAN);for(const e of[-10,10])g.column(e,2,4,11.5,.75,GRAN);g.bx(-11.4,11.4,15.5,17.8,4.8,7.2,MAR,4);g.bx(-13,13,0,4,-12,8,TRAV,1);g.prism(-11.4,-2,17.8,3,4.8,7.2);   /* Saturn, eight columns */
   bake(v0,[[300,1,1588,4,.006],[290,3,1604,2.4,.02],[308,3,1604,2.4,.02],[205,1,1583,4,.006],[192,1,1590,3,.01],[216,1,1590,3,.01]],false,1.05);aoBlob(300,1610,12,.4)}
  ruinRow(430,1612,.1,9,4.6,8,.5,GRAN);ruinRow(470,1650,.05,8,4.6,7,.5);rubble(380,1625,60,60);rubble(560,1640,40,30);{const v0=vN();ruinRow(560,1622,.2,7,5,9,.6);bake(v0,[[550,.6,1606,3,.01],[572,.6,1610,3,.01]],false)}
- flush();maxentius(715,1662);flush();colosseum(965,1660);constantine(1155,1770);
- palatine(330,720,1962);
+ flush();maxentius(715,1662);flush();colosseum(965,1660);constantine(860,1779);
+ palatine(330,690,1962);
  {const v0=vN(),f=frame(420,1770,0);brickArches(f,-150,16,10,0,12,6);brickArches(f,-100,10,10,12,9,5);const L=[];for(let k=0;k<16;k++)L.push([...f.w(-145+k*10,2,-2).toArray(),1.6,.03,400]);bake(v0,L,true)}
  /* the Circus: the long bank of seats, remains of the spina, the medieval tower at the curve */
  {const v0=vN();for(let k=0;k<5;k++)box(CITY,V3(420,0,2132+k*5),V3(1,0,0),300-k*3,2.5,0,1+k*1.2,GRASS,[2,0,0,0]);for(let j=0;j<16;j++)box(CITY,V3(250+j*26,0,2118),V3(1,0,0),rr(5,10),1.6,0,rr(.6,1.7),BRICK,[1,0,0,0]);
   const f=frame(800,2115,.3);f.bx(-4,4,0,17,-4,4,BRICK,1,0,4);for(let j=-3;j<=3;j+=2)f.bx(j-.6,j+.6,17,18.4,-4,4,BRICK,1);bake(v0,[[790,1,2102,3.4,.008],[808,1,2104,3,.01]],true,1,.02)}
- for(let i=6;i<N-6;i+=9)for(const s of[1,-1]){const p=P[i],n=NM[i],o=HW[i]+SW+rr(3,7),x=p.x+n.x*s*o,z=p.z+n.z*s*o;if((x>850&&x<1200&&z<1840)||(x>640&&x<800&&z>1620&&z<1700)||Math.hypot(x-168,z-1470)<13||nearRoad(x,z,SW+1))continue;if(z<1720||rnd()<.45)pine(x,z)}
+ for(let i=6;i<N-6;i+=9)for(const s of[1,-1]){const p=P[i],n=NM[i],o=HW[i]+SW+rr(3,7),x=p.x+n.x*s*o,z=p.z+n.z*s*o;if((x>800&&x<1130&&z<1830)||(x>640&&x<800&&z>1620&&z<1700)||Math.hypot(x-168,z-1470)<13||nearRoad(x,z,SW+1))continue;if(z<1720||rnd()<.45)pine(x,z)}
  flush();
  for(let j=0;j<34;j++){const x=rr(80,980),z=rr(2168,2230);(rnd()<.6?pine:cypress)(x,z)}
- roadLamps(6,idx(845,1657),30);roadLamps(idx(1100,1668),idx(1150,1735),24);roadLamps(idx(1150,1825),N-8,32);
- house(1215,1690,.1,22,16,20);house(1240,1740,0,20,16,18);house(1238,1800,.1,24,16,22);house(1215,1880,-.4,24,16,18);
- for(let j=0;j<26;j++){const x=60+j*32+rr(-6,6);house(x,1392+rr(-8,8),rr(-.15,.15),rr(16,24),rr(12,16),rr(15,24))}
+ roadLamps(6,idx(800,1623),30);roadLamps(idx(812,1622),idx(925,1777),30);roadLamps(idx(805,1787),N-8,32);
+ for(let j=0;j<11;j++)house(1150+rr(-5,5),1530+j*27,PI/2+rr(-.1,.1),rr(20,25),15,rr(17,24),.2);for(let j=0;j<9;j++)house(890+j*28,1488+rr(-4,4),rr(-.06,.06),rr(21,25),15,rr(17,24),.2);for(let j=0;j<8;j++)(j%3?pine:cypress)(880+j*30+rr(-6,6),1836+rr(-8,14));
+ for(let j=0;j<26;j++){const x=60+j*32+rr(-6,6);if(x<870)house(x,1392+rr(-8,8),rr(-.15,.15),rr(16,24),rr(12,16),rr(15,24))}
  for(let j=0;j<16;j++){const x=90+j*56;house(x,2262+rr(-8,8),rr(-.1,.1),rr(18,26),rr(12,16),rr(12,18))}
  {const v0=vN();dome(520,1404,30,9,10,LEAD,2,8);loft(520,1404,[[0,9.6],[28,9.6],[28.6,10.6],[30,10.4]],24,TRAV,1);bake(v0,[[520,22,1424,4,.006],[505,24,1418,3,.01]],false)}flush()}
 
 /* ==================================================== stage 3 ==================================================== */
 function water(x0,x1,z0,z1,y=.05,cir=0){const g=cir?new THREE.CircleGeometry(cir,40):new THREE.PlaneGeometry(x1-x0,z1-z0);g.rotateX(-PI/2);g.translate((x0+x1)/2,y,(z0+z1)/2);g.setAttribute('lat',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));const m=new THREE.Mesh(g,slabMat);scene.add(m);return m}
-function trevi(){const f=frame(-275,811,0),v0=vN();   /* facade faces +z; the road crosses the basin in front of it */
+function trevi(){const f=frame(-275,811,0),v0=vN();   /* facade faces +z, down the street the road comes up */
  f.bx(-28,28,0,22,-14,0,TRAV,1,0,4);
  /* side bays: giant pilasters, windows in two storeys */
  for(const e of[-1,1]){for(const a of[9.6,15.6,21.6,27.2])f.bx(e*a-.7,e*a+.7,3,18.6,0,.45,MAR,4,0,4);for(const a of[12.6,18.6,24.4]){for(const [y,h] of[[5.2,4.4],[12.2,4]]){glass(f,e*a-1.05,e*a+1.05,y,y+h,.04,rnd()<.5);f.bx(e*a-1.5,e*a-1.05,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a+1.05,e*a+1.5,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a-1.6,e*a+1.6,y-.6,y-.2,0,.55,MAR,4);if(y<8)f.prism(e*a-1.9,e*a+1.9,y+h+.4,.9,0,.6);else f.bx(e*a-1.8,e*a+1.8,y+h+.4,y+h+.8,0,.6,MAR,4)}}}
@@ -227,35 +230,35 @@ function trevi(){const f=frame(-275,811,0),v0=vN();   /* facade faces +z; the ro
  let sd=0;for(let k=0;k<150;k++){const x=rr(-26,26),z=rr(1,8.6-Math.abs(x)*.09),top=Math.max(.5,3.6-z*.42);const q=f.w(x,0,z);putGeo(ICO,q.x,top*rr(.35,.72),q.z,rnd()*6,rr(1.1,2.6),rr(.7,1.5),rr(.9,1.7),sh(TRAV,.65,.95),1,rr(-.4,.4),rr(-.4,.4))}
  for(let k=0;k<3;k++){const w=2.2+k*1.2,q=f.w(0,0,4.6+k*1.9);putGeo(BOXG,q.x,3.1-k*.95,q.z,0,w*2,.5,1.9,MAR,4)}
  for(const [x,w] of[[0,2],[0,3],[-11,1],[12,1.2],[-18,.8],[19,.8]]){const z=x===0?(w>2?9:6.4):7.8;const a=f.w(x-w,0,z+.9),b=f.w(x+w,0,z+.9),h=x===0?(w>2?1.4:2.5):2;q3(V3(a.x,.1,a.z),V3(b.x,.1,b.z),V3(b.x,h,b.z-.6),V3(a.x,h,a.z-.6),V3(0,.2,1),[.9,.95,1],4,1)}
- const L=[];for(let k=0;k<9;k++)L.push([-275-24+k*6,.7,822+(k%2)*3,3,.012,1800]);L.push([-275,3.2,814.5,2.2,.05,400],[-280,16,820,1.6,.02,900],[-270,16,820,1.6,.02,900]);for(const e of[-20,-12,12,20])L.push([-275+e,3.4,812.6,1.6,.05,500]);bake(v0,L,false,.55,.04);
+ resize(v0,-275,811,.865,.945,.865);size('许愿池',v0);const L=[];for(let k=0;k<9;k++)L.push([-275-21+k*5.2,.7,822+(k%2)*3,3,.012,1800]);L.push([-275,3.2,814.5,2.2,.05,400],[-280,16,820,1.6,.02,900],[-270,16,820,1.6,.02,900]);for(const e of[-17,-10,10,17])L.push([-275+e,3.2,812.4,1.6,.05,500]);bake(v0,L,false,.55,.04);
  /* basin: rim on the town side, steps */
- const B={x0:-312,x1:-243,z0:813,z1:850};water(B.x0,B.x1,B.z0,B.z1,.05);{const g=frame(0,0,0);let X=B.x0;for(;X<B.x1;X+=3)if(!nearRoad(X+1.5,B.z1+.6,.6)){g.bx(X,Math.min(B.x1,X+3),0,.75,B.z1,B.z1+1.1,MAR,4);g.bx(X,Math.min(B.x1,X+3),0,.3,B.z1+1.1,B.z1+2.2,TRAV,1)}for(const x of[B.x0-1,B.x1])for(let z=B.z0;z<B.z1;z+=2)if(!nearRoad(x+.5,z+1,1))g.bx(x,x+1,0,.75,z,z+2,MAR,4)}
- for(const [x,z] of[[-300,853.5],[-262,855],[-306,818]])if(!nearRoad(x,z,.6))lampPost(x,z);flush()}
+ const B={x0:-297,x1:-253,z0:813,z1:838};water(B.x0,B.x1,B.z0,B.z1,.05);{const g=frame(0,0,0);let X=B.x0;for(;X<B.x1;X+=3)if(!nearRoad(X+1.5,B.z1+.6,.6)){g.bx(X,Math.min(B.x1,X+3),0,.75,B.z1,B.z1+1.1,MAR,4);g.bx(X,Math.min(B.x1,X+3),0,.3,B.z1+1.1,B.z1+2.2,TRAV,1)}for(const x of[B.x0-1,B.x1])for(let z=B.z0;z<B.z1;z+=2)if(!nearRoad(x+.5,z+1,1))g.bx(x,x+1,0,.75,z,z+2,MAR,4)}
+ for(const [x,z] of[[-301,842],[-249,842],[-303,818],[-247,818]])if(!nearRoad(x,z,.6))lampPost(x,z);flush()}
 function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front faces +x; local x runs north */
- loft(X,Z,[[0,29.6],[9.4,29.6],[9.5,30.1],[10.3,30.1],[10.4,29.4],[19.4,29.4],[19.5,30],[20.4,30],[20.5,29.3],[29,29.3],[29.1,30.3],[30.2,30.3]],56,BRICK,1);
- const pr=[];for(let k=0;k<7;k++)pr.push([30.2+k*1.05,29.4-k*1.5],[31.25+k*1.05,29.3-k*1.5]);for(let k=0;k<=7;k++){const a=.42+k/7*.98;pr.push([37.6+(Math.sin(a)-Math.sin(.42))*11,20*Math.cos(a)/Math.cos(.42)])}loft(X,Z,pr,56,LEAD,2);
+ loft(X,Z,[[0,27.8],[9.4,27.8],[9.5,28.3],[10.3,28.3],[10.4,27.7],[19.4,27.7],[19.5,28.2],[20.4,28.2],[20.5,27.6],[29,27.6],[29.1,28.5],[30.2,28.5]],56,BRICK,1);
+ const pr=[];for(let k=0;k<7;k++)pr.push([30.2+k*1.05,27.6-k*1.35],[31.25+k*1.05,27.5-k*1.35]);for(let k=0;k<=7;k++){const a=.42+k/7*.98;pr.push([37.6+(Math.sin(a)-Math.sin(.42))*12.2,19*Math.cos(a)/Math.cos(.42)])}loft(X,Z,pr,56,LEAD,2);
  for(let k=0;k<14;k++){const a=k/14*TAU+.2;if(Math.cos(a-PI/2)>.8)continue;}
  /* the block between porch and drum, the porch: eight granite columns in front, the road runs inside between them and the wall */
- f.bx(-17.5,17.5,0,31,24,38.6,BRICK,1,0,6);f.bx(-18,18,0,17.4,38.6,39.2,[.50,.42,.33],1,0,4);
- for(let k=0;k<8;k++)f.column(-16+k*4.571,62.6,.3,14.2,.78,k%2?GRAN:[.50,.38,.35],{n:14});
- for(const e of[-1,1]){for(const zz of[40.2])f.bx(e*16-1,e*16+1,0,14.5,39.2,zz,MAR,4)}
- for(const e of[-1,1])f.bx(e*17.4-.9,e*17.4+.9,14.5,18.2,39.2,64,MAR,4);f.bx(-18.2,18.2,14.5,16.4,61.4,63.9,MAR,4);f.bx(-18.2,18.2,16.4,18.2,61.5,63.8,MAR,4);f.bx(-18.7,18.7,18.2,18.9,39,64.6,MAR,4);
- for(let k=0,x=-14.6;x<14.4;k++){const l=[.9,1.3,1.2,.8][k%4];f.bx(x,x+l*.75,16.75,17.75,63.8,63.86,[.17,.13,.08],3);x+=l}   /* bronze letters, as marks only */
- f.prism(-18.7,18.7,18.9,8.6,39,64,MAR,4);
- q3(f.w(-17.5,14.6,39),f.w(17.5,14.6,39),f.w(17.5,14.6,62),f.w(-17.5,14.6,62),V3(0,-1,0),[.30,.20,.12],1);for(let k=0;k<6;k++)f.bx(-17,17,13.9,14.6,42+k*3.6,42.5+k*3.6,[.30,.20,.12],1);
- f.bx(-4.4,4.4,0,12.6,39.2,39.7,MAR,4);f.bx(-3.4,3.4,.2,11.4,39.7,39.85,BRONZE,9);f.bx(-.06,.06,.2,8.8,39.85,39.95,DARK,3);for(const y of[3,6,8.8])f.bx(-3.4,3.4,y,y+.2,39.85,39.95,BRONZE.map(c=>c*1.3),9);
- for(const e of[-1,1]){arcade((s,d)=>f.w(e*11.4-3+s*6,0,39.25+d),1,1.2,12,{col:MAR,k:4,dep:1.6,open:.62,top:10.4,back:.8,nA:10});}
- const L=[];for(let k=0;k<4;k++)L.push([...f.w(-13.5+k*9,.6,72).toArray(),3.2,.009,2600]);for(const e of[-12,-4,4,12])L.push([...f.w(e,1,42.2).toArray(),1.5,.03,520]);for(let k=0;k<12;k++){const a=k/12*TAU;L.push([X+Math.cos(a)*42,1,Z+Math.sin(a)*42,3,.005,3000])}L.push([X+38,34,Z,2,.004,3000]);bake(v0,L,false,.6,.04);
- for(const e of[-11,-3.6,3.6,11]){const q=f.w(e,0,60);LAMPS.push(V3(q.x,9.5,q.z));box(CITY,q,V3(1,0,0),.18,.18,9.2,9.8,[0,0,0],[5,0,0,0])}
- {const v1=vN();obelisk(-585,800,4.6,6.3,.75);loft(-585,800,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-585,0,800),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-585,-585,800,800,1.05,4.5);bake(v1,[[-590,1.3,803,2.4,.03],[-580,1.3,797,2.4,.03]],false)}flush()}
+ f.bx(-16.4,16.4,0,30.6,22,34.4,BRICK,1,0,6);f.bx(-16.6,16.6,0,17,34.4,35,[.50,.42,.33],1,0,4);
+ for(let k=0;k<8;k++)f.column(-15.65+k*4.471,49.6,.2,14.15,.74,k%2?GRAN:[.50,.38,.35],{n:14});
+ for(const e of[-1,1]){for(const zz of[35.9])f.bx(e*15.6-.8,e*15.6+.8,0,14.35,35,zz,MAR,4)}
+ for(const e of[-1,1])f.bx(e*15.7-.8,e*15.7+.8,14.35,17.2,35,50.6,MAR,4);f.bx(-16.5,16.5,14.35,15.7,48.7,50.5,MAR,4);f.bx(-16.5,16.5,15.7,17.2,48.8,50.4,MAR,4);f.bx(-16.95,16.95,17.2,17.8,34.8,51.1,MAR,4);
+ for(let k=0,x=-13.2;x<13;k++){const l=[.9,1.3,1.2,.8][k%4];f.bx(x,x+l*.75,15.95,16.95,50.4,50.46,[.17,.13,.08],3);x+=l}   /* bronze letters, as marks only */
+ f.prism(-16.95,16.95,17.8,7.4,34.8,50.6,MAR,4);
+ q3(f.w(-15.6,14.5,34.9),f.w(15.6,14.5,34.9),f.w(15.6,14.5,49),f.w(-15.6,14.5,49),V3(0,-1,0),[.30,.20,.12],1);for(let k=0;k<4;k++)f.bx(-15.4,15.4,13.9,14.5,37.4+k*3.1,37.9+k*3.1,[.30,.20,.12],1);
+ f.bx(-4.4,4.4,0,12.6,35,35.5,MAR,4);f.bx(-3.4,3.4,.2,11.4,35.5,35.65,BRONZE,9);f.bx(-.06,.06,.2,8.8,35.65,35.75,DARK,3);for(const y of[3,6,8.8])f.bx(-3.4,3.4,y,y+.2,35.65,35.75,BRONZE.map(c=>c*1.3),9);
+ for(const e of[-1,1]){arcade((s,d)=>f.w(e*10-2.6+s*5.2,0,35.05+d),1,1.2,12,{col:MAR,k:4,dep:1.6,open:.62,top:10.4,back:.8,nA:10});}
+ size('万神殿',v0);const L=[];for(let k=0;k<4;k++)L.push([...f.w(-12+k*8,.6,58).toArray(),3.2,.009,2600]);for(const e of[-12,-4,4,12])L.push([...f.w(e,1,37.4).toArray(),1.5,.03,520]);for(let k=0;k<12;k++){const a=k/12*TAU;L.push([X+Math.cos(a)*40,1,Z+Math.sin(a)*40,3,.005,3000])}L.push([X+38,34,Z,2,.004,3000]);bake(v0,L,false,.6,.04);
+ for(const e of[-11,-3.6,3.6,11]){const q=f.w(e,0,47.6);LAMPS.push(V3(q.x,9.5,q.z));box(CITY,q,V3(1,0,0),.18,.18,9.2,9.8,[0,0,0],[5,0,0,0])}
+ {const v1=vN();obelisk(-606,803,4.6,6.3,.75);loft(-606,803,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-606,0,803),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-606,-606,803,803,1.05,4.5);bake(v1,[[-611,1.3,806,2.4,.03],[-601,1.3,800,2.4,.03]],false)}flush()}
 function fountain(x,z,R,fig,sc){const v0=vN();loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.9,R+.4],[1.05,R+.4],[1.05,R-.1],[.5,R-.2]],32,MAR);water(x,x,z,z,.8,R-.15);
  for(let k=0;k<9;k++)putGeo(ICO,x+rr(-1.4,1.4),rr(.6,1.6),z+rr(-1.4,1.4),rnd()*6,rr(.6,1.4),rr(.5,1),rr(.6,1.3),TRAV,1);sculpt(fig,x,1.9,z,rnd()*6,sc,MAR,4);for(let k=0;k<6;k++){const a=k/6*TAU;sculpt(k%2?'river':'manL',x+Math.sin(a)*R*.62,.85,z+Math.cos(a)*R*.62,a,k%2?.8:.85,MAR,4)}bake(v0,[[x+R*.7,.9,z,2.2,.04],[x-R*.7,.9,z+1,2.2,.04],[x,.9,z-R*.7,2,.04]],false);aoBlob(x,z,R+1,.4)}
 function fourRivers(x,z){const v0=vN(),R=11;loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.8,R+.35],[.95,R+.35],[.95,R-.1],[.4,R-.2]],40,MAR);water(x,x,z,z,.75,R-.15);
  /* travertine rock pierced by arches, four river gods, obelisk */
  for(const [a,b] of[[1,1],[1,-1],[-1,1],[-1,-1]]){for(let k=0;k<13;k++){const y=k*.52;putGeo(ICO,x+a*(3.5-y*.27+rr(-.4,.4)),.5+y,z+b*(3.5-y*.27+rr(-.4,.4)),rnd()*6,rr(1.1,1.7),rr(.7,1.1),rr(1.1,1.7),sh(TRAV,.75,1),1,rr(-.4,.4),rr(-.4,.4))}sculpt('river',x+a*4.6,3.0,z+b*4.6,Math.atan2(a,b),2.1,MAR,4,a*b>0)}
  box(CITY,V3(x,0,z),V3(1,0,0),2.7,2.7,6.2,8,TRAV,[1,0,0,0]);sculpt('qhorse',x+3,1.1,z,PI/2,.85,MAR,4);sculpt('lion',x-3.4,1,z,-PI/2,1.3,MAR,4);obelisk(x,z,8,14.5,1.15);
- bake(v0,[[x+7,1,z+3,2.8,.02],[x-7,1,z-3,2.8,.02],[x+2,1,z-7,2.6,.02],[x-2,1,z+7,2.6,.02],[x+12,1,z+12,3,.006],[x-12,1,z-12,3,.006]],false,1.05,.05);A.FLOODS.push([x+8,1,z+4,3],[x-8,1,z-4,3]);aoBlob(x,z,12,.4)}
-function agnese(){const f=frame(-884,885,PI/2),v0=vN();   /* Sant'Agnese in Agone, faces the piazza (+x) */
+ size('四河喷泉',v0);bake(v0,[[x+7,1,z+3,2.8,.02],[x-7,1,z-3,2.8,.02],[x+2,1,z-7,2.6,.02],[x-2,1,z+7,2.6,.02],[x+12,1,z+12,3,.006],[x-12,1,z-12,3,.006]],false,1.05,.05);A.FLOODS.push([x+8,1,z+4,3],[x-8,1,z-4,3]);aoBlob(x,z,12,.4)}
+function agnese(){const f=frame(-869,885,PI/2),v0=vN();   /* Sant'Agnese in Agone, faces the piazza (+x) */
  const cv=x=>-Math.max(0,1-(x/11)**2)*2.4;for(let k=0;k<12;k++){const a=-11+k*22/12,b=a+22/12;q3(f.w(a,0,cv(a)),f.w(b,0,cv(b)),f.w(b,11,cv(b)),f.w(a,11,cv(a)),f.az,TRAV,1);q3(f.w(a,11,cv(a)),f.w(b,11,cv(b)),f.w(b,21,cv(b)),f.w(a,21,cv(a)),f.az,TRAV,1);for(const [y0,y1,o] of[[17.2,18.6,.6],[21,22,.9],[1.2,2,.35]])q3(f.w(a,y0,cv(a)+o),f.w(b,y0,cv(b)+o),f.w(b,y1,cv(b)+o),f.w(a,y1,cv(a)+o),f.az,MAR,4),q3(f.w(a,y1,cv(a)),f.w(b,y1,cv(b)),f.w(b,y1,cv(b)+o),f.w(a,y1,cv(a)+o),UP,MAR,4)}
  for(const a of[-9.6,-5.6,-2.9,2.9,5.6,9.6])f.column(a,cv(a)+.9,2,15.2,.72,MAR,{n:14});f.prism(-4.4,4.4,18.6,2.4,-2.4,-.9);
  for(const [a,w,h] of[[0,1.7,7.6],[-7.6,1.1,5.2],[7.6,1.1,5.2]]){f.bx(a-w-.5,a+w+.5,2,h+1,cv(a)-.05,cv(a)+.25,MAR,4);f.bx(a-w,a+w,1.4,h,cv(a)+.25,cv(a)+.32,[.16,.09,.05],1);f.bx(a-w-.7,a+w+.7,h+1,h+1.5,cv(a),cv(a)+.7,MAR,4)}for(let k=0;k<6;k++)f.bx(-10,10,0,1.2-k*.2,k*.5-1,k*.5-.5,TRAV,1);
@@ -264,26 +267,26 @@ function agnese(){const f=frame(-884,885,PI/2),v0=vN();   /* Sant'Agnese in Agon
   const c=f.w(x0,0,-3.5);for(let q=0;q<8;q++){const a=q/8*TAU+.39;const u=x0+Math.sin(a)*3.4,w=-3.5+Math.cos(a)*3.4;f.column(u,w,22.4,8.4,.42,MAR,{n:8})}loft(c.x,c.z,[[22,4.2],[22.6,4.2]],16,MAR);loft(c.x,c.z,[[23,2],[30.6,2]],16,TRAV,1);loft(c.x,c.z,[[30.8,4],[31.8,4.3],[32,3.6],[34,3.3],[34.4,2.3],[37,1.5],[39,.5],[40.6,.35],[41,.02]],16,MAR)}
  const c=f.w(0,0,-14);loft(c.x,c.z,[[22,11.4],[24,11.4],[24,10],[34.6,10],[34.7,11.2],[36,11.2],[36.2,10.4]],32,TRAV,1);for(let q=0;q<16;q++){const a=q/16*TAU;const u=Math.sin(a)*10.6,w=-14+Math.cos(a)*10.6;f.column(u,w,24.4,10.2,.45,MAR,{n:8});if(q%2){const e=frame(c.x+Math.sin(a)*10.05,c.z+Math.cos(a)*10.05,a);glass(e,-1,1,26.4,32,.03,false)}}
  dome(c.x,c.z,36.2,10.4,12.5,LEAD,2,16);loft(c.x,c.z,[[48.4,2.4],[49,2.4],[49.1,1.7],[53,1.7],[53.4,2.3],[54,1.8],[56.6,.3],[59.5,.12]],12,MAR);
- const L=[];for(const a of[-15,-7,0,7,15])L.push([...f.w(a,1,13).toArray(),3.2,.007,2800]);L.push([...f.w(-9,23,3).toArray(),2.4,.012,1500],[...f.w(9,23,3).toArray(),2.4,.012,1500],[...f.w(0,37,-1).toArray(),2.2,.02,1200],[...f.w(-15.6,23,-3.5).toArray(),1.4,.06,200],[...f.w(15.6,23,-3.5).toArray(),1.4,.06,200]);bake(v0,L,false,1.05,.05);flush()}
+ size('圣阿涅塞教堂',v0);const L=[];for(const a of[-15,-7,0,7,15])L.push([...f.w(a,1,13).toArray(),3.2,.007,2800]);L.push([...f.w(-9,23,3).toArray(),2.4,.012,1500],[...f.w(9,23,3).toArray(),2.4,.012,1500],[...f.w(0,37,-1).toArray(),2.2,.02,1200],[...f.w(-15.6,23,-3.5).toArray(),1.4,.06,200],[...f.w(15.6,23,-3.5).toArray(),1.4,.06,200]);bake(v0,L,false,1.05,.05);flush()}
 function stage3(){
  trevi();pantheon();
  /* Piazza Navona: palace fronts on the long sides stand back from the road, the shape of Domitian's stadium */
- {const i0=idx(-805,775),i1=idx(-832,1000);for(const side of[1,-1]){let i=i0;while(i<i1-6){const di=Math.round(rr(18,28)/STEP),j=Math.min(i1,i+di),im=(i+j)>>1,p=P[im],wx=side*NM[im].x<0?-884:-772,off=Math.abs(p.x-wx)-HW[im]-SW;
-   if(wx===-884&&p.z>862-12&&p.z<908+12){i++;continue}if(off<3||j-i<6){i++;continue}
-   const c=[wx+(wx<-800?-8:8),p.z,T[im].x,T[im].z,(j-i)*STEP/2+.5,8];if(!free(c)||!clear(c,3)){i++;continue}RECT.push(c);palazzo2(i,j,side,off);tick();i=j+1}}
-  RECT.push([-898,885,0,1,24,14]);agnese();fourRivers(-850,885);fountain(-852,962,5.4,'man',1.5);fountain(-853,800,5.4,'man',1.5);for(const z of[780,840,935,990])for(const x of[-866,-790])if(!nearRoad(x,z,1.5))lampPost(x,z);flush()}
- RECT.push([-275,803,1,0,29,9],[-680,800,1,0,31,31]);
- for(const [x,z,ry] of[[-318,806,0],[-230,797,0]]){const r=[x,z,1,0,11,7];if(clear(r,1.6)&&free(r)){RECT.push(r);house(x,z,ry,22,14,20,.3)}}
+ {const i0=idx(-805,775),i1=idx(-832,1000);for(const side of[1,-1]){let i=i0;while(i<i1-6){const di=Math.round(rr(18,28)/STEP),j=Math.min(i1,i+di),im=(i+j)>>1,p=P[im],wx=side*NM[im].x<0?-868:-812,off=Math.max(0,Math.abs(p.x-wx)-HW[im]-SW);
+   if(wx===-868&&p.z>862-12&&p.z<908+12){i++;continue}if(j-i<6){i++;continue}
+   const c=[wx+(wx<-800?-8:8),p.z,T[im].x,T[im].z,(j-i)*STEP/2+.5,8];if(!free(c)||!clear(c,1.4)){i++;continue}RECT.push(c);palazzo2(i,j,side,off);tick();i=j+1}}
+  RECT.push([-883,885,0,1,22,14]);agnese();fourRivers(-843,885);fountain(-843,960,5.4,'man',1.3);fountain(-843,806,5.4,'man',1.3);for(const z of[782,830,850,922,940,990])for(const x of[-862])if(!nearRoad(x,z,1.5))lampPost(x,z);flush()}
+ RECT.push([-275,803,1,0,29,9],[-680,800,1,0,29,29]);
+ for(const [x,z,ry] of[[-315,806,0],[-235,806,0]]){const r=[x,z,1,0,11,7];if(clear(r,1.6)&&free(r)){RECT.push(r);house(x,z,ry,22,14,20,.3)}}
  streets();
  /* Piazza della Rotonda: fronts round the fountain */
- for(const [x,z,ry,w] of[[-566,775,-PI/2,20],[-566,800,-PI/2,24],[-566,826,-PI/2,20],[-598,764,0,24]]){const r=[x,z,Math.cos(ry),-Math.sin(ry),w/2,6];if(clear(r,3)&&free(r)){RECT.push(r);house(x,z,ry,w,12,rr(17,22),.35)}}
- for(const [x,z] of[[-596,782],[-596,818],[-576,790],[-576,812]])if(!nearRoad(x,z,1))lampPost(x,z);
- roadLamps(idx(-805,775),idx(-832,1000),30);backdrop();cablesOver();flush()}
+ for(const [x,z,ry,w] of[[-566,826,-PI/2,20],[-590,842,PI,24],[-616,846,PI,24]]){const r=[x,z,Math.cos(ry),-Math.sin(ry),w/2,6];if(clear(r,3)&&free(r)){RECT.push(r);house(x,z,ry,w,12,rr(17,22),.35)}}
+ for(const [x,z] of[[-618,782],[-618,824],[-588,822],[-580,812]])if(!nearRoad(x,z,1))lampPost(x,z);
+ roadLamps(idx(-812,782),idx(-826,1000),28);backdrop();cablesOver();flush()}
 function cablesOver(){for(let i=20;i<N-20;i+=Math.round(rr(9,16))){const p=P[i],n=NM[i],w=HW[i]+SW;if([1,-1].some(s=>!RECT.some(q=>Math.hypot(q[0]-(p.x+n.x*s*(w+8)),q[1]-(p.z+n.z*s*(w+8)))<9)))continue;const y=rr(7.5,10),sag=rr(.5,1),K=12,a0=V3(p.x+n.x*w,y,p.z+n.z*w),b0=V3(p.x-n.x*w,y+rr(-.8,.8),p.z-n.z*w);
  for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K,a=a0.clone().lerp(b0,f0),b=a0.clone().lerp(b0,f1);a.y-=sag*4*f0*(1-f0);b.y-=sag*4*f1*(1-f1);const d=b.clone().sub(a),l=d.length();d.normalize();const s=UP.clone().cross(d).normalize();addGeo(CITY,BOXG,M4().makeBasis(d,d.clone().cross(s),s).scale(V3(l,.025,.025)).setPosition((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),[.03,.03,.03],[3,0,0,0])}}}
 
 /* ==================================================== stage 4 ==================================================== */
-function bridge(){const v0=vN(),z=2350,x0=-1108,x1=-984,hw=7+SW+.5,n=5,bw=(x1-x0)/n,L=[];
+function bridge(){const v0=vN(),z=2350,x0=-1108,x1=-984,hw=4.8+SW+.35,n=5,bw=(x1-x0)/n,L=[];
  for(const e of[-1,1]){const f=frame(0,z,e>0?0:PI),m=(s,d)=>V3(x0+(e>0?s:n-s)*bw,0,z+e*(hw+d));arcade(m,n,-9,.17,{col:TRAV,dep:hw,open:.80,top:-1.1,back:0,nA:12,ring:.7,flat:.62});band(m,n,.17,.45,-.8,.25,MAR,4);
   for(let k=0;k<n*4;k++){const a=x0+k*bw/4;if(k%2)continue;}
   const X=V3(1,0,0);box(CITY,V3((x0+x1)/2,0,z+e*hw),X,(x1-x0)/2,.28,.17,.45,MAR,[4,0,0,0]);box(CITY,V3((x0+x1)/2,0,z+e*hw),X,(x1-x0)/2,.3,1.15,1.35,MAR,[4,0,0,0]);for(let x=x0+.6;x<x1;x+=1.1)box(CITY,V3(x,0,z+e*hw),X,.13,.13,.45,1.15,MAR,[4,0,0,0]);
@@ -292,29 +295,26 @@ function bridge(){const v0=vN(),z=2350,x0=-1108,x1=-984,hw=7+SW+.5,n=5,bw=(x1-x0
    for(const s of[-1,1]){putGeo(SPH,x+s*.62,6.75,zz+e*.5,yaw,.36,1.15,.12,MAR,4,0,s*-.42*(e>0?-1:1));putGeo(SPH,x+s*.78,6.1,zz+e*.55,yaw,.26,.95,.1,MAR,4,0,s*-.2*(e>0?-1:1))}
    L.push([x-1.6,.8,z+e*(hw-2.6),1.9,.05,300],[x+1.8,.8,z+e*(hw-2.4),1.4,.05,300]);L.push([x,-7.4,z+e*(hw+5),2.4,.02,500])}
   for(let k=0;k<=5;k++)lampPost(x0+k*bw+(k===0?1:k===5?-1:0),z+e*(hw-1.1))}
- bake(v0,L,false,1.05,.05);flush()}
-function castle(){const X=-1190,Z=2350,v0=vN(),R=32,g=8.4,L=[];
+ size('圣天使桥',v0);bake(v0,L,false,1.05,.05);flush()}
+function castle(){const X=-1236,Z=2350,v0=vN(),R=32,g=4.2,L=[];
  /* square base, 88 m, with the gate cut straight through it and through the drum */
- for(const s of[-1,1]){const f=frame(X+s*44,Z,s>0?PI/2:-PI/2);arcade((q,d)=>f.w(-14+q*28,0,d),1,0,15,{col:TRAV,dep:6,open:.60,top:12.5,back:0,nA:18,ring:1.1});for(const e of[-1,1]){f.bx(e>0?14:-44,e>0?44:-14,0,13,-6,0,BRICK,1,0,4);f.bx(e>0?14:-44,e>0?44:-14,9.4,10,0,.4,TRAV,1);for(let k=0;k<11;k++)f.bx(e*(15.4+k*2.7)-.8,e*(15.4+k*2.7)+.8,13,14.6,-1,0,BRICK,1)}
-  for(let k=0;k<6;k++)f.bx(-13+k*5-.9,-13+k*5+.9,15,16.6,-1,0,BRICK,1);f.bx(-14.4,14.4,14.2,15,-6,.7,TRAV,1);{const w=f.w(0,0,.5);putGeo(SPH,w.x,13.9,w.z,f.ry,1.5,1.9,.4,MAR,4)}
+ for(const s of[-1,1]){const f=frame(X+s*44,Z,s>0?PI/2:-PI/2);arcade((q,d)=>f.w(-9+q*18,0,d),1,0,14,{col:TRAV,dep:6,open:.24,top:6.4,back:.12,nA:12,ring:.6});for(const e of[-1,1]){f.bx(e>0?9:-44,e>0?44:-9,0,13,-6,0,BRICK,1,0,4);f.bx(e>0?9:-44,e>0?44:-9,9.4,10,0,.4,TRAV,1);for(let k=0;k<13;k++)f.bx(e*(10.4+k*2.6)-.8,e*(10.4+k*2.6)+.8,13,14.6,-1,0,BRICK,1)}
+  for(let k=0;k<5;k++)f.bx(-8+k*4-.8,-8+k*4+.8,14.6,16,-1,0,BRICK,1);f.bx(-9.4,9.4,13.9,14.6,-6,.7,TRAV,1);{const w=f.w(0,0,.5);putGeo(SPH,w.x,11.6,w.z,f.ry,1.1,1.4,.35,MAR,4)}
   /* bastions at the corners */
   for(const e of[-1,1]){const c=f.w(e*46,0,-2);loft(c.x,c.z,[[0,11],[11,10],[11.2,10.6],[12,10.6],[12.2,10],[14.2,10]],20,BRICK,1);loft(c.x,c.z,[[14.2,10],[14.21,.2]],20,TRAV,1);L.push([...f.w(e*46,1,18).toArray(),3,.008,1800],[...f.w(e*26,1,12).toArray(),3,.01,1500])}
   L.push([...f.w(-9,1,9).toArray(),2.6,.015,900],[...f.w(9,1,9).toArray(),2.6,.015,900])}
  for(const e of[-1,1]){const f=frame(X,Z+e*44,e>0?0:PI);f.bx(-38,38,0,13,-3,0,BRICK,1,0,4);f.bx(-38,38,9.4,10,0,.4,TRAV,1);for(let k=0;k<27;k++)f.bx(-36+k*2.75-.8,-36+k*2.75+.8,13,14.6,-1,0,BRICK,1);for(const a of[-28,-9,9,28])L.push([...f.w(a,1,14).toArray(),3,.008,1800])}
  /* the drum: brick core, loggias, crenellated top; the passage under it */
  const nR=56,skip=b=>false,m=(s,d)=>{const a=s/nR*TAU;return V3(X+Math.cos(a)*(R+d),0,Z+Math.sin(a)*(R+d))};
- for(let b=0;b<nR;b++){const p=m(b+.5,0),n=m(b+.5,1).sub(p),at=(s,y)=>{const q=m(b+s,0);q.y=y;return q};const inG=Math.abs(p.z-Z)<g+2.2;for(const [y0,y1] of[[inG?13.5:0,16],[16,24],[24,31]])q3(at(0,y0),at(1,y0),at(1,y1),at(0,y1),n,b%3===0?BRICK.map(c=>c*1.12):BRICK,1);if(b%4===1)q3(at(.3,18),at(.7,18),at(.7,20.4),at(.3,20.4),n.clone(),DARK,1)}
- band(m,nR,12.8,13.5,0,.5,TRAV);band(m,nR,30.2,31.4,0,1.4,TRAV);arcade((s,d)=>m(s*nR/64,d+1.2),64,31.4,34.4,{col:BRICK,dep:1.1,open:.5,top:33.6,back:.35,nA:5});band(m,nR,34.4,35,0,1.6,TRAV);for(let b=0;b<nR;b+=1){const p=m(b+.25,.9),n=m(b+.25,1).sub(m(b+.25,0));box(CITY,p,V3(-n.z,0,n.x),1,.5,35,36.6,BRICK,[1,0,0,0])}
- loft(X,Z,[[35,R],[35.01,.2]],40,TRAV,1);
+ for(let b=0;b<nR;b++){const p=m(b+.5,0),n=m(b+.5,1).sub(p),at=(s,y)=>{const q=m(b+s,0);q.y=y;return q};const inG=false;for(const [y0,y1] of[[inG?9.4:0,14],[14,21],[21,26]])q3(at(0,y0),at(1,y0),at(1,y1),at(0,y1),n,b%3===0?BRICK.map(c=>c*1.12):BRICK,1);if(b%4===1)q3(at(.38,17.5),at(.62,17.5),at(.62,19.4),at(.38,19.4),n.clone(),DARK,1)}
+ band(m,nR,13.4,14,0,.5,TRAV);band(m,nR,25.4,26.4,0,1.4,TRAV);arcade((s,d)=>m(s*nR/64,d+1.2),64,26.4,28.9,{col:BRICK,dep:1.1,open:.5,top:28.3,back:.35,nA:5});band(m,nR,28.9,29.4,0,1.6,TRAV);for(let b=0;b<nR;b+=1){const p=m(b+.25,.9),n=m(b+.25,1).sub(m(b+.25,0));box(CITY,p,V3(-n.z,0,n.x),1,.5,29.4,30.9,BRICK,[1,0,0,0])}
+ loft(X,Z,[[29.4,R],[29.41,.2]],40,TRAV,1);
  /* papal apartments and the bronze angel */
- {const f=frame(X,Z,PI/2);f.bx(-17,17,35,46,-13,13,BRICK,1,0,5);f.bx(-17.6,17.6,46,47.2,-13.6,13.6,TRAV,1);for(let k=0;k<9;k++)for(const s of[-1,1]){const e=frame(X,Z,PI/2+(s<0?PI:0));if(k%2===0)glass(e,-14.6+k*3.6-.8,-14.6+k*3.6+.8,38.6,42.2,13.04,k%4===0)}arcade((s,d)=>f.w(-7.5+s*3,0,13+d+1.2),5,37,43.4,{col:MAR,k:4,dep:1.2,open:.68,top:42.4,back:.5,nA:7});
-  f.bx(-6,6,47.2,54,-6,6,BRICK,1);f.bx(-6.5,6.5,54,55,-6.5,6.5,TRAV,1);f.bx(-2.2,2.2,55,57.6,-2.2,2.2,MAR,4);const q=f.w(0,0,0);sculpt('victory',q.x,57.6,q.z,PI/2,2.3,BRONZE,9);for(const s of[-1,1])putGeo(SPH,q.x-.7,62.4,q.z+s*1.5,PI/2,.9,2.4,.18,BRONZE,9,0,s*.6)}
- for(let k=0;k<14;k++){const a=(k+.5)/14*TAU;L.push([X+Math.cos(a)*40,14.4,Z+Math.sin(a)*40,3,.008,1200])}for(const a of[0,1.57,3.14,4.71])L.push([X+Math.cos(a)*24,36,Z+Math.sin(a)*24,2.6,.01,900]);L.push([X+5,56,Z+4,1.8,.03,300],[X+5,56,Z-4,1.8,.03,300]);
- bake(v0,L,true,1.05,.04);flush();
- /* the passage: brick vault on pilasters, warm lamps */
- const v1=vN(),f=frame(X,Z,0),K=[];for(let k=0;k<16;k++){const a=-38+k*4.75;arcade((q,d)=>frame(X+a,Z,PI/2).w(-10+q*20,0,d),1,0,13,{col:BRICK,dep:1.1,open:.80,top:11.4,back:0,nA:12,flat:.8})}
- for(const e of[-1,1]){const g_=frame(X,Z,0);g_.bx(-38,38,0,5,e>0?8.5:-9.6,e>0?9.6:-8.5,BRICK.map(c=>c*.9),1,0,2.5)}for(let j=0;j<10;j++){const a0=PI*j/10,a1=PI*(j+1)/10,p=(a,x)=>V3(X+x,4.6+Math.sin(a)*7.2,Z+Math.cos(a)*8.7);for(let k=0;k<8;k++)q3(p(a0,-38+k*9.5),p(a1,-38+k*9.5),p(a1,-28.5+k*9.5),p(a0,-28.5+k*9.5),V3(0,-Math.sin((a0+a1)/2),-Math.cos((a0+a1)/2)),BRICK,1)}
- for(let k=0;k<8;k++)for(const e of[-1,1]){const x=X-35+k*10,z=Z+e*7.9;if(k%2===(e>0?0:1)){LAMPS.push(V3(x,4.2,z));box(CITY,V3(x,0,z),V3(1,0,0),.16,.16,3.9,4.5,[0,0,0],[5,0,0,0])}K.push([x,1,z,1,.05,220])}bake(v1,K,true,.8,.02);flush()}
+ {const f=frame(X,Z,PI/2);f.bx(-15,15,29.4,37.6,-12,12,BRICK,1,0,4);f.bx(-15.5,15.5,37.6,38.4,-12.5,12.5,TRAV,1);for(let k=0;k<9;k++)for(const s of[-1,1]){const e=frame(X,Z,PI/2+(s<0?PI:0));if(k%2===0)glass(e,-12.8+k*3.2-.7,-12.8+k*3.2+.7,32.4,35.6,12.04,k%4===0)}arcade((s,d)=>f.w(-6+s*2.4,0,12+d+1.1),5,30.4,35.8,{col:MAR,k:4,dep:1.1,open:.68,top:35,back:.5,nA:7});
+  f.bx(-5,5,38.4,42.4,-5,5,BRICK,1);f.bx(-5.4,5.4,42.4,43,-5.4,5.4,TRAV,1);f.bx(-1.6,1.6,43,44.6,-1.6,1.6,MAR,4);const q=f.w(0,0,0);sculpt('victory',q.x,44.6,q.z,PI/2,1.75,BRONZE,9);for(const s of[-1,1])putGeo(SPH,q.x-.55,48,q.z+s*1.1,PI/2,.7,1.7,.14,BRONZE,9,0,s*.6)}
+ for(let k=0;k<14;k++){const a=(k+.5)/14*TAU;L.push([X+Math.cos(a)*40,14.4,Z+Math.sin(a)*40,3,.008,1200])}for(const a of[0,1.57,3.14,4.71])L.push([X+Math.cos(a)*23,30.4,Z+Math.sin(a)*23,2.6,.01,900]);L.push([X+5,43.6,Z+4,1.8,.03,300],[X+5,43.6,Z-4,1.8,.03,300]);
+ size('圣天使城堡',v0);bake(v0,L,true,1.05,.04);flush();
+ aoBlob(X,Z,60,.25)}
 function stPeter(){const cx=-2000,cz=2520;let v0=vN();const L=[];
  /* the north colonnade, four columns deep; the road runs down the middle aisle */
  const skipN=a=>{const x=cx+110*Math.cos(a),z=cz+110*Math.sin(a);return false};
@@ -329,24 +329,24 @@ function stPeter(){const cx=-2000,cz=2520;let v0=vN();const L=[];
  /* the two straight arms up to the facade */
  v0=vN();const B=[];for(const e of[-1,1]){const f=frame(cx-150,cz+e*66,e>0?PI:0);if(e<0){f.bx(-24,24,0,12.9,-9,-4,TRAV,1,0,4);}else f.bx(-52,40,0,12.9,-9,-4,TRAV,1,0,4);f.bx(e>0?-52:-24,e>0?40:24,12.9,15.3,-9.6,.4,TRAV,1);for(let k=0;k<(e>0?20:10);k++)f.bx((e>0?-51:-23)+k*4.8,(e>0?-49.4:-21.4)+k*4.8,.3,12.9,-4,-3.4,TRAV,1);for(let k=0;k<4;k++)B.push([...f.w(-30+k*20,1,10).toArray(),2.4,.012,900])}
  /* Maderno's facade, facing east (+x), 115 m wide */
- const f=frame(-2163,cz,PI/2),W=57;f.bx(-W,W,0,34,-20,0,TRAV,1,0,5);
+ const vF=vN(),f=frame(-2163,cz,PI/2),W=57;f.bx(-W,W,0,34,-20,0,TRAV.map(c=>c*.58),1,0,5);
  const ax=[-52,-40.5,-29.5,-18,-9.6,9.6,18,29.5,40.5,52];for(const a of ax){if(Math.abs(a)<30)f.column(a,.9,4.4,25.2,1.35,TRAV,{n:16});else f.bx(a-1.5,a+1.5,4.4,29.6,0,.8,TRAV,1,0,6)}f.bx(-5.2,-3.2,4.4,29.6,0,.8,TRAV,1,0,6);f.bx(3.2,5.2,4.4,29.6,0,.8,TRAV,1,0,6);
- f.bx(-W-.6,W+.6,29.6,32,-1,1.9,TRAV,1);f.bx(-W-1.6,W+1.6,32,33.6,-1,3.2,TRAV,1);f.bx(-W,W,33.6,42.6,-19,-.4,TRAV,1,0,3);f.bx(-W-.6,W+.6,42.6,43.8,-19.4,.5,TRAV,1);f.prism(-21,21,33.6,6.4,-.4,2.6,TRAV,1);
+ f.bx(-W-.6,W+.6,29.6,32,-1,1.9,TRAV,1);f.bx(-W-1.6,W+1.6,32,33.6,-1,3.2,TRAV,1);f.bx(-W,W,33.6,42.6,-19,-.4,TRAV.map(c=>c*.72),1,0,3);for(const a of ax)f.bx(a-1.2,a+1.2,33.6,42.6,-.4,.1,TRAV,1,0,3);f.bx(-W-.6,W+.6,42.6,43.8,-19.4,.5,TRAV,1);f.prism(-21,21,33.6,6.4,-.4,2.6,TRAV,1);
  for(let k=0,x=-44;x<44;k++){const l=[1.3,.9,1.6,1.1][k%4];f.bx(x,x+l*.7,30.2,31.4,1.9,1.96,[.16,.13,.10],3);x+=l}
  for(const a of[-46,-35,-24,-13.8,0,13.8,24,35,46]){const c=a===0||Math.abs(a)===13.8||Math.abs(a)===46,h=c?13.4:10;f.bx(a-2.5,a+2.5,4.4,4.4+h,0,.05,DARK,1);for(const e of[-1,1])f.bx(a+e*2.7-.4,a+e*2.7+.4,4.4,4.4+h,0,.45,TRAV,1);f.bx(a-3.5,a+3.5,4.4+h,5.6+h,0,.9,TRAV,1);
   glass(f,a-1.7,a+1.7,20.4,26,.06,a===0);for(const e of[-1,1])f.bx(a+e*2-.35,a+e*2+.35,20,26.4,0,.5,TRAV,1);f.prism(a-2.9,a+2.9,26.4,1.7,0,.9,TRAV,1);f.bx(a-2.6,a+2.6,19.2,20,0,1.4,TRAV,1);glass(f,a-1.3,a+1.3,36.4,40.4,-.36,false)}
- for(let k=0;k<13;k++){const q=f.w(-48+k*8,0,-.6);sculpt(k===6?'man':['manL','womanL','man'][k%3],q.x,43.8,q.z,PI/2,k===6?3.2:2.9,TRAV,4)}
- for(const e of[-1,1]){f.bx(e*51-4.6,e*51+4.6,43.8,50,-9,.2,TRAV,1);const q=f.w(e*51,0,.35);putGeo(CYL,q.x,47,q.z,PI/2,2,.4,2,MAR,4,PI/2)}
+ resize(vF,-2163,cz,1,1.04,1);size('圣彼得正立面（不含雕像）',vF);for(let k=0;k<13;k++){const q=f.w(-48+k*8,0,-.6);sculpt(k===6?'man':['manL','womanL','man'][k%3],q.x,45.5,q.z,PI/2,k===6?3.2:3,TRAV,4)}
+ for(const e of[-1,1]){f.bx(e*51-4.6,e*51+4.6,45.5,51.5,-9,.2,TRAV,1);const q=f.w(e*51,0,.35);putGeo(CYL,q.x,48.6,q.z,PI/2,2,.4,2,MAR,4,PI/2)}
  for(let k=0;k<14;k++)f.bx(-46+k*.4,46-k*.4,0,.32*(k+1),24-k*1.6,25.6-k*1.6,TRAV,1);f.bx(-40,40,0,4.4,0,3,TRAV,1);for(const e of[-1,1]){const q=f.w(e*42,0,26);box(CITY,q,V3(1,0,0),1.7,1.7,0,5,TRAV,[1,0,0,0]);sculpt('man',q.x,5,q.z,PI/2,2.9,MAR,4)}
  for(const a of[-50,-36,-22,-8,8,22,36,50])B.push([...f.w(a,2.5,22).toArray(),4,.0045,4200],[...f.w(a,34.2,4).toArray(),1.7,.03,500]);
- bake(v0,B,false,2,.08);flush();
+ bake(v0,B,false,1.25,.06);flush();
  /* nave, lesser domes, Michelangelo's dome */
  v0=vN();const D=[];f.bx(-32,32,0,44,-120,-20,TRAV,1,0,8);const dx=-2292,dz=cz;
  loft(dx,dz,[[40,28],[52,28],[52.2,25.6]],40,TRAV,1);loft(dx,dz,[[52,22.5],[72,22.5]],40,TRAV,1);for(let q=0;q<16;q++){const a=(q+.5)/16*TAU;for(const s of[-.045,.045])frame(dx+Math.sin(a+s)*25.4,dz+Math.cos(a+s)*25.4,a).column(0,0,54,15.2,.85,TRAV,{n:8});const e=frame(dx+Math.sin(a)*24.4,dz+Math.cos(a)*24.4,a);e.bx(-1.9,1.9,53,71.4,-2,1.2,TRAV,1);const w=frame(dx+Math.sin(a+TAU/32)*22.55,dz+Math.cos(a+TAU/32)*22.55,a+TAU/32);glass(w,-1.6,1.6,57,64.5,.05,false);w.prism(-2.3,2.3,65,1.6,0,.5,TRAV,1)}
  loft(dx,dz,[[69.4,26.6],[71.6,27.2],[71.8,24.4],[77.4,24.2],[77.8,24.9],[78.6,23.6]],48,TRAV,1);dome(dx,dz,78.6,23.4,29.5,LEAD,2,16,48);
  loft(dx,dz,[[107,5.4],[108.6,5.4],[108.8,3.4],[117,3.4],[117.4,4.8],[118.6,4.2],[121,1.6],[126.4,.4]],16,TRAV,1);for(let q=0;q<8;q++){const a=q/8*TAU;frame(dx+Math.sin(a)*4.3,dz+Math.cos(a)*4.3,a).column(0,0,109,8,.4,TRAV,{n:6})}putGeo(SPH,dx,127.6,dz,0,1.25,1.25,1.25,[.60,.41,.13],9);box(CITY,V3(dx,0,dz),V3(0,0,1),.18,.18,128.6,133,BRONZE,[3,0,0,0]);box(CITY,V3(dx,0,dz),V3(0,0,1),1.3,.18,131,131.4,BRONZE,[3,0,0,0]);
- for(const e of[-1,1]){const x=-2232,z=cz+e*36;loft(x,z,[[44,9.4],[46,9.4],[46,7.4],[55,7.4],[55.4,8.6],[56.6,8.6],[56.8,7.6]],24,TRAV,1);dome(x,z,56.8,7.6,8.6,LEAD,2,8,24);loft(x,z,[[65,1.8],[69,1.6],[72,.1]],10,TRAV,1);D.push([x+12,46,z+5,2.6,.012,900],[x+12,46,z-5,2.6,.012,900])}
- for(let k=0;k<14;k++){const a=k/14*TAU;D.push([dx+Math.sin(a)*35,50,dz+Math.cos(a)*35,3.2,.006,1800],[dx+Math.sin(a)*30,76,dz+Math.cos(a)*30,2.7,.006,1900])}for(const a of[0,2,4])D.push([dx+Math.sin(a)*8,108,dz+Math.cos(a)*8,1.8,.03,320]);bake(v0,D,false,2,.08);flush();
+ resize(v0,dx,dz,1,1.027,1);size('圣彼得穹顶',v0);for(const e of[-1,1]){const x=-2232,z=cz+e*36;loft(x,z,[[44,9.4],[46,9.4],[46,7.4],[55,7.4],[55.4,8.6],[56.6,8.6],[56.8,7.6]],24,TRAV,1);dome(x,z,56.8,7.6,8.6,LEAD,2,8,24);loft(x,z,[[65,1.8],[69,1.6],[72,.1]],10,TRAV,1);D.push([x+12,46,z+5,2.6,.012,900],[x+12,46,z-5,2.6,.012,900])}
+ for(let k=0;k<14;k++){const a=k/14*TAU;D.push([dx+Math.sin(a)*35,50,dz+Math.cos(a)*35,3.2,.006,1800],[dx+Math.sin(a)*30,76,dz+Math.cos(a)*30,2.7,.006,1900])}for(const a of[0,2,4])D.push([dx+Math.sin(a)*8,108,dz+Math.cos(a)*8,1.8,.03,320]);bake(v0,D,false,1.05,.05);flush();
  /* the obelisk and the twin fountains in the square */
  v0=vN();obelisk(cx,cz,1.2,25.5,1.9);box(CITY,V3(cx,0,cz),V3(1,0,0),5,5,0,1.2,TRAV,[1,0,0,0]);for(const [a,b] of[[1,1],[1,-1],[-1,1],[-1,-1]])sculpt('lion',cx+a*2.4,3,cz+b*2.4,Math.atan2(a,b),.7,BRONZE,9);
  for(const e of[-1,1]){const z=cz+e*48;loft(cx,z,[[0,8.6],[.6,8.6],[.6,8],[1.3,8.2],[1.35,7.7],[.7,7.6]],28,TRAV,1);water(cx,cx,z,z,1,7.6);loft(cx,z,[[.6,1.6],[2.6,.7],[4.6,.8],[5.2,3.8],[5.7,4.1],[5.7,3.7],[5.3,1]],24,GRAN);loft(cx,z,[[5.4,.7],[7.2,.5],[7.8,1.9],[8.2,1.9],[8.6,.2],[11,.05]],16,GRAN)}
@@ -361,14 +361,14 @@ function river(){const [x0,x1]=C.river;const m=water(x0,x1,1380,2800,-7.6);const
  /* the next bridge upstream, seen from the riverside */
  {const v1=vN();for(const e of[-1,1]){const mm=(s,d)=>V3(x0+(e>0?s:3-s)*(x1-x0)/3,0,1985+e*(8+d));arcade(mm,3,-9,.4,{col:TRAV,dep:8,open:.84,top:-1.2,back:0,nA:12,ring:.6,flat:.5});band(mm,3,.4,1.5,-.5,.1,TRAV)}const l=[];for(let k=0;k<4;k++)for(const e of[-1,1])l.push([x0+k*(x1-x0)/3,-6.6,1985+e*16,3,.01,700]);bake(v1,l,true);
   quad(CITY,V3(x0,.4,1977),V3(x1,.4,1977),V3(x1,.4,1993),V3(x0,.4,1993),UP,TRAV,[1,0,0,0],[0,0,1,0]);for(let k=1;k<4;k++)for(const e of[-7,7])lampPost(x0+k*(x1-x0)/4,1985+e)}flush()}
-function stage4(){river();bridge();castle();RECT.push([-1190,2350,1,0,60,60]);
- const a=idx(-966,1540),r1=idx(-975,2310),c0=idx(-1262,2350),c1=idx(-1850,2516);
- streets((i,s)=>{const n=NM[i];if(i<r1)return P[i].x+n.x*s*20>P[i].x;if(i<c0||i>c1)return false;return true},i=>P[i].x<-1545&&P[i].x>-1880&&P[i].z>2500?6:0);
+function stage4(){river();bridge();castle();RECT.push([-1236,2350,1,0,57,57]);
+ const a=idx(-966,1540),r1=idx(-975,2310),c0=idx(-1262,2520),c1=idx(-1855,2520);
+ streets((i,s)=>{const n=NM[i];if(i<r1)return P[i].x+n.x*s*20>P[i].x;if(i<c0||i>c1)return false;return true},i=>11);
  /* Via della Conciliazione: the rows of obelisk lamps */
- for(let i=idx(-1580,2520);i<idx(-1800,2520);i+=9)for(const s of[1,-1]){const x=P[i].x+NM[i].x*s*(HW[i]+1.3),z=P[i].z+NM[i].z*s*(HW[i]+1.3);box(CITY,V3(x,0,z),V3(1,0,0),.65,.65,0,1.4,TRAV,[1,0,0,0]);loft(x,z,[[1.4,.5],[6.6,.3],[7.2,.02]],4,TRAV,1);box(CITY,V3(x,0,z),V3(1,0,0),.2,.2,5.2,5.8,[0,0,0],[5,0,0,0]);LAMPS.push(V3(x,5.5,z))}
- roadLamps(c0+2,c0+16,26);for(const z of[2508,2546])for(const x of[-2098,-2120])if(!nearRoad(x,z,1))lampPost(x,z);
- stPeter();backdrop((i,s,x,z)=>{if(i<r1)return x>-930;if(i<c0+6||i>c1-10)return false;return x>-1880&&!(x>-1262&&z<2460)});
- for(const [x,z,ry,w] of[[-1872,2560,PI/2,26],[-1866,2590,PI/2,24],[-1850,2470,PI/2,24]]){const r=[x,z,0,1,w/2,7];if(clear(r,4)&&free(r)){RECT.push(r);house(x,z,ry,w,14,20,.25)}}
- for(let k=0;k<22;k++){const x=-1290-rr(0,150),z=2350+(k%2?1:-1)*rr(28,80);if(!nearRoad(x,z,6)&&!RECT.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))(rnd()<.7?pine:cypress)(x,z)}flush()}
+ for(let i=idx(-1275,2520);i<idx(-1850,2520);i+=9)for(const s of[1,-1]){const x=P[i].x+NM[i].x*s*(HW[i]+1.3),z=P[i].z+NM[i].z*s*(HW[i]+1.3);box(CITY,V3(x,0,z),V3(1,0,0),.65,.65,0,1.4,TRAV,[1,0,0,0]);loft(x,z,[[1.4,.5],[6.6,.3],[7.2,.02]],4,TRAV,1);box(CITY,V3(x,0,z),V3(1,0,0),.2,.2,5.2,5.8,[0,0,0],[5,0,0,0]);LAMPS.push(V3(x,5.5,z))}
+ roadLamps(idx(-1125,2354),c0-4,26);
+ stPeter();backdrop((i,s,x,z)=>{if(i<r1)return x>-930;if(i<c0+2||i>c1-10)return false;return x>-1880&&!(x>-1300&&z<2450)});
+ for(const [x,z,ry,w] of[[-1872,2572,PI/2,26],[-1866,2600,PI/2,24],[-1872,2468,PI/2,26],[-1866,2440,PI/2,24]]){const r=[x,z,0,1,w/2,7];if(clear(r,4)&&free(r)){RECT.push(r);house(x,z,ry,w,14,20,.25)}}
+ for(let k=0;k<22;k++){const x=-1300-rr(0,110),z=2350+(k%2?1:-1)*rr(0,80);if(!nearRoad(x,z,6)&&!RECT.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))(rnd()<.7?pine:cypress)(x,z)}flush()}
 ({2:stage2,3:stage3,4:stage4})[SG]();
 return {water}};
