@@ -153,7 +153,7 @@ float carBox(vec3 q,float soft,vec2 hs){vec2 d=q.xz-uCarPos.xz;vec2 f=vec2(dot(d
    the ray from the ground point to the lamp is tested against the car body at roof height. */
 void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float shad){
  #ifdef LITE
- #define NLL 8
+ #define NLL 12
  #else
  #define NLL ${NL}
  #endif
@@ -163,13 +163,10 @@ void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float 
   float nl=max(dot(n,l),0.);dif+=LAMP*a*nl;
   vec3 h=normalize(l+v);spc+=LAMP*a*pow(max(dot(n,h),0.),mix(12.,160.,gloss))*gloss*mix(.5,2.5,gloss)*nl;}
  /* headlights: two cones from the car's nose */
- #ifndef LITE
  vec3 side=vec3(uCarDir.z,0.,-uCarDir.x);vec3 dir=normalize(uCarDir+vec3(0.,-.06,0.));
  for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=hp-p;float d2=dot(l,l);if(d2>6400.)continue;l*=inversesqrt(d2);
   float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(1.+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
-  dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}
- #endif
- }
+  dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}
 void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
  #ifdef LITE
  #define FLD uHazeF
@@ -450,7 +447,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   gl_FragColor=vec4(col*uHdr,1.);
  }`.replace('if(b>.5)discard;','\n#ifdef RAIL\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)')});
 /* (2026-12-22) three versions of the city shader. A shader that may discard a pixel makes phone GPUs shade every hidden layer, so only
-   the railings keep the discard; the blurred mirror image uses a light one (8 lanterns, a few merged floods, no headlights). */
+   the railings keep the discard; the blurred mirror image uses a light one (12 lanterns, a few merged floods). */
 const vari=d=>{const m=cityMat.clone();m.uniforms=U;m.defines=d;return m};
 const cityRail=vari({RAIL:1}),cityLite=vari({LITE:1}),cityRailLite=vari({RAIL:1,LITE:1});
 
@@ -538,7 +535,9 @@ const CHUNK=60,DETAIL_D=190,chunks=[];
 function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.length/9;let prev=-1;
  for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
   const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),rail=Math.round(F[t/9*12])===10;
-  let k=zc*3+(rail?2:ar<.12?1:0);
+  /* sculpture (marble inf.z = -1, bronze and gold) is made of small triangles but must be seen from afar: never in the culled class */
+  const kd=Math.round(F[t/9*12]),statue=kd===9||(kd===4&&F[t/9*12+2]<-.5);
+  let k=zc*3+(rail?2:ar<.12&&!statue?1:0);
   if(prev>=0&&p[t]===p[t-9]&&p[t+1]===p[t-8]&&p[t+2]===p[t-7]&&p[t+3]===p[t-3]&&p[t+4]===p[t-2]&&p[t+5]===p[t-1])k=prev;   // the second half of a rectangle stays with the first
   prev=k;let q=m.get(k);if(!q)m.set(k,q=[]);q.push(t/9)}
  const SRC=[[CITY.pos,3],[CITY.nrm,3],[CITY.col,3],[CITY.inf,4],[CITY.inf2,4]],HS=1<<17,tab=new Int32Array(HS),f32=new Float32Array(3),u32=new Uint32Array(f32.buffer);let vs=0;
@@ -1331,7 +1330,7 @@ function pickLamps(){const fx_=Math.sin(camH),fz=Math.cos(camH),cx=camera.positi
  for(const [d,i] of lampOrder){if(d>cut)break;lampT[i]=clamp((cut-d)/Math.max(6,cut*.25),0,1)}
  const k=Math.min(1,lampDt*7),live=[];
  for(let i=0;i<LAMPS.length;i++){lampW[i]+=(lampT[i]-lampW[i])*k;if(lampW[i]>.002)live.push(i)}
- live.sort((a,b)=>lampW[b]-lampW[a]);
+ live.sort((a,b)=>lampW[b]-lampW[a]);live.length=Math.min(live.length,NL);{const o=new Map(lampOrder.map((q,j)=>[q[1],j]));live.sort((a,b)=>o.get(a)-o.get(b))}   // nearest first: the mirror pass uses only the first 12
  for(let j=0;j<NL;j++){const i=live[j];const L=i!=null?LAMPS[i]:null;U.uLamps.value[j].set(L?L.x:0,L?L.y-.1:-100,L?L.z:0,L?10*lampW[i]:0)}
  for(let j=0;j<4;j++){const i=lampOrder[j][1],L=LAMPS[i];carLights[j].position.set(L.x,L.y,L.z);carLights[j].intensity=2.2*lampW[i]}}
 function updateMirror(){/* the road is the plane y = 0: put a camera below it, looking up (the usual planar-mirror construction) */
@@ -1376,7 +1375,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__p
  for(let k=0;k<2;k++)update(dt/2);renderFrame(dt);
  $('time').textContent=fmt(raceT);$('kmh').textContent=Math.round(Math.hypot(car.vx,car.vz)*3.6);
  fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;
-  if(qualityMode==='auto'){if(fps<48&&viewScale>.55){viewScale=Math.max(.55,viewScale-.1);resize()}else if(fps>55&&viewScale<1){viewScale=Math.min(1,viewScale+.05);resize()}}
+  if(qualityMode==='auto'){if(fps<48&&viewScale>.55){viewScale=Math.max(.55,viewScale-.1);resize()}else if(fps>54&&viewScale<1){viewScale=Math.min(1,viewScale+.05);resize()}}
   $('stats').textContent=Math.round(fps)+' fps · 分辨率 '+Math.round(viewScale*100)+'% · '+W+'×'+H}
  requestAnimationFrame(tick)}
 
