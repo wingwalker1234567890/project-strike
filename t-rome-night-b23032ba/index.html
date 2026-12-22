@@ -33,6 +33,7 @@ canvas#c{display:block;width:100%;height:100%}
 .tb.on{background:rgba(255,255,255,.36)}
 #tL{left:16px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}#tR{left:112px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}
 #tG{right:150px;width:96px;height:96px}#tB{right:150px;bottom:max(126px,calc(env(safe-area-inset-bottom) + 108px));width:70px;height:70px;font-size:17px}
+#next{display:none;position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);background:#e8b04a;color:#1a1206;border:0;border-radius:12px;padding:14px 26px;font:800 20px/1 -apple-system,'PingFang SC',sans-serif;z-index:5}
 #help{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;opacity:.6;pointer-events:none;text-align:center}
 @media (orientation:portrait){#hud{padding-top:max(8px,env(safe-area-inset-top))}#panel{top:max(68px,calc(env(safe-area-inset-top) + 62px));max-width:none;left:10px}
  #stats{top:max(14px,env(safe-area-inset-top))}#time{font-size:28px}
@@ -48,19 +49,20 @@ canvas#c{display:block;width:100%;height:100%}
 <div id="hud"><div id="time">0:00.00</div><div id="sub">科尔索大道 · 雨夜</div></div>
 <div id="panel">
 <button data-fx="refl">倒影</button><button data-fx="fog">雾</button><button data-fx="bloom">泛光</button><button data-fx="grade">调色</button><button data-fx="rain">雨</button><button data-fx="storm">闪电</button><button id="bSound">声音：关</button>
-<select id="quality"><option value="auto">画质：自动</option><option value="1">画质：高</option><option value="0.75">画质：中</option><option value="0.55">画质：低</option></select>
+<select id="stage"><option value="1">第 1 段 科尔索大道</option><option value="2">第 2 段 帝国大道</option><option value="3">第 3 段 老城</option><option value="4">第 4 段 台伯河—圣彼得</option></select><select id="quality"><option value="auto">画质：自动</option><option value="1">画质：高</option><option value="0.75">画质：中</option><option value="0.55">画质：低</option></select>
 <button id="bBench">测速</button><button id="bRestart">重来</button></div>
 <div id="bench"></div>
 <div id="stats"></div>
 <div id="spd"><b id="kmh">0</b><small>KM/H</small></div>
 <div id="card"><b id="cardZh"></b><span id="cardIt"></span></div>
-<div id="msg"></div>
+<div id="msg"></div><button id="next">下一段 ▶</button>
 <div id="help">方向键 / WASD 驾驶 · 空格 手刹 · R 重来 · 右上角可以单独开关每种效果对比</div>
 <div id="touch"><div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div><div class="tb" id="tG">油门</div><div class="tb" id="tB">刹车</div></div>
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
+<script src="stages.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -68,19 +70,21 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 
+/* (2026-12-22) four stages, one per page load: ?s=1..4. Stage 1 is the code below; 2-4 are described and built in stages.js. */
+const SG=clamp(Math.round(+new URLSearchParams(location.search).get('s'))||1,1,4),CFG=window.ROMA_CFG[SG];
 /* ============================ the stretch ============================
    Via del Corso southbound (x≈0-14, z = south), round the Column of Marcus Aurelio standing in the road,
    then straight down to Piazza Venezia with the floodlit Vittoriano ahead. [x, z, half width] */
-const CP=[[0,-60,6],[0,0,6],[0,250,6],[3,380,10],[6,445,14],[10,510,10],[14,600,7],[14,800,6],[14,980,7],[14,1060,10],[14,1110,12]];
+const CP=SG>1?CFG.cp:[[0,-60,6],[0,0,6],[0,250,6],[3,380,10],[6,445,14],[10,510,10],[14,600,7],[14,800,6],[14,980,7],[14,1060,10],[14,1110,12]];
 const curve=new THREE.CatmullRomCurve3(CP.map(p=>V3(p[0],0,p[1])),false,'centripetal');
 const LEN=curve.getLength(),STEP=2,N=Math.floor(LEN/STEP)+1;
 const P=curve.getSpacedPoints(N-1),T=[],NM=[],HW=[];
 for(let i=0;i<N;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)];const dx=b.x-a.x,dz=b.z-a.z,h=Math.hypot(dx,dz);T.push(V3(dx/h,0,dz/h));NM.push(V3(dz/h,0,-dx/h))}
 function nearestIdx(x,z){let b=0,bd=1e9;for(let i=0;i<N;i++){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd){bd=d;b=i}}return b}
 {const cs=CP.map(p=>[nearestIdx(p[0],p[1]),p[2]]);for(let i=0;i<N;i++){let k=0;while(k<cs.length-2&&cs[k+1][0]<i)k++;const a=cs[k],b=cs[k+1];const f=clamp((i-a[0])/Math.max(1,b[0]-a[0]),0,1);HW.push(a[1]+(b[1]-a[1])*f*f*(3-2*f))}}
-const START=nearestIdx(0,40),FIN=nearestIdx(14,1080);
+const START=SG>1?nearestIdx(...CFG.start):nearestIdx(0,40),FIN=SG>1?nearestIdx(...CFG.fin):nearestIdx(14,1080);
 const SW=2.6;                               // sidewalk width
-const OBS=[{x:6,z:445,r:4.3}];              // the column's pedestal, in the road
+const OBS=SG>1?[]:[{x:6,z:445,r:4.3}];              // the column's pedestal, in the road
 const VIT={x:14,z:1240};                    // Vittoriano
 const openZone=(x,z)=>Math.hypot(x+30,z-445)<34||z>1040;   // Piazza Colonna (west side), Piazza Venezia
 
@@ -110,14 +114,15 @@ function noiseTex(n){const d=new Uint8Array(n*n*4);
  const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 const NOISE=noiseTex(256);
 /* contact shadows baked on the ground: a soft dark band at every building base, blobs under posts and monuments */
-const AO={x0:-160,x1:160,z0:-80,z1:1400};
-const aoC=document.createElement('canvas');aoC.width=512;aoC.height=2048;const ao=aoC.getContext('2d');ao.fillStyle='#fff';ao.fillRect(0,0,512,2048);
-const aoX=x=>(x-AO.x0)/(AO.x1-AO.x0)*512,aoZ=z=>(z-AO.z0)/(AO.z1-AO.z0)*2048,aoS=512/(AO.x1-AO.x0);
+const AO={x0:-160,x1:160,z0:-80,z1:1400};if(SG>1){const xs=CP.map(c=>c[0]),zs=CP.map(c=>c[1]);Object.assign(AO,{x0:Math.min(...xs)-90,x1:Math.max(...xs)+90,z0:Math.min(...zs)-90,z1:Math.max(...zs)+90})}
+const AOW=SG>1?(TOUCH0()?1024:2048):512,AOH=SG>1?AOW:2048;function TOUCH0(){return 'ontouchstart' in window||navigator.maxTouchPoints>0}
+const aoC=document.createElement('canvas');aoC.width=AOW;aoC.height=AOH;const ao=aoC.getContext('2d');ao.fillStyle='#fff';ao.fillRect(0,0,AOW,AOH);
+const aoX=x=>(x-AO.x0)/(AO.x1-AO.x0)*AOW,aoZ=z=>(z-AO.z0)/(AO.z1-AO.z0)*AOH,aoS=SG>1?Math.sqrt(AOW/(AO.x1-AO.x0)*AOH/(AO.z1-AO.z0)):512/(AO.x1-AO.x0);
 function aoBlob(x,z,r,a){const g=ao.createRadialGradient(aoX(x),aoZ(z),0,aoX(x),aoZ(z),r*aoS*1.4);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');ao.fillStyle=g;ao.fillRect(aoX(x)-r*aoS*1.5,aoZ(z)-r*aoS*1.5,r*aoS*3,r*aoS*3)}
 function aoLine(x0,z0,x1,z1,w,a){ao.save();ao.lineCap='round';for(const k of[1,.72,.48,.28]){ao.strokeStyle=`rgba(0,0,0,${a*.32})`;ao.lineWidth=Math.max(1,w*aoS*k);ao.beginPath();ao.moveTo(aoX(x0),aoZ(z0));ao.lineTo(aoX(x1),aoZ(z1));ao.stroke()}ao.restore()}
 
 /* ============================ shared shader code ============================ */
-const NL=16,NF=32;
+const NL=16,NF=SG>1?8:32;
 const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new THREE.Vector4(AO.x0,AO.z0,AO.x1-AO.x0,AO.z1-AO.z0)},
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uHazeF:{value:Array.from({length:8},()=>new THREE.Vector4(0,-1000,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
@@ -138,7 +143,11 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
 for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
-const COMMON=`
+/* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
+const sgl=t=>SG===1?t:t.replace('p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods').replace('if(s.z>930.)for','if(s.y>999.)for')
+ .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
+ .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.88,.70))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
+const COMMON=sgl(`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
 uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec4 uHazeF[8];uniform vec3 uCarPos,uCarDir;
 const vec3 LAMP=vec3(1.,.66,.36);const vec3 HEAD=vec3(.86,.92,1.);
@@ -177,14 +186,14 @@ void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
  #endif
  for(int i=0;i<NFL;i++){vec4 F=FLD[i];vec3 l=F.xyz-p;float d2=dot(l,l);l*=inversesqrt(d2);f+=min(F.w/(1.+d2*.02),NFL==8?6.:2.)*max(dot(n,l),0.);}
  vec3 fc=p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58);dif+=fc*f/(1.+f*.35);}   /* many floods overlap on the Vittoriano: roll the sum off so the marble keeps its modelling */
-`;
+`);
 
 /* ============================ city material: one shader, kind per vertex ============================
    kinds: 0 plaster with windows · 1 travertine · 2 roof · 3 iron · 4 marble · 5 lantern glass · 6 shopfront · 9 bronze · 10 railing */
 const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
  vertexShader:`attribute vec4 ck;attribute vec2 iw;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vC=ck.rgb;float ks=floor(ck.a*65535.+.5),kd=floor(ks/1024.);vI=vec4(kd,ks-kd*1024.,iw);vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:COMMON+`
+ fragmentShader:sgl(COMMON+`
  #ifndef CLS
  #define CLS 0
  #endif
@@ -450,7 +459,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   vec3 col=alb*dif*occ+spc*occ+emi;
   if(uDbg>.5&&uDbg<1.5)col=emi;if(uDbg>1.5&&uDbg<2.5)col=alb;if(uDbg>2.5&&uDbg<3.5)col=spc+dif*.2;if(uDbg>3.5&&uDbg<4.5)col=vec3(fract(u*.5),fract(y*.5),0.);if(uDbg>4.5&&uDbg<8.5)col=vec3(vI2.z/5.,kind/10.,vI.y/50.);
   gl_FragColor=vec4(col*uHdr,1.);
- }`.replace('if(b>.5)discard;','\n#if CLS==3\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)')});
+ }`.replace('if(b>.5)discard;','\n#if CLS==3\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)'))});
 /* (2026-12-22) The one big shader made every pixel carry all kinds (rooms, reliefs, signs ...), and a shader that may discard makes phone
    GPUs shade every hidden layer. Now compiled as four: 0 walls and trim, 1 marble and metal, 2 windows, shops, doors and signs, 3 railings
    (the only one that discards); each also as a LITE version for the blurred mirror image. */
@@ -527,7 +536,7 @@ function box(B,c,A,ha,hb,y0,y1,col,inf,inf2=[0,0,1,0],skip={}){
  if(!skip.b1)f([C(1,1,y0),C(-1,1,y0),C(-1,1,y1),C(1,1,y1)],Bv);
  if(!skip.b0)f([C(-1,-1,y0),C(1,-1,y0),C(1,-1,y1),C(-1,-1,y1)],Bv.clone().negate());
  if(!skip.top)f([C(-1,-1,y1),C(1,-1,y1),C(1,1,y1),C(-1,1,y1)],V3(0,1,0))}
-function addGeo(B,geo,mat4,col,inf,inf2=[0,0,1,0]){const g=geo.index?geo.toNonIndexed():geo;g.applyMatrix4(mat4);const p=g.attributes.position.array,n=g.attributes.normal.array;
+function addGeo(B,geo,mat4,col,inf,inf2=[0,0,1,0]){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(mat4);const p=g.attributes.position.array,n=g.attributes.normal.array;
  for(let i=0;i<p.length;i+=3){B.pos.push(p[i],p[i+1],p[i+2]);B.nrm.push(n[i],n[i+1],n[i+2]);B.col.push(...col);B.inf.push(...inf);B.inf2.push(...inf2)}}
 function toMesh(B,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.nrm,3));
  g.setAttribute('color',new THREE.Float32BufferAttribute(B.col,3));g.setAttribute('inf',new THREE.Float32BufferAttribute(B.inf,4));g.setAttribute('inf2',new THREE.Float32BufferAttribute(B.inf2,4));
@@ -535,12 +544,12 @@ function toMesh(B,mat){const g=new THREE.BufferGeometry();g.setAttribute('positi
 const M4=()=>new THREE.Matrix4();
 /* (2026-12-21) the whole street is modelled now, so the city is cut into 60 m pieces along the road, each frustum-culled
    on its own (main view and mirror), and triangles under 0.12 m² (mouldings, brackets, pots…) are only drawn within DETAIL_D. */
-const CHUNK=60,DETAIL_D=190,chunks=[];
+const CHUNK=SG===1?60:100,DETAIL_D=190,chunks=[];
 /* (2026-12-22) equal corners are shared (indexed) and packed: 56 bytes a corner, most used by two triangles, instead of 68 bytes for every
    corner of every triangle. ck = colour + (kind·1024 + seed) in 16 bits each. The JS arrays are dropped afterwards. */
-function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.length/9;let prev=-1;{let q=0;for(let i=0;i<F.length;i+=12)if(F[i]<.5&&F[i+2]<.5)q++;if(q)console.warn('walls that would need the painted grid:',q)}
+function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=(CITY.tris||0)+p.length/9;let prev=-1;if(SG===1){let q=0;for(let i=0;i<F.length;i+=12)if(F[i]<.5&&F[i+2]<.5)q++;if(q)console.warn('walls that would need the painted grid:',q)}
  for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
-  const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),rail=Math.round(F[t/9*12])===10;
+  const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=SG===1?Math.floor(z/CHUNK):(Math.floor((p[t]+p[t+3]+p[t+6])/3/CHUNK)+200)*1000+Math.floor(z/CHUNK)+200,rail=Math.round(F[t/9*12])===10;
   /* sculpture (marble inf.z = -1, bronze and gold) is made of small triangles but must be seen from afar: never in the culled class */
   const kd=Math.round(F[t/9*12]),statue=kd===9||(kd===4&&F[t/9*12+2]<-.5);
   let k=zc*8+CLASS_OF(kd)*2+(rail||ar<.12&&!statue?1:0);
@@ -556,11 +565,12 @@ function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.lengt
    C_[i*4+3]=Math.round(F[v*4])*1024+(Math.round(F[v*4+1])&1023);W_[i*2]=F[v*4+2];W_[i*2+1]=F[v*4+3];for(let q=0;q<4;q++)I2[i*4+q]=CITY.inf2[v*4+q]}
   const g=new THREE.BufferGeometry(),at=(nm,a,w,nz)=>g.setAttribute(nm,new THREE.BufferAttribute(a,w,!!nz));at('position',P_,3);at('normal',Nn,3);at('ck',C_,4,true);at('iw',W_,2);at('inf2',I2,4);
   g.setIndex(new THREE.BufferAttribute(N_<65536?new Uint16Array(ix):ix,1));g.computeBoundingSphere();const ty=((k%8)+8)%8,zc=(k-ty)/8,me=new THREE.Mesh(g,cityV[0][ty>>1]);
-  me.userData.detail=ty&1;me.userData.D=zc*CHUNK>=1040?300:DETAIL_D;me.userData.m=[cityV[0][ty>>1],cityV[1][ty>>1]];chunks.push(me);scene.add(me)}
- CITY.verts=vs;for(const q of['pos','nrm','col','inf','inf2'])CITY[q]=[]}
+  me.userData.detail=ty&1;me.userData.D=SG===1&&zc*CHUNK>=1040?300:DETAIL_D;me.userData.m=[cityV[0][ty>>1],cityV[1][ty>>1]];chunks.push(me);scene.add(me)}
+ CITY.verts=(CITY.verts||0)+vs;for(const q of['pos','nrm','col','inf','inf2'])CITY[q]=[]}
 /* mouldings and other small pieces are drawn only as far as a 35 cm thing still covers about a pixel, so a low resolution draws fewer */
 function cullDetail(mirror){const px=.35*(mirror?.5:1)/Math.max(1e-6,U.uPxA.value);
- for(const c of chunks){c.material=c.userData.m[mirror?1:0];if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=Math.abs(b.center.z-camera.position.z)<Math.min(px,mirror?70:c.userData.D)+CHUNK/2}}}
+ for(const c of chunks){c.material=c.userData.m[mirror?1:0];if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=(SG===1?Math.abs(b.center.z-camera.position.z):Math.hypot(b.center.x-camera.position.x,b.center.z-camera.position.z)-12)<Math.min(px,mirror?70:c.userData.D)+CHUNK/2}
+  else if(SG>1&&mirror)c.visible=Math.hypot(c.geometry.boundingSphere.center.x-camera.position.x,c.geometry.boundingSphere.center.z-camera.position.z)<520;else if(SG>1)c.visible=true}}
 
 /* ---------- the street kit: Roman palazzi ---------- */
 const PLASTER=[[.78,.50,.26],[.70,.36,.22],[.82,.66,.40],[.80,.74,.60],[.74,.48,.38],[.66,.52,.36],[.84,.58,.34]];
@@ -618,9 +628,9 @@ const FACADES=[];                // what stands where, so cables only hang betwe
 const ROMA=[[.80,.55,.30],[.72,.38,.24],[.86,.70,.44],[.82,.62,.46],[.66,.30,.20],[.88,.78,.58],[.76,.50,.36],[.84,.60,.36]];
 const SHUT=[[.16,.27,.17],[.20,.30,.20],[.30,.20,.12],[.24,.25,.22],[.15,.22,.24]];
 const TRAV=[.76,.71,.60],SOOT=[.30,.29,.28];
-function palazzo2(i0,i1,side){
+function palazzo2(i0,i1,side,off=0){
  const im=Math.round((i0+i1)/2),p=P[im],t=T[im].clone(),n=NM[im].clone().multiplyScalar(side),w=HW[im];
- const fr=(i1-i0)*STEP,o0=w+SW,no=n.clone().negate(),UP=V3(0,1,0);
+ const fr=(i1-i0)*STEP,o0=w+SW+off,no=n.clone().negate(),UP=V3(0,1,0);
  const sd=1+((rnd()*900)|0),col=ROMA[(rnd()*ROMA.length)|0].map(c=>c*rr(.93,1.05)),stone=TRAV.map(c=>c*rr(.92,1.04));
  const style=(rnd()*6)|0;   // 0 rusticated base + pediments, 1 plain + cornices, 2 arcaded shops, 3 narrow tall, 4 modest, 5 with loggia attic
  /* local frame: u along the street (centre of the frontage = 0), y up, d out of the wall towards the street */
@@ -769,7 +779,7 @@ function palazzo2(i0,i1,side){
  lbox(-fr/2,fr/2,gH+.4,gH+.43,0,.05,[.05,.05,.05],[3,0,0,0]);
  if(rnd()<.4){const cu=rr(-fr/2+1,fr/2-1),q=L(cu,0,-1.2);putGeo(CYL,q.x,Ht+.32+rise*.6+.4,q.z,0,.35,.05,.35,[.75,.75,.72],3,1.1)}
  /* wall lantern on an iron bracket */
- if(rnd()<.7||p.z-lastLamp[side]>26){lastLamp[side]=p.z;const cu=ops.find(o=>o.type==='door');const lu=cu?(cu.u1+.8):0,y=6.1;
+ const sAt=SG===1?p.z:im*STEP;if(rnd()<.7||sAt-lastLamp[side]>26){lastLamp[side]=sAt;const cu=ops.find(o=>o.type==='door');const lu=cu?(cu.u1+.8):0,y=6.1;
   lbox(lu-.03,lu+.03,y+.35,y+.43,0,.6,IRON,[3,0,0,0]);const LP=L(lu,0,1.0);
   box(CITY,LP,t,.18,.18,y-.32,y+.3,[0,0,0],[5,0,0,0]);box(CITY,LP,t,.24,.24,y+.3,y+.42,IRON,[3,0,0,0]);LAMPS.push(V3(LP.x,y,LP.z))}
  /* contact shadow along the foot of the wall */
@@ -842,7 +852,7 @@ const SC={};
 function sculptGeo(name){if(SC[name])return SC[name];const [nv,nt,m,b64]=window.SCULPT[name];const s=atob(b64),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
  const p=new Int16Array(b.buffer,0,nv*3),n=new Int8Array(b.buffer,nv*6,nv*3),ao=b.subarray(nv*9,nv*10),o=nv*10+(nv*10)%2,ix=new Uint16Array(b.buffer.slice(o,o+nt*6));return SC[name]={p,n,ao,ix,m:m/32767}}
 /* place a sculpture: feet at (x,y,z), turned by yaw, scale s (1 = life size), mirrored if mir; occlusion goes into the colour */
-function sculpt(name,x,y,z,yaw,s,col,k,mir=false,sq=1){if(z>1175&&window.SCULPT[name+'L'])name+='L';   // seen from 100 m or more: the light version
+function sculpt(name,x,y,z,yaw,s,col,k,mir=false,sq=1){if(SG===1&&z>1175&&window.SCULPT[name+'L'])name+='L';   // seen from 100 m or more: the light version
  const g=sculptGeo(name),c=Math.cos(yaw),sn=Math.sin(yaw),f=g.m*s,B=CITY;
  for(let i=0;i<g.ix.length;i++){const v=g.ix[i]*3,px=g.p[v]*f*(mir?-1:1),py=g.p[v+1]*f,pz=g.p[v+2]*f*sq,nx=g.n[v]/127*(mir?-1:1),ny=g.n[v+1]/127,nz=g.n[v+2]/127,a=.35+.65*g.ao[g.ix[i]]/255;
   B.pos.push(x+px*c+pz*sn,y+py,z-px*sn+pz*c);B.nrm.push(nx*c+nz*sn,ny,-nx*sn+nz*c);B.col.push(col[0]*a,col[1]*a,col[2]*a);B.inf.push(k,0,k===4?-1:0,0);B.inf2.push(0,0,1,0)}}   // -1 marks marble sculpture
@@ -1032,7 +1042,8 @@ function squareGarden(){const cx=14,cz=1151,n=48,G=[.045,.085,.03];const E=(a,rx
   for(let k=0;k<11;k++){const a=k*2.4,r=k?rr(1.6,3.6):0;putGeo(SPH,x+Math.sin(a)*r,h*.93+rr(-.3,.7),z+Math.cos(a)*r,rnd()*6,rr(1.7,2.5),rr(.7,1.1),rr(1.7,2.5),[.05,.11,.05].map(c=>c*rr(.7,1.35)),2)}aoBlob(x,z,3,.5)}}
 function palazzoVenezia(){squarePalace(-42,1,33,[.60,.42,.26],false);squarePalace(72,-1,57,[.72,.55,.36],true);squareGarden()}
 /* cast-iron street lamps: moulded foot, fluted post, two curled arms */
-function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-30,425],[-30,465],[-50,445],[-22,1062],[50,1062],[-24,1112],[52,1112],[-24,1160],[52,1160]]){
+function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-30,425],[-30,465],[-50,445],[-22,1062],[50,1062],[-24,1112],[52,1112],[-24,1160],[52,1160]])lampPost(x,z)}
+function lampPost(x,z){{
  loft(x,z,[[0,.42],[.25,.42],[.3,.3],[.9,.24],[1.0,.3],[1.1,.14]],10,IRON,3);loft(x,z,[[1.1,.12],[5.9,.07]],0,IRON,3,6);loft(x,z,[[5.9,.07],[6.0,.16],[6.15,.16],[6.6,.02]],8,IRON,3);
  for(const s of[-1,1]){for(let k=0;k<5;k++){const a0=k/5*Math.PI/2,a1=(k+1)/5*Math.PI/2,q=a=>V3(x+s*.95*Math.sin(a),5.5+.55*Math.sin(a*2)*.6+.35*(1-Math.cos(a)),z),A0=q(a0),A1=q(a1),d=A1.clone().sub(A0),l=d.length();d.normalize();const w=V3(0,0,1),u=w.clone().cross(d);addGeo(CITY,BOXG,M4().makeBasis(d,u,w).scale(V3(l+.02,.06,.06)).setPosition((A0.x+A1.x)/2,(A0.y+A1.y)/2,z),IRON,[3,0,0,0])}
   loft(x+s*.95,z,[[5.2,.1],[5.28,.17],[5.72,.24],[5.75,.02]],8,[0,0,0],5);loft(x+s*.95,z,[[5.74,.3],[5.86,.22],[6.02,.05]],8,IRON,3)}
@@ -1094,7 +1105,7 @@ function draw(m,target){quadMesh.material=m;renderer.setRenderTarget(target);ren
 const DEPTH=`uniform sampler2D tDepth;uniform mat4 uInvPV;uniform float uNear,uFar;
 vec3 worldAt(vec2 uv,out float raw){raw=texture2D(tDepth,uv).r;vec4 c=uInvPV*vec4(uv*2.-1.,raw*2.-1.,1.);return c.xyz/c.w;}`;
 /* rain haze: march through the air, collecting light from lanterns, headlights and the floodlit monuments */
-const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
+const fogPass=pass(sgl(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
  vec3 sky(vec3 d){float h=d.y;vec3 c=mix(vec3(.050,.040,.040),vec3(.012,.016,.026),smoothstep(-.02,.45,h));
   float cl=nz(d.xz/(max(h,.03)+.25)*.35+vec2(uTime*.004,0.)).b;c+=vec3(.06,.035,.025)*smoothstep(.35,.8,cl)*(1.-smoothstep(.0,.6,h));
   c+=uFlash*vec3(.55,.62,.85)*(.25+1.1*smoothstep(.3,.85,cl))*(.5+.5*smoothstep(-.05,.3,h));return c;}
@@ -1116,7 +1127,7 @@ const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
   vec3 skyc=sky(rd);
   /* sky: added behind, alpha 0, so things drawn without depth (the bolt, lantern halos) stay visible */
   if(raw>=.99999){gl_FragColor=vec4((acc+skyc*exp(-od))*uHdr,0.);return;}
-  gl_FragColor=vec4((acc+vec3(.020,.020,.024)*far)*uHdr,clamp(1.-exp(-od)+far*.6,0.,.92));}`,
+  gl_FragColor=vec4((acc+vec3(.020,.020,.024)*far)*uHdr,clamp(1.-exp(-od)+far*.6,0.,.92));}`),
  {tDepth:{value:mainRT.depthTexture},uInvPV:{value:new THREE.Matrix4()},uCam:{value:V3()},uNear:{value:.25},uFar:{value:2600},uFogOn:{value:1}});
 const brightPass=pass(`uniform sampler2D tSrc;uniform float uHdr;void main(){vec3 c=texture2D(tSrc,st).rgb/uHdr;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.,3.,l)*uHdr,1.);}`,{tSrc:{value:mainRT.texture}});
 const blurPass=pass(`uniform sampler2D tSrc;uniform vec2 uDir;void main(){vec3 c=texture2D(tSrc,st).rgb*.2270;
@@ -1163,16 +1174,18 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
 /* ============================ build the world ============================ */
 let roadMesh,slabMesh,cityMesh,rain,splash;const lampHalos=[];
 function build(){
- buildStreet();column();vittoriano();palazzoVenezia();squareLamps();
+ if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();squareLamps()}
+ else window.ROMA_BUILD({SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
  /* kerbs: travertine faces, and the iron bollards along the Corso */
- for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(openZone(c.x+n.x*side*5,c.z+n.z*side*5)&&P[i].z>1040)continue;
-  box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&P[i].z<1040)box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
+ for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SG===1&&openZone(c.x+n.x*side*5,c.z+n.z*side*5)&&P[i].z>1040)continue;
+  box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&(SG>1||P[i].z<1040))box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
  const aoT=new THREE.CanvasTexture(aoC);aoT.minFilter=THREE.LinearMipmapLinearFilter;U.uAO.value=aoT;
  buildChunks();
  const rg=ribbonGeo(w=>w,w=>-w,.02,true);roadMesh=new THREE.Mesh(rg,roadMat);roadMesh.frustumCulled=false;scene.add(roadMesh);
  /* pavements raised on both sides, and the paved squares */
  const swg=[ribbonGeo(w=>w,w=>w+SW+.4,.17),ribbonGeo(w=>-w-SW-.4,w=>-w,.17)];for(const g of swg){const m=new THREE.Mesh(g,slabMat);m.frustumCulled=false;scene.add(m)}
- const pg=new THREE.PlaneGeometry(320,1500,1,1);pg.rotateX(-Math.PI/2);pg.translate(0,0,660);pg.setAttribute('lat',new THREE.Float32BufferAttribute([0,0,0,0],1));slabMesh=new THREE.Mesh(pg,slabMat);slabMesh.frustumCulled=false;scene.add(slabMesh);
+ const ground=(x0,x1,z0,z1)=>{const pg=new THREE.PlaneGeometry(x1-x0,z1-z0,1,1);pg.rotateX(-Math.PI/2);pg.translate((x0+x1)/2,0,(z0+z1)/2);pg.setAttribute('lat',new THREE.Float32BufferAttribute([0,0,0,0],1));slabMesh=new THREE.Mesh(pg,slabMat);slabMesh.frustumCulled=false;scene.add(slabMesh)};
+ if(SG===1)ground(-160,160,-90,1410);else{const G=[AO.x0-340,AO.x1+260,AO.z0-300,AO.z1+300];if(CFG.river){ground(G[0],CFG.river[0],G[2],G[3]);ground(CFG.river[1],G[1],G[2],G[3])}else ground(...G)}
  for(const L of LAMPS)lampHalos.push(halo(L,2.6,0xffb878,.55));
  rain=makeRain();splash=makeSplash();scene.add(rain,splash);
  for(const f of FLOODS)halo(V3(f.x,f.y+.3,f.z),1.4,0xfff0d0,.3);
@@ -1273,13 +1286,15 @@ function step(dt,inp){const f={x:Math.sin(car.h),z:Math.cos(car.h)};let vf=car.v
  const along=(car.x-P[bi].x)*t.x+(car.z-P[bi].z)*t.z;if((bi===0&&along<0)||(bi===N-1&&along>0)){car.x-=t.x*along;car.z-=t.z*along;const v=car.vx*t.x+car.vz*t.z;car.vx-=t.x*v;car.vz-=t.z*v}}
 let state='count',clock=0,raceT=0,camH=0,cardShown=[0,0];
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
-function restart(){const i0=START-8;Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0,steer:0,drift:0});camH=car.h;state='count';clock=0;raceT=0;cardShown=[0,0];$('card').classList.remove('on')}
+function restart(){const i0=START-8;Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0,steer:0,drift:0});camH=car.h;state='count';clock=0;raceT=0;cardShown=[0,0];$('next').style.display='none';$('card').classList.remove('on')}
 $('bRestart').onclick=restart;
+{const go=n=>location.href=location.pathname+'?s='+n;$('stage').value=SG;$('stage').onchange=e=>go(e.target.value);$('next').onclick=()=>go(SG+1);$('sub').textContent=CFG.name+' · 雨夜';$('load').textContent='正在生成罗马 · '+CFG.name+'……'}
 function card(zh,it){$('cardZh').textContent=zh;$('cardIt').textContent=it;$('card').classList.add('on');setTimeout(()=>$('card').classList.remove('on'),3500)}
 function update(dt){const inp=window.__auto?autoInput():input();
- if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+'<small>科尔索大道 · 雨夜</small>':'出发！';if(clock>=3){state='run';setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}step(dt,{gas:0,brake:1,steer:0,hb:false});return}
+ if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+`<small>${CFG.name} · 雨夜</small>`:'出发！';if(clock>=3){state='run';setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}step(dt,{gas:0,brake:1,steer:0,hb:false});return}
  step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false}:inp);
- if(state==='run'){raceT+=dt;if(car.idx>=FIN){state='done';$('msg').innerHTML=fmt(raceT)+'<small>祖国祭坛 · 按 R 或"重来"再跑一次</small>';setTimeout(()=>{if(state==='done')$('msg').innerHTML=''},4500)}}
+ if(state==='run'){raceT+=dt;if(car.idx>=FIN){state='done';$('msg').innerHTML=fmt(raceT)+`<small>${CFG.end} · 按 R 或"重来"再跑一次</small>`;if(SG<4)$('next').style.display='block';setTimeout(()=>{if(state==='done')$('msg').innerHTML=''},4500)}}
+ if(SG>1){CFG.cards.forEach((c,k)=>{if(!cardShown[k]&&car.idx>=(c.i??(c.i=nearestIdx(c[0],c[1])))){cardShown[k]=1;card(c[2],c[3])}});return}
  if(!cardShown[0]&&P[car.idx].z>300){cardShown[0]=1;card('马可·奥勒留纪念柱','Colonna di Marco Aurelio')}
  if(!cardShown[1]&&P[car.idx].z>780){cardShown[1]=1;card('祖国祭坛','Altare della Patria')}}
 
@@ -1344,6 +1359,9 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
  const view=cp.clone().negate().reflect(n).negate();const look=V3(0,0,-1).applyMatrix4(rot).add(cp);const target=look.clone().negate().reflect(n).negate();
  mirrorCam.position.copy(view);mirrorCam.up.set(0,1,0).applyMatrix4(rot).reflect(n);mirrorCam.lookAt(target);mirrorCam.far=camera.far;mirrorCam.near=camera.near;
  mirrorCam.updateMatrixWorld();mirrorCam.projectionMatrix.copy(camera.projectionMatrix);
+ if(CFG.river){ /* the river bed, quays and bridge piers lie below the road: cut them off at y = 0 (oblique near plane) */
+  mirrorCam.matrixWorldInverse.copy(mirrorCam.matrixWorld).invert();const pl=new THREE.Plane(V3(0,1,0),.02).applyMatrix4(mirrorCam.matrixWorldInverse),c=new THREE.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),m=mirrorCam.projectionMatrix.elements;
+  const q=new THREE.Vector4((Math.sign(c.x)+m[8])/m[0],(Math.sign(c.y)+m[9])/m[5],-1,(1+m[10])/m[14]);c.multiplyScalar(2/c.dot(q));m[2]=c.x;m[6]=c.y;m[10]=c.z+1;m[14]=c.w}
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
 function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
@@ -1390,7 +1408,7 @@ setTimeout(()=>{
  build();addEventListener('resize',resize);resize();restart();
  /* environment for the car paint: one capture of the street, taken before the race */
  const cubeRT=new THREE.WebGLCubeRenderTarget(128,{type:THREE.UnsignedByteType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
- const cubeCam=new THREE.CubeCamera(.5,600,cubeRT);cubeCam.position.set(10,3,500);camera.position.set(10,3,500);pickLamps();U.uHdr.value=.55;rain.visible=splash.visible=false;scene.add(cubeCam);cubeCam.update(renderer,scene);U.uHdr.value=HDR;
+ const cubeCam=new THREE.CubeCamera(.5,600,cubeRT);{const e=P[Math.min(N-1,START+40)];cubeCam.position.set(SG>1?e.x:10,3,SG>1?e.z:500);camera.position.copy(cubeCam.position)}pickLamps();U.uHdr.value=.55;rain.visible=splash.visible=false;scene.add(cubeCam);cubeCam.update(renderer,scene);U.uHdr.value=HDR;
  const pm=new THREE.PMREMGenerator(renderer);envRT=pm.fromCubemap(cubeRT.texture);
  carG.traverse(m=>{if(m.isMesh&&m.material){m.material.envMap=envRT.texture;m.material.needsUpdate=true}});
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
@@ -1402,7 +1420,7 @@ async function bench(){if(benching)return;benching=true;window.__pause=true;cons
  const run=async(name,scale,fx)=>{Object.assign(fxOn,{refl:1,fog:1,bloom:1,grade:1,rain:1,storm:0},fx);viewScale=scale;resize();box.textContent='测速中，请稍等……\n'+name;const R=4;for(let i=0;i<4;i++){await raf();renderFrame(1/60)}
   const px=new Uint8Array(4),gl=renderer.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t=performance.now();let n=0;while(performance.now()-t<1200){await raf();for(let k=0;k<R;k++){renderFrame(1/60);n++}gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)}
   const ms=(performance.now()-t)/n;out.push([name,ms]);return ms};
- for(const [pn,z] of[['广场',1062],['街道',300]]){const i=nearestIdx(z>1000?14:0,z);Object.assign(car,{x:P[i].x,z:P[i].z,h:Math.atan2(T[i].x,T[i].z),vx:0,vz:0,idx:i});camH=car.h;
+ for(const [pn,z] of SG>1?[['中段',1062],['起点',300]]:[['广场',1062],['街道',300]]){const i=SG>1?(z>1000?(START+FIN)>>1:START+20):nearestIdx(z>1000?14:0,z);Object.assign(car,{x:P[i].x,z:P[i].z,h:Math.atan2(T[i].x,T[i].z),vx:0,vz:0,idx:i});camH=car.h;
   await run(pn+' 全部 100%',1,{});await run(pn+' 全部 70%',.7,{});
   if(z>1000){await run(pn+' 关倒影',1,{refl:0});await run(pn+' 关雾',1,{fog:0});await run(pn+' 关雨',1,{rain:0});scene.visible=false;await run(pn+' 只有后期',1,{refl:0});scene.visible=true}}
  Object.assign(fxOn,f0);Object.assign(car,c0);camH=c0.ch;viewScale=q0;resize();window.__pause=false;benching=false;
@@ -1411,8 +1429,8 @@ $('bBench').onclick=bench;if(location.hash==='#bench'){const w=setInterval(()=>{
 /* test hooks */
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
 window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
-window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,verts:CITY.verts,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
-window.__car=car;window.__P=P;window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
+window.__tri=()=>{const I=renderer.info;I.autoReset=false;I.reset();renderFrame(1/60);const o=[I.render.calls,I.render.triangles];I.autoReset=true;return o};window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,verts:CITY.verts,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
+window.__car=car;window.__P=P;window.__T=T;window.__LAMPS=LAMPS;window.__idx=nearestIdx;window.__SE=[START,FIN];window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
 }
 </script>
 <!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0. -->
