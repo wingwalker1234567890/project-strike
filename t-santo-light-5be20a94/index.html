@@ -38,8 +38,8 @@
     // 2026-12-14 faster start: Santorini's 0.6 MB collision data used to be downloaded before every map; now only for Santorini
     var m = location.hash.slice(1);
     if (!/^(valletta|desert|venice|santorini)$/.test(m)) { try { m = localStorage.getItem('ps_map') || 'valletta'; } catch (e) { m = 'valletta'; } }
-    (m === 'santorini' ? import("./assets/santorini_playcol_v4.js").then(function (p) { window.__PLAYCOL = p.PLAYCOL; window.__PLAYCLIP = p.PLAYCLIP; }) : Promise.resolve())
-      .then(function () { return import("./assets/index-tlight5be20a94.js"); })
+    (m === 'santorini' ? import(new URL("assets/santorini_playcol_v4.js",document.baseURI).href).then(function (p) { window.__PLAYCOL = p.PLAYCOL; window.__PLAYCLIP = p.PLAYCLIP; }) : Promise.resolve())
+      .then(function () { return import(new URL("assets/index-tlight5be20a94.js",document.baseURI).href); })
       .catch(function (e) { window.__fail && __fail((e && e.message) || e); });
   </script>
 </head>
