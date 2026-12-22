@@ -34,6 +34,12 @@ canvas#c{display:block;width:100%;height:100%}
 #tL{left:16px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}#tR{left:112px;bottom:max(160px,calc(env(safe-area-inset-bottom) + 142px))}
 #tG{right:150px;width:96px;height:96px}#tB{right:150px;bottom:max(126px,calc(env(safe-area-inset-bottom) + 108px));width:70px;height:70px;font-size:17px}
 #help{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;opacity:.6;pointer-events:none;text-align:center}
+@media (orientation:portrait){#hud{padding-top:max(8px,env(safe-area-inset-top))}#panel{top:max(68px,calc(env(safe-area-inset-top) + 62px));max-width:none;left:10px}
+ #stats{top:max(14px,env(safe-area-inset-top))}#time{font-size:28px}
+ #tL{left:14px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px))}#tR{left:108px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px))}
+ #tG{right:14px;bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px))}#tB{right:26px;bottom:max(146px,calc(env(safe-area-inset-bottom) + 136px))}
+ #spd{right:16px;bottom:max(230px,calc(env(safe-area-inset-bottom) + 220px))}#spd b{font-size:42px}#help{bottom:max(8px,env(safe-area-inset-bottom));width:96%}}
+#bench{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(5,8,14,.92);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:16px 18px;font:14px/1.7 ui-monospace,Menlo,"PingFang SC",monospace;white-space:pre;display:none;z-index:9}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05070a;font-size:15px;letter-spacing:.1em;transition:opacity .6s}
 </style>
 </head>
@@ -43,7 +49,8 @@ canvas#c{display:block;width:100%;height:100%}
 <div id="panel">
 <button data-fx="refl">倒影</button><button data-fx="fog">雾</button><button data-fx="bloom">泛光</button><button data-fx="grade">调色</button><button data-fx="rain">雨</button><button data-fx="storm">闪电</button><button id="bSound">声音：关</button>
 <select id="quality"><option value="auto">画质：自动</option><option value="1">画质：高</option><option value="0.75">画质：中</option><option value="0.55">画质：低</option></select>
-<button id="bRestart">重来</button></div>
+<button id="bBench">测速</button><button id="bRestart">重来</button></div>
+<div id="bench"></div>
 <div id="stats"></div>
 <div id="spd"><b id="kmh">0</b><small>KM/H</small></div>
 <div id="card"><b id="cardZh"></b><span id="cardIt"></span></div>
@@ -112,7 +119,7 @@ function aoLine(x0,z0,x1,z1,w,a){ao.save();ao.lineCap='round';for(const k of[1,.
 /* ============================ shared shader code ============================ */
 const NL=16,NF=32;
 const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new THREE.Vector4(AO.x0,AO.z0,AO.x1-AO.x0,AO.z1-AO.z0)},
- uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
+ uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uHazeF:{value:Array.from({length:8},()=>new THREE.Vector4(0,-1000,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
  uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
@@ -133,7 +140,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
 for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 const COMMON=`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
-uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec3 uCarPos,uCarDir;
+uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec4 uHazeF[8];uniform vec3 uCarPos,uCarDir;
 const vec3 LAMP=vec3(1.,.66,.36);const vec3 HEAD=vec3(.86,.92,1.);
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec4 nz(vec2 p){return texture2D(uNoise,p);}
@@ -145,25 +152,41 @@ float carBox(vec3 q,float soft,vec2 hs){vec2 d=q.xz-uCarPos.xz;vec2 f=vec2(dot(d
 /* lantern light: diffuse and a wet specular lobe. With shad=1 (the ground) the car blocks each lantern:
    the ray from the ground point to the lamp is tested against the car body at roof height. */
 void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float shad){
- for(int i=0;i<${NL};i++){vec4 L=uLamps[i];vec3 l=L.xyz-p;float d2=dot(l,l);if(d2>1400.)continue;l*=inversesqrt(d2);
+ #ifdef LITE
+ #define NLL 8
+ #else
+ #define NLL ${NL}
+ #endif
+ for(int i=0;i<NLL;i++){vec4 L=uLamps[i];vec3 l=L.xyz-p;float d2=dot(l,l);if(d2>1400.)continue;l*=inversesqrt(d2);
   float a=L.w/(1.+d2*.16)*(1.-smoothstep(500.,1400.,d2));
   if(shad>.5&&dot(p.xz-uCarPos.xz,p.xz-uCarPos.xz)<900.){vec3 lp=L.xyz-p;float t=.95/max(lp.y,.6);vec3 q=p+lp*t;float pen=.10+.55*t*length(lp.xz)*.18;a*=1.-.88*carBox(q,pen,vec2(.92,2.25));}
   float nl=max(dot(n,l),0.);dif+=LAMP*a*nl;
   vec3 h=normalize(l+v);spc+=LAMP*a*pow(max(dot(n,h),0.),mix(12.,160.,gloss))*gloss*mix(.5,2.5,gloss)*nl;}
  /* headlights: two cones from the car's nose */
+ #ifndef LITE
  vec3 side=vec3(uCarDir.z,0.,-uCarDir.x);vec3 dir=normalize(uCarDir+vec3(0.,-.06,0.));
  for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=hp-p;float d2=dot(l,l);if(d2>6400.)continue;l*=inversesqrt(d2);
   float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(1.+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
-  dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}
-void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;for(int i=0;i<${NF};i++){vec4 F=uFlood[i];vec3 l=F.xyz-p;float d2=dot(l,l);l*=inversesqrt(d2);f+=min(F.w/(1.+d2*.02),2.)*max(dot(n,l),0.);}
+  dif+=HEAD*a*nl;vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}
+ #endif
+ }
+void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
+ #ifdef LITE
+ #define FLD uHazeF
+ #define NFL 8
+ #else
+ #define FLD uFlood
+ #define NFL ${NF}
+ #endif
+ for(int i=0;i<NFL;i++){vec4 F=FLD[i];vec3 l=F.xyz-p;float d2=dot(l,l);l*=inversesqrt(d2);f+=min(F.w/(1.+d2*.02),NFL==8?6.:2.)*max(dot(n,l),0.);}
  vec3 fc=p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58);dif+=fc*f/(1.+f*.35);}   /* many floods overlap on the Vittoriano: roll the sum off so the marble keeps its modelling */
 `;
 
 /* ============================ city material: one shader, kind per vertex ============================
    kinds: 0 plaster with windows · 1 travertine · 2 roof · 3 iron · 4 marble · 5 lantern glass · 6 shopfront · 9 bronze · 10 railing */
 const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
- vertexShader:`attribute vec4 inf;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
- void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vC=color;vI=inf;vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ vertexShader:`attribute vec4 ck;attribute vec2 iw;attribute vec4 inf2;varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vC=ck.rgb;float ks=floor(ck.a*65535.+.5),kd=floor(ks/1024.);vI=vec4(kd,ks-kd*1024.,iw);vI2=inf2;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:COMMON+`uniform float uDbg,uPxA;uniform sampler2D uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
@@ -425,7 +448,11 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
   vec3 col=alb*dif*occ+spc*occ+emi;
   if(uDbg>.5&&uDbg<1.5)col=emi;if(uDbg>1.5&&uDbg<2.5)col=alb;if(uDbg>2.5&&uDbg<3.5)col=spc+dif*.2;if(uDbg>3.5&&uDbg<4.5)col=vec3(fract(u*.5),fract(y*.5),0.);if(uDbg>4.5&&uDbg<8.5)col=vec3(vI2.z/5.,kind/10.,vI.y/50.);
   gl_FragColor=vec4(col*uHdr,1.);
- }`.replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)'),vertexColors:true});
+ }`.replace('if(b>.5)discard;','\n#ifdef RAIL\nif(b>.5)discard;\n#endif\n').replace('shut_side(cu,ff)','(step(.13,cu)*step(cu,.29)+step(.71,cu)*step(cu,.87))*step(.2,ff)*step(ff,.8)')});
+/* (2026-12-22) three versions of the city shader. A shader that may discard a pixel makes phone GPUs shade every hidden layer, so only
+   the railings keep the discard; the blurred mirror image uses a light one (8 lanterns, a few merged floods, no headlights). */
+const vari=d=>{const m=cityMat.clone();m.uniforms=U;m.defines=d;return m};
+const cityRail=vari({RAIL:1}),cityLite=vari({LITE:1}),cityRailLite=vari({RAIL:1,LITE:1});
 
 /* ============================ floor material: sampietrini road and travertine slabs, wet ============================ */
 function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},defines:cobble?{COBBLE:1}:{},
@@ -506,15 +533,29 @@ const M4=()=>new THREE.Matrix4();
 /* (2026-12-21) the whole street is modelled now, so the city is cut into 60 m pieces along the road, each frustum-culled
    on its own (main view and mirror), and triangles under 0.12 m² (mouldings, brackets, pots…) are only drawn within DETAIL_D. */
 const CHUNK=60,DETAIL_D=190,chunks=[];
-function buildChunks(){const m=new Map(),p=CITY.pos;
+/* (2026-12-22) equal corners are shared (indexed) and packed: 56 bytes a corner, most used by two triangles, instead of 68 bytes for every
+   corner of every triangle. ck = colour + (kind·1024 + seed) in 16 bits each. The JS arrays are dropped afterwards. */
+function buildChunks(){const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=p.length/9;let prev=-1;
  for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
-  const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),k=zc*2+(ar<.12?1:0);
-  if(!m.has(k))m.set(k,[]);m.get(k).push(t/9)}
- for(const [k,ts] of m){const g=new THREE.BufferGeometry(),n=ts.length*3;
-  for(const [name,src,w] of[['position',CITY.pos,3],['normal',CITY.nrm,3],['color',CITY.col,3],['inf',CITY.inf,4],['inf2',CITY.inf2,4]]){const a=new Float32Array(n*w);let o=0;
-   for(const t of ts)for(let q=t*3*w,e=q+3*w;q<e;q++)a[o++]=src[q];g.setAttribute(name,new THREE.BufferAttribute(a,w))}
-  g.computeBoundingSphere();const me=new THREE.Mesh(g,cityMat);me.userData.detail=!!(k&1);me.userData.D=k*CHUNK/2>1040?300:DETAIL_D;chunks.push(me);scene.add(me)}}
-function cullDetail(mirror){for(const c of chunks)if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=Math.abs(b.center.z-camera.position.z)<(mirror?70:c.userData.D)+CHUNK/2}}   // the blurred reflection only needs near detail
+  const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=Math.floor(z/CHUNK),rail=Math.round(F[t/9*12])===10;
+  let k=zc*3+(rail?2:ar<.12?1:0);
+  if(prev>=0&&p[t]===p[t-9]&&p[t+1]===p[t-8]&&p[t+2]===p[t-7]&&p[t+3]===p[t-3]&&p[t+4]===p[t-2]&&p[t+5]===p[t-1])k=prev;   // the second half of a rectangle stays with the first
+  prev=k;let q=m.get(k);if(!q)m.set(k,q=[]);q.push(t/9)}
+ const SRC=[[CITY.pos,3],[CITY.nrm,3],[CITY.col,3],[CITY.inf,4],[CITY.inf2,4]],HS=1<<17,tab=new Int32Array(HS),f32=new Float32Array(3),u32=new Uint32Array(f32.buffer);let vs=0;
+ for(const [k,ts] of [...m].sort((a,b)=>a[0]-b[0])){const n=ts.length*3,ix=new Uint32Array(n),use=[];tab.fill(-1);let o=0;
+  const same=(a,b)=>{for(const [A,w] of SRC)for(let q=0;q<w;q++)if(A[a*w+q]!==A[b*w+q])return false;return true};
+  for(const t of ts)for(let c=0;c<3;c++){const v=t*3+c;f32[0]=p[v*3];f32[1]=p[v*3+1];f32[2]=p[v*3+2];const h=(Math.imul(u32[0],73856093)^Math.imul(u32[1],19349663)^Math.imul(u32[2],83492791)^Math.round(CITY.nrm[v*3]*7+CITY.nrm[v*3+1]*31+CITY.nrm[v*3+2]*97)*2654435)>>>9&HS-1;
+   const e=tab[h];if(e>=0&&same(use[e],v))ix[o++]=e;else{tab[h]=use.length;ix[o++]=use.length;use.push(v)}}
+  const N_=use.length,P_=new Float32Array(N_*3),Nn=new Float32Array(N_*3),C_=new Uint16Array(N_*4),W_=new Float32Array(N_*2),I2=new Float32Array(N_*4);vs+=N_;
+  for(let i=0;i<N_;i++){const v=use[i];for(let q=0;q<3;q++){P_[i*3+q]=p[v*3+q];Nn[i*3+q]=CITY.nrm[v*3+q];C_[i*4+q]=Math.round(clamp(CITY.col[v*3+q],0,1)*65535)}
+   C_[i*4+3]=Math.round(F[v*4])*1024+(Math.round(F[v*4+1])&1023);W_[i*2]=F[v*4+2];W_[i*2+1]=F[v*4+3];for(let q=0;q<4;q++)I2[i*4+q]=CITY.inf2[v*4+q]}
+  const g=new THREE.BufferGeometry(),at=(nm,a,w,nz)=>g.setAttribute(nm,new THREE.BufferAttribute(a,w,!!nz));at('position',P_,3);at('normal',Nn,3);at('ck',C_,4,true);at('iw',W_,2);at('inf2',I2,4);
+  g.setIndex(new THREE.BufferAttribute(N_<65536?new Uint16Array(ix):ix,1));g.computeBoundingSphere();const ty=((k%3)+3)%3,me=new THREE.Mesh(g,ty===2?cityRail:cityMat);
+  me.userData.detail=ty>0;me.userData.D=k/3*CHUNK>=1040?300:DETAIL_D;me.userData.m=[me.material,ty===2?cityRailLite:cityLite];chunks.push(me);scene.add(me)}
+ CITY.verts=vs;for(const q of['pos','nrm','col','inf','inf2'])CITY[q]=[]}
+/* mouldings and other small pieces are drawn only as far as a 35 cm thing still covers about a pixel, so a low resolution draws fewer */
+function cullDetail(mirror){const px=.35*(mirror?.5:1)/Math.max(1e-6,U.uPxA.value);
+ for(const c of chunks){c.material=c.userData.m[mirror?1:0];if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=Math.abs(b.center.z-camera.position.z)<Math.min(px,mirror?70:c.userData.D)+CHUNK/2}}}
 
 /* ---------- the street kit: Roman palazzi ---------- */
 const PLASTER=[[.78,.50,.26],[.70,.36,.22],[.82,.66,.40],[.80,.74,.60],[.74,.48,.38],[.66,.52,.36],[.84,.58,.34]];
@@ -796,7 +837,8 @@ const SC={};
 function sculptGeo(name){if(SC[name])return SC[name];const [nv,nt,m,b64]=window.SCULPT[name];const s=atob(b64),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
  const p=new Int16Array(b.buffer,0,nv*3),n=new Int8Array(b.buffer,nv*6,nv*3),ao=b.subarray(nv*9,nv*10),o=nv*10+(nv*10)%2,ix=new Uint16Array(b.buffer.slice(o,o+nt*6));return SC[name]={p,n,ao,ix,m:m/32767}}
 /* place a sculpture: feet at (x,y,z), turned by yaw, scale s (1 = life size), mirrored if mir; occlusion goes into the colour */
-function sculpt(name,x,y,z,yaw,s,col,k,mir=false,sq=1){const g=sculptGeo(name),c=Math.cos(yaw),sn=Math.sin(yaw),f=g.m*s,B=CITY;
+function sculpt(name,x,y,z,yaw,s,col,k,mir=false,sq=1){if(z>1175&&window.SCULPT[name+'L'])name+='L';   // seen from 100 m or more: the light version
+ const g=sculptGeo(name),c=Math.cos(yaw),sn=Math.sin(yaw),f=g.m*s,B=CITY;
  for(let i=0;i<g.ix.length;i++){const v=g.ix[i]*3,px=g.p[v]*f*(mir?-1:1),py=g.p[v+1]*f,pz=g.p[v+2]*f*sq,nx=g.n[v]/127*(mir?-1:1),ny=g.n[v+1]/127,nz=g.n[v+2]/127,a=.35+.65*g.ao[g.ix[i]]/255;
   B.pos.push(x+px*c+pz*sn,y+py,z-px*sn+pz*c);B.nrm.push(nx*c+nz*sn,ny,-nx*sn+nz*c);B.col.push(col[0]*a,col[1]*a,col[2]*a);B.inf.push(k,0,k===4?-1:0,0);B.inf2.push(0,0,1,0)}}   // -1 marks marble sculpture
 /* a turned shape: profile [[y,r]…] round a vertical axis; flutes>0 cuts that many flutes into it */
@@ -995,7 +1037,7 @@ function squareLamps(){for(const [x,z] of[[-8,418],[-9,470],[-30,425],[-30,465],
 /* rain: every drop is a thin quad stretched along its motion during one frame's exposure (fall speed minus the car's speed),
    tapered at both ends, a few pixels wide at most. Drops are nearly invisible in the dark and light up when a lantern or the
    headlights are behind them (forward scattering), as real rain does. Widths below a pixel fade instead of flickering. */
-const RAINN=9000;
+const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0,RAINN=TOUCH?6000:9000;
 const rainMat=new THREE.ShaderMaterial({uniforms:Object.assign({uVel:{value:V3(0,0,0)},uCam:{value:V3()},uWind:{value:V3(-1.1,0,.5)}},U),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
  vertexShader:COMMON+`attribute vec2 cn;attribute vec2 rd;uniform vec3 uVel,uCam,uWind;uniform vec2 uRes;varying vec2 vC;varying float a;
  vec3 scatter(vec3 p,vec3 toEye){vec3 c=vec3(0.);
@@ -1061,7 +1103,7 @@ const fogPass=pass(COMMON+DEPTH+`uniform float uFogOn;uniform vec3 uCam;
    float den=(.011+.02*smoothstep(.3,.8,nz(s.xz*.03+vec2(uTime*.01,s.y*.03)).a))*exp(-max(s.y,0.)*.05);
    vec3 c=vec3(.012,.014,.02)+uFlash*vec3(.035,.04,.055);
    for(int k=0;k<${NL};k++){vec3 l=uLamps[k].xyz-s;float d2=dot(l,l);c+=LAMP*uLamps[k].w*.03/(.8+d2);}
-   for(int k=0;k<${NF};k++){vec3 l=uFlood[k].xyz-s;float d2=dot(l,l);c+=vec3(1.,.8,.58)*uFlood[k].w*.00045/(4.+d2*.25);}
+   if(s.z>930.)for(int k=0;k<8;k++){vec3 l=uHazeF[k].xyz-s;float d2=dot(l,l);c+=vec3(1.,.8,.58)*uHazeF[k].w*.00045/(9.+d2*.25);}
    for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=s-hp;float d=length(l);float cc=dot(l/d,normalize(uCarDir+vec3(0.,-.06,0.)));
     c+=HEAD*uHead*smoothstep(.82,.97,cc)*.55/(1.+d*d*.03)*(1.-smoothstep(25.,60.,d));}
    acc+=c*den*dt*exp(-od);od+=den*dt;}
@@ -1130,7 +1172,9 @@ function build(){
  rain=makeRain();splash=makeSplash();scene.add(rain,splash);
  for(const f of FLOODS)halo(V3(f.x,f.y+.3,f.z),1.4,0xfff0d0,.3);
  FLOODS.forEach((f,i)=>{if(i<NF)U.uFlood.value[i].copy(f)});
- $('stats').dataset.tris=(CITY.pos.length/9|0)}
+ {/* the floods merged into 8 for the haze and the mirror */const L=FLOODS.slice(0,NF).map(f=>f.clone());while(L.length>8){let b=1e9,A=0,B=1;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const d=Math.hypot(L[i].x-L[j].x,L[i].y-L[j].y,L[i].z-L[j].z);if(d<b){b=d;A=i;B=j}}
+  const a=L[A],q=L[B],w=a.w+q.w;L[A]=new THREE.Vector4((a.x*a.w+q.x*q.w)/w,(a.y*a.w+q.y*q.w)/w,(a.z*a.w+q.z*q.w)/w,w);L.splice(B,1)}L.forEach((f,i)=>U.uHazeF.value[i].copy(f))}
+ $('stats').dataset.tris=CITY.tris}
 
 /* ============================ the car ============================ */
 const car={x:0,z:0,h:0,vx:0,vz:0,idx:0,steer:0,drift:0};
@@ -1297,7 +1341,7 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
  mirrorCam.updateMatrixWorld();mirrorCam.projectionMatrix.copy(camera.projectionMatrix);
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
-function renderFrame(dt){cullDetail();lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);
+function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
  let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*4.5);
@@ -1346,11 +1390,24 @@ setTimeout(()=>{
  carG.traverse(m=>{if(m.isMesh&&m.material){m.material.envMap=envRT.texture;m.material.needsUpdate=true}});
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
  requestAnimationFrame(tick)},30);
+/* (2026-12-22) speed check on the player's own device: parks in front of the Vittoriano, draws every setting several times per screen
+   refresh (so the 60 fps cap does not hide anything) and shows milliseconds per frame. */
+let benching=false;
+async function bench(){if(benching)return;benching=true;window.__pause=true;const box=$('bench'),q0=viewScale,f0={...fxOn},c0={...car,ch:camH};box.style.display='block';const raf=()=>new Promise(k=>requestAnimationFrame(k)),out=[];
+ const run=async(name,scale,fx)=>{Object.assign(fxOn,{refl:1,fog:1,bloom:1,grade:1,rain:1,storm:0},fx);viewScale=scale;resize();box.textContent='测速中，请稍等……\n'+name;const R=4;for(let i=0;i<4;i++){await raf();renderFrame(1/60)}
+  const px=new Uint8Array(4),gl=renderer.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t=performance.now();let n=0;while(performance.now()-t<1200){await raf();for(let k=0;k<R;k++){renderFrame(1/60);n++}gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)}
+  const ms=(performance.now()-t)/n;out.push([name,ms]);return ms};
+ for(const [pn,z] of[['广场',1062],['街道',300]]){const i=nearestIdx(z>1000?14:0,z);Object.assign(car,{x:P[i].x,z:P[i].z,h:Math.atan2(T[i].x,T[i].z),vx:0,vz:0,idx:i});camH=car.h;
+  await run(pn+' 全部 100%',1,{});await run(pn+' 全部 70%',.7,{});
+  if(z>1000){await run(pn+' 关倒影',1,{refl:0});await run(pn+' 关雾',1,{fog:0});await run(pn+' 关雨',1,{rain:0});scene.visible=false;await run(pn+' 只有后期',1,{refl:0});scene.visible=true}}
+ Object.assign(fxOn,f0);Object.assign(car,c0);camH=c0.ch;viewScale=q0;resize();window.__pause=false;benching=false;
+ box.textContent='每帧毫秒（16.7 = 60 帧）\n'+out.map(([n,m])=>m.toFixed(1).padStart(6)+'  '+n).join('\n')+'\n\n请截图发给我，点一下关闭';window.__bench=out;box.onclick=()=>box.style.display='none'}
+$('bBench').onclick=bench;
 /* test hooks */
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
 window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
-window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
-window.__car=car;window.__P=P;window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;
+window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,verts:CITY.verts,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
+window.__car=car;window.__P=P;window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
 }
 </script>
 <!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0. -->
