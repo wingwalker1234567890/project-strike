@@ -62,7 +62,8 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
-<script src="stages.js?v=6"></script>
+<script src="events.js?v=7"></script>
+<script src="stages.js?v=7"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -144,7 +145,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
 for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
-const sgl=t=>SG===1?t:t.replace('p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods').replace('if(s.z>930.)for','if(s.y>999.)for')
+const sgl=t=>SG===1?t.replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if(vI.w<1.5&&((C_WALL&&(kind<.5&&vI.z>.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&kind>3.5&&kind<4.5&&vI.z<.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.87,.68))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);'):t.replace('p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods').replace('if(s.z>930.)for','if(s.y>999.)for')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
  .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):'+(SG===3?'vec3(1.12,.84,.55)':'vec3(1.,.88,.70)')+')*1.05*(1.+.006*clamp(length(cameraPosition-vP)-90.,0.,420.));\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
 const COMMON=sgl(`
@@ -344,7 +345,7 @@ const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensi
    if(wall&&vI.z>.5&&vI.z<1.5){}
    if(vI.w>1.5&&vI.z<.5){float a=atan(n.z,n.x);float band=smoothstep(.0,.08,abs(fract(a*1.27+y*.105)-.5)-.38);alb*=.78+.22*band;}
    if(vI.z<3.5||vI.z>8.5||vI.z<7.5)gloss=max(gloss,.15);
-  }else if(C_WALL&&kind<5.5){emi=vec3(1.,.72,.42)*7.;alb=vec3(0.);
+  }else if(C_WALL&&kind<5.5){emi=(dot(vC,vec3(1.))>.01?vC:vec3(1.,.72,.42))*7.;alb=vec3(0.);
   }else if(C_GLASS&&kind<6.5){ /* shopfront: lit interior, shelves, or a rolled-down metal shutter */
    float h=hash(vec2(sd*.37,7.));vec2 q=vec2(fract(u/vI2.z),clamp(y/3.4,0.,1.));
    float sst=vI.z>.5?floor(vI2.x+.5):(h<.45?0.:h<.62?1.:2.);if(uDbg>8.5)sst=2.;
@@ -793,13 +794,25 @@ function heroCables(){const wallAt=(i,sd)=>FACADES.find(f=>f.side===sd&&i>=f.i0+
  for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K;const a=A.clone().lerp(B,f0),b=A.clone().lerp(B,f1);a.y-=sag*4*f0*(1-f0);b.y-=sag*4*f1*(1-f1);
   const d=b.clone().sub(a),l=d.length();d.normalize();const s=V3(0,1,0).cross(d).normalize(),u2=d.clone().cross(s);
   const m=M4().makeBasis(d,u2,s).scale(V3(l,.025,.025)).setPosition((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);addGeo(CITY,BOXG,m,[.03,.03,.03],[3,0,0,0])}}}
+/* (2026-12-22) the rhythm of the Corso: some of the palazzi give way to things of another size, light or age (events.js).
+   The palazzo is still generated and then dropped, so the rest of the approved street stays as it was. San Carlo (dome 1669-) and San Marcello
+   (front 1682-83) and Santa Maria in Via Lata (1658-62) do stand on the Corso; positions and sizes here are approximate. */
+const EV1=[],PLAN1=[[25,-1,'hotel'],[132,-1,'carlo'],[232,1,'pocket'],[330,-1,'theatre'],[560,1,'garden'],[640,1,'marcello'],[735,-1,'pharm'],[800,-1,'lata'],[905,1,'hotel2']];
+function cut1(L){for(const [k,n] of L)CITY[k].length=n}
+function events1(){const S=window.ROMA_BUILD(KIT()),E=S.E;for(const e of EV1){const f=S.frame(e.x,e.z,Math.atan2(-e.n.x,-e.n.z)),W=e.W-.3;const done=()=>{};
+ if(e.k==='carlo')E.church(f,W,{dome:Math.min(11,W*.36),D:46,h:W*1.08});else if(e.k==='marcello')E.church(f,W,{pil:1,h:W*1.0});else if(e.k==='lata')E.loggiaChurch(f,Math.min(W,24));
+ else if(e.k==='theatre')E.theatre(f,W,'CONCERTO DI NATALE');else if(e.k==='garden')E.garden(f,W,16);else if(e.k==='pocket')E.pocket(f,W,20,{done});else if(e.k==='hotel')E.hotel(f,W,16,'HOTEL','#ff4a3a');else if(e.k==='hotel2')E.hotel(f,W,16,'ALBERGO','#58b8ff')}
+ const at=z=>{let i=0;while(i<N-1&&P[i].z<z)i++;return i};E.festoon(at(352),at(412),10,10.4);E.festoon(at(860),at(1030),11,10.4);{const i=at(735);for(const [z,s] of[[736,-1]]){const n=NM[i],q=P[i],o=HW[i]+SW;E.pharmacy(S.frame(q.x+n.x*s*o,q.z+n.z*s*o,Math.atan2(-n.x*s,-n.z*s)),0,4.4)}}}
 function buildStreet(){
  for(const side of[1,-1]){let i=0,cnt=0;
   while(i<N-2){const fr=rr(14,32),di=Math.round(fr/STEP);const i1=Math.min(N-1,i+di),im=(i+i1)>>1;const p=P[im],n=NM[im],w=HW[im];
    const fx=p.x+n.x*side*(w+SW+10),fz=p.z+n.z*side*(w+SW+10);cnt++;
    if(openZone(fx,fz)||i1-i<4){i=i1+2;continue}
    if(cnt%4===0){i=i1;continue}            // a side street: darkness between palazzi
-   if(p.z>HERO.z0&&p.z<HERO.z1)palazzo2(i,i1,side);else palazzo(i,i1,side);i=i1+1}}
+   const ev=PLAN1.find(e=>!e.used&&e[2]!=='pharm'&&e[1]===(n.x*side>0?1:-1)&&P[i].z<=e[0]+55&&P[i1].z>=e[0]&&(i1-i)*STEP>=(e[2]==='garden'||/hotel/.test(e[2])?16:e[2]==='carlo'?24:20)),sv=ev&&['pos','nrm','col','inf','inf2'].map(k=>[k,CITY[k].length]),ln=LAMPS.length;
+   if(p.z>HERO.z0&&p.z<HERO.z1)palazzo2(i,i1,side);else palazzo(i,i1,side);
+   if(ev){ev.used=1;cut1(sv);LAMPS.length=ln;FACADES.pop();EV1.push({k:ev[2],x:p.x+n.x*side*(w+SW),z:p.z+n.z*side*(w+SW),n:{x:n.x*side,z:n.z*side},W:(i1-i)*STEP})}i=i1+1}}
+ window.__ev1=EV1.map(e=>[e.k,Math.round(e.z),e.W]);
  heroCables()}
 
 /* ---------- squares ---------- (owner, 2026-12-22: a square is closed in by buildings and the road runs across it)
@@ -1189,9 +1202,10 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
 
 /* ============================ build the world ============================ */
 let roadMesh,slabMesh,cityMesh,rain,splash;const lampHalos=[];
+const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
 function build(){
- if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();closeSquares1();squareLamps()}
- else window.ROMA_BUILD({SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+ if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();closeSquares1();squareLamps();events1()}
+ else window.ROMA_BUILD(KIT());
  /* kerbs: travertine faces, and the iron bollards along the Corso */
  for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SQ[i])continue;
   box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if(i%9===0&&w>3.6&&(SG>1||P[i].z<1040))box(CITY,V3(c.x+n.x*side*.4,0,c.z+n.z*side*.4),t,.11,.11,0,.85,IRON,[3,0,0,0])}
