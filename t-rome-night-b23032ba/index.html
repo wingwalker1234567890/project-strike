@@ -62,7 +62,7 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <script src="sculpt.js"></script>
-<script src="stages.js?v=2"></script>
+<script src="stages.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -146,7 +146,7 @@ for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','r
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
 const sgl=t=>SG===1?t:t.replace('p.z>1176.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods').replace('if(s.z>930.)for','if(s.y>999.)for')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
- .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.88,.70))*1.05*(1.+.006*clamp(length(cameraPosition-vP)-90.,0.,420.));\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
+ .replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if((C_WALL&&(kind<.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&(kind>8.||vI.z<3.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):'+(SG===3?'vec3(1.12,.84,.55)':'vec3(1.,.88,.70)')+')*1.05*(1.+.006*clamp(length(cameraPosition-vP)-90.,0.,420.));\n  vec3 dif=hemi(Nw),spc=vec3(0.);');
 const COMMON=sgl(`
 uniform float uTime,uHead,uHdr,uMirror,uFlash;uniform sampler2D uNoise,uAO;uniform vec4 uAOr;
 uniform vec4 uLamps[${NL}];uniform vec4 uFlood[${NF}];uniform vec4 uHazeF[8];uniform vec3 uCarPos,uCarDir;
@@ -1369,13 +1369,17 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
   const q=new THREE.Vector4((Math.sign(c.x)+m[8])/m[0],(Math.sign(c.y)+m[9])/m[5],-1,(1+m[10])/m[14]);c.multiplyScalar(2/c.dot(q));m[2]=c.x;m[6]=c.y;m[10]=c.z+1;m[14]=c.w}
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
+let heroK=0,heroL=1;
 function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
  let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*4.5);
- const dist=5.9+sp*.024,hg=1.85-Math.min(.35,sp*.005),fx_=Math.sin(camH),fz=Math.cos(camH);
+ let dist=5.9+sp*.024,hg=1.85-Math.min(.35,sp*.005);const fx_=Math.sin(camH),fz=Math.cos(camH);
+ /* facing a landmark: a longer lens from further back and lower down keeps the car its size and lets the building grow */
+ {let h=0,lens=1;for(const [x,z,from,l] of CFG.hero||[]){const dx=x-car.x,dz=z-car.z,d=Math.hypot(dx,dz),c=(dx*fx_+dz*fz)/d,q=clamp((from-d)/(from*.35),0,1)*clamp((c-.80)/.14,0,1);if(q>h){h=q;lens=l}}if(h>0)heroL=lens;heroK+=(h-heroK)*Math.min(1,dt*1.5)}
+ const hK=heroK*heroK*(3-2*heroK),lensK=1+(heroL-1)*hK;dist*=1+(1/lensK-1)*hK*1.02;hg+=(1.25-hg)*hK*.75;
  camera.position.set(car.x-fx_*dist,hg,car.z-fz*dist);const sk=shake+Math.pow(clamp((sp-30)/35,0,1),2)*.03;if(sk>.005){camera.position.x+=(Math.random()-.5)*sk;camera.position.y+=(Math.random()-.5)*sk*.6}shake*=Math.exp(-6*dt);
- camera.lookAt(car.x+fx_*7,1.05,car.z+fz*7);camera.fov+=((57+sp*.33)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
+ camera.lookAt(car.x+fx_*7,1.05+1.35*hK,car.z+fz*7);camera.fov+=((57+sp*.33)*lensK-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
  if(window.__camOverride)window.__camOverride(camera);
  carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
  U.uCarPos.value.set(car.x,0,car.z);U.uCarDir.value.set(Math.sin(car.h),0,Math.cos(car.h));
