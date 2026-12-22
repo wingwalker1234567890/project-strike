@@ -8,7 +8,7 @@ window.ROMA_CFG={
  cp:[[60,1508,10],[120,1510,11],[200,1515,12],[330,1528,12],[500,1562,12],[650,1595,11],[760,1619,10],[812,1622,9],[850,1598,8.5],[886,1571,9],[926,1553,9],[965,1548,9],[1028,1563,9],[1074,1604,9],[1091,1660,9],[1074,1716,9],[1028,1756,9],
   [970,1773,8],[915,1778,6],[872,1779,3.1],[848,1779,3.1],[812,1783,6],[780,1801,8],[757,1840,9],[748,1890,10],[733,1960,10],[700,2028,10],[640,2074,11],[560,2091,11],[400,2092,11],[250,2090,11],[180,2088,11]],
  start:[118,1510],fin:[250,2090],cards:[[150,1511,'图拉真纪念柱','Colonna Traiana'],[560,1575,'斗兽场','Colosseo'],[1010,1763,'君士坦丁凯旋门','Arco di Costantino'],[735,1955,'马西莫竞技场','Circo Massimo']],
- hero:[[965,1660,330,.72],[860,1779,120,.72]],open:[[965,1660,125]],openR:[[0,1380,870,1960],[60,1880,1120,2300],[800,1520,1130,1830]]},
+ hero:[[965,1660,330,.82],[860,1779,120,.82]],open:[[965,1660,125]],openR:[[0,1380,870,1960],[60,1880,1120,2300],[800,1520,1130,1830]]},
 /* 3: old town: a street that ends at the Trevi facade, another that ends at the porch of the Pantheon, Piazza Navona */
 3:{name:'老城技巧段',end:'纳沃纳广场',
  cp:[[-170,1470,8],[-170,1420,8],[-185,1300,7],[-222,1200,7],[-258,1115,6.5],[-274,1040,6],[-275,960,6],[-275,905,6],[-275.5,886,6.5],[-283,866,7],[-301,854,7],[-335,852,6.5],[-385,847,6.5],[-430,828,6.5],[-468,808,6.5],[-505,800,6.5],[-560,800,6.5],[-580,799,6.5],[-598,791,7],[-609,774,7],[-614,755,7],[-625,736,7],[-647,725,7],
@@ -16,13 +16,13 @@ window.ROMA_CFG={
  start:[-170,1430],fin:[-839,1035],cards:[[-270,1060,'许愿池','Fontana di Trevi'],[-455,814,'万神殿','Pantheon'],[-775,738,'纳沃纳广场','Piazza Navona']],
  open:[[-275,832,24],[-665,800,34],[-604,806,24]],openR:[[-868,756,-812,1004],[-304,800,-243,888]],
  /* camera: [x, z, from, lens]: within 'from' metres and heading for it, the lens lengthens and the camera drops back and down */
- hero:[[-275,811,170,.60],[-631,800,150,.62],[-868,885,110,.75]]},
+ hero:[[-275,811,170,.82],[-631,800,150,.82],[-868,885,110,.84]]},
 /* 4: along the Tiber, over Ponte Sant'Angelo straight at the castle, then the whole length of Via della Conciliazione facing St Peter's and into the square */
 4:{name:'台伯河到圣彼得',end:'圣彼得广场',
  cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-960,2150,8],[-960,2230,8],[-966,2288,7],[-986,2332,6],[-1018,2349,4.8],[-1055,2350,4.8],[-1100,2350,4.8],[-1125,2354,6],[-1146,2371,7.5],[-1155,2400,8],[-1156,2440,8],[-1167,2480,8],[-1197,2509,8],[-1245,2520,9],
   [-1350,2520,10],[-1550,2520,10],[-1750,2520,10],[-1880,2520,9],[-1935,2518,8],[-1965,2508,8],[-2000,2503,8],[-2035,2509,8],[-2062,2518,8],[-2090,2520,9],[-2112,2520,9]],
  start:[-962,1600],fin:[-2084,2520],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1290,2520,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2520,'圣彼得广场','Piazza San Pietro']],
- hero:[[-1236,2350,240,.72],[-2163,2520,560,.66]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
+ hero:[[-1236,2350,240,.82],[-2163,2520,560,.80]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
  river:[-1108,-984]}
 };
 window.ROMA_BUILD=function(A){
@@ -85,6 +85,10 @@ function letters(f,x0,x1,y0,y1,z,lines,col='#2a2016'){const W=1024,H=Math.max(64
 function glowWater(x0,x1,z0,z1,y,k=1){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,256,256);g.globalCompositeOperation='lighter';
  for(let i=0;i<70;i++){const x=rnd()*256,y_=rnd()*256,r=rr(14,40);for(const a of[-256,0,256])for(const b of[-256,0,256]){g.strokeStyle='rgba(40,190,185,.16)';g.lineWidth=rr(1.5,4);g.beginPath();g.ellipse(x+a,y_+b,r,r*rr(.6,1),i,0,7);g.stroke()}}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x1-x0)/9,(z1-z0)/9);for(const [q,o] of[[0,.22*k],[1,.34*k]]){const M=new THREE.MeshBasicMaterial({color:q?0xffffff:0x0b7f86,map:q?t:null,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false});const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),M);m.rotation.x=-PI/2;m.position.set((x0+x1)/2,y+q*.01,(z0+z1)/2);m.renderOrder=3;if(q)m.onBeforeRender=()=>{const T=performance.now()/1000;t.offset.set(Math.sin(T*.31)*.12+T*.012,Math.cos(T*.27)*.1)};scene.add(m)}}
+/* passers-by in the rain, 1.65-1.8 m, most under umbrellas: they give the eye a measure */
+function person(x,z,yaw=rnd()*6){const h=rr(.95,1.04),c=[[.05,.06,.09],[.10,.05,.05],[.12,.10,.07],[.04,.07,.07],[.16,.15,.14]][rnd()*5|0],u=[[.45,.05,.05],[.05,.06,.08],[.07,.13,.30],[.42,.30,.05],[.10,.10,.11]][rnd()*5|0],s=Math.sin(yaw),k=Math.cos(yaw);
+ for(const e of[-1,1])putGeo(CYL,x+k*e*.09,.42*h,z-s*e*.09,yaw,.075,.84*h,.075,[.04,.04,.05],3);loft(x,z,[[.62*h,.24],[1.0*h,.19],[1.38*h,.23],[1.48*h,.10],[1.52*h,.06]],8,c,3);putGeo(SPH,x,1.62*h,z,yaw,.10,.13,.11,[.42,.27,.20],3);
+ if(rnd()<.8){const X=x+s*.12,Z=z+k*.12;putGeo(CYL,X,1.6,Z,0,.012,1.1,.012,IRON,3);loft(X,Z,[[1.93,.62],[2.04,.50],[2.13,.28],[2.17,.02]],10,u,3)}aoBlob(x,z,.5,.6)}
 /* sheets of falling water [x, half width, z, top, spread] and the lit spray hanging over the pool */
 function falls(list,x0,x1,z){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');for(let i=0;i<150;i++){const x=rnd()*128,y=rnd()*256,h=rr(40,150);g.fillStyle=`rgba(225,245,250,${rr(.05,.3)})`;for(const o of[-256,0])g.fillRect(x,y+o,rr(1,4),h)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;const M=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.85,color:0xcfe8ea,depthWrite:false,side:2}),pos=[],uv=[],ix=[];
@@ -234,26 +238,27 @@ function water(x0,x1,z0,z1,y=.05,cir=0){const g=cir?new THREE.CircleGeometry(cir
 function trevi(){const f=frame(-275,811,0),v0=vN();   /* facade faces +z, down the street the road comes up */
  f.bx(-28,28,0,22,-14,0,TRAV.map((c,i)=>c*[.60,.52,.44][i]),1,0,2.5);
  /* side bays: giant pilasters, windows in two storeys */
- for(const e of[-1,1]){for(const a of[9.6,15.6,21.6,27.2])f.bx(e*a-.7,e*a+.7,3,18.6,0,.45,MAR,4,0,4);for(const a of[12.6,18.6,24.4]){for(const [y,h] of[[5.2,4.4],[12.2,4]]){glass(f,e*a-1.05,e*a+1.05,y,y+h,.04,rnd()<.5);f.bx(e*a-1.5,e*a-1.05,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a+1.05,e*a+1.5,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a-1.6,e*a+1.6,y-.6,y-.2,0,.55,MAR,4);if(y<8)f.prism(e*a-1.9,e*a+1.9,y+h+.4,.9,0,.6);else f.bx(e*a-1.8,e*a+1.8,y+h+.4,y+h+.8,0,.6,MAR,4)}}}
+ for(const e of[-1,1]){for(const a of[9.6,15.6,21.6,27.2])f.bx(e*a-.7,e*a+.7,3,18.6,0,.45,MAR,4,0,4);for(const a of[12.6,18.6,24.4]){for(const [y,h] of[[7.4,3.7],[13.6,3]]){glass(f,e*a-1.05,e*a+1.05,y,y+h,.04,rnd()<.5);f.bx(e*a-1.5,e*a-1.05,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a+1.05,e*a+1.5,y-.2,y+h+.4,0,.3,MAR,4);f.bx(e*a-1.6,e*a+1.6,y-.6,y-.2,0,.55,MAR,4);if(y<9)f.prism(e*a-1.9,e*a+1.9,y+h+.4,.9,0,.6);else f.bx(e*a-1.8,e*a+1.8,y+h+.4,y+h+.8,0,.6,MAR,4)}}}
  f.bx(-28.4,28.4,0,3,0,1,TRAV,1);f.bx(-28.4,28.4,18.6,19.7,-.2,.7,MAR,4);f.bx(-28.8,28.8,19.7,20.8,-.2,1.5,MAR,4);f.bx(-28,28,20.8,23.6,-13,-.6,MAR,4);for(let k=0;k<20;k++)f.bx(-27.5+k*2.9,-26.9+k*2.9,23.6,24.6,-1.2,-.7,MAR,4);f.bx(-28,28,24.6,24.9,-1.4,-.5,MAR,4);
  /* the triumphal centre: niche, four free columns, attic with inscription tablet, statues and arms */
- arcade((s,d)=>f.w(-8.6+s*17.2,0,d+2.2),1,2.4,19,{col:MAR,k:4,dep:5.2,open:.40,top:15.4,back:.55,nA:16,ring:.7});for(const e of[-8.6,8.6])f.bx(e-.05,e+.05,2.4,19,0,2.2,MAR,4);
+ arcade((s,d)=>f.w(-8.6+s*17.2,0,d+2.2),1,2.4,19,{col:MAR,k:4,dep:5.2,open:.42,top:17.2,back:.55,nA:16,ring:.7});for(const e of[-8.6,8.6])f.bx(e-.05,e+.05,2.4,19,0,2.2,MAR,4);
  for(const a of[-7.4,-4.6,4.6,7.4]){f.bx(a-1,a+1,2.4,3.6,2.2,4.4,MAR,4);f.column(a,3.4,3.6,14.6,.72,MAR,{fl:14});f.bx(a-.9,a+.9,18.2,20.4,2.2,4.4,MAR,4)}
  f.bx(-9,9,19,20,2,3.4,MAR,4);f.bx(-9.4,9.4,20,21,1.8,4.6,MAR,4);f.bx(-8.6,8.6,21,27,-1,2.8,MAR.map(c=>c*.86),4,0,2);f.bx(-9,9,27,27.8,-1.2,3.3,MAR,4);f.bx(-7.2,7.2,21.7,26.4,2.8,2.95,[.82,.79,.72],4);
- for(const [i,a] of[-7.4,-4.6,4.6,7.4].entries()){const q=f.w(a,0,3.5);sculpt(i%2?'woman':'woman2',q.x,21,q.z,0,2.35,MAR,4)}
- for(const e of[-1,1]){const q=f.w(e*3.2,0,1.6);sculpt('victory',q.x,27.8,q.z,0,1.9,MAR,4,e>0)}{const q=f.w(0,0,1.4);putGeo(SPH,q.x,30,q.z,0,1.6,2,.6,MAR,4);putGeo(CYL,q.x,32.4,q.z,0,.9,.9,.7,MAR,4)}
- for(const e of[-1,1]){relief(f,Math.min(e*4.05,e*7.95),Math.max(e*4.05,e*7.95),13,16,2.26,e>0?2:1);const q=f.w(e*6,0,2.9);sculpt('woman2',q.x,5.2,q.z,0,2.5,MAR,4,e>0);f.bx(e*6-1,e*6+1,4.6,5.2,2.2,3.6,MAR,4)}
+ for(const [i,a] of[-7.4,-4.6,4.6,7.4].entries()){const q=f.w(a,0,3.5);sculpt(i%2?'woman':'woman2',q.x,21,q.z,0,2.1,MAR,4)}
+ for(const e of[-1,1]){const q=f.w(e*3.2,0,1.6);sculpt('victory',q.x,27.8,q.z,0,1.35,MAR,4,e>0)}{const q=f.w(0,0,1.4);putGeo(SPH,q.x,29.2,q.z,0,1.35,1.5,.5,MAR,4);putGeo(CONE,q.x,30.8,q.z,0,.8,.9,.7,MAR,4)}
+ for(const e of[-1,1]){relief(f,Math.min(e*4.05,e*7.95),Math.max(e*4.05,e*7.95),13.6,16.6,2.26,e>0?2:1);const q=f.w(e*6,0,2.9);sculpt('woman2',q.x,7.6,q.z,0,2.3,MAR,4,e>0);f.bx(e*6-1,e*6+1,6.8,7.6,2.2,3.6,MAR,4)}
  /* Oceanus on his shell, the sea horses and their tritons, the rocks */
- {const q=f.w(0,0,3.4);sculpt('man',q.x,4.6,q.z,0,3.7,MAR,4);putGeo(SPH,q.x,4,q.z,0,2.4,.9,1.6,MAR,4)}
- for(const e of[-1,1]){const q=f.w(e*7.6,0,8.2);sculpt('qhorse',q.x,1.5,q.z,e*.6,2.15,MAR,4,e>0);const t=f.w(e*4.3,0,8.4);sculpt('man',t.x,1.6,t.z,e*.45,2.1,MAR,4,e>0)}
- let sd=0;for(let k=0;k<420;k++){const x=rr(-27,27),z=rr(1,10.5-Math.abs(x)*.1),top=Math.max(.6,4.6-z*.42);const q=f.w(x,0,z);const b=k%3?1:.55,c=sh(TRAV,.45,.85),wt=clamp((z-5.5)/4,0,1)*.75;putGeo(k%4?ROCK:BOXG,q.x,top*rr(.3,.72),q.z,rnd()*6,rr(.9,2.1)*b,rr(.7,1.6)*b,rr(.8,1.6)*b,[c[0]*(1-wt*.55),c[1]*(1-wt*.05),c[2]*(1+wt*.35)],1,rr(-.6,.6),rr(-.6,.6))}
- for(let k=0;k<3;k++){const w=2.2+k*1.2,q=f.w(0,0,4.6+k*1.9);putGeo(BOXG,q.x,3.1-k*.95,q.z,0,w*2,.5,1.9,MAR,4)}
- resize(v0,-275,811,.865,.945,.865);size('许愿池',v0);letters(frame(-275,811,0),-6,6,20.75,24.75,2.63,['CLEMENS XII PONT MAX','AQVAM VIRGINEM','COPIA ET SALVBRITATE COMMENDATAM','CVLTV MAGNIFICO ORNAVIT']);
+ {const q=f.w(0,0,3.4);const vO=vN();sculpt('man',0,0,0,0,1,MAR,4);let hm=0;for(let v=vO;v<vN();v++)hm=Math.max(hm,CITY.pos[v*3+1]);for(const k of['pos','nrm','col'])CITY[k].length=vO*3;CITY.inf.length=vO*4;CITY.inf2.length=vO*4;const so=5.8/.843/hm;window.__oce=[hm,so];sculpt('man',q.x,8,q.z+1.4,0,so,MAR,4);putGeo(SPH,q.x,7.3,q.z+1.2,0,3.4,1,2.2,MAR,4);f.bx(-3.4,3.4,0,7,0,6,TRAV.map(c=>c*.75),1)}
+ for(const e of[-1,1]){const q=f.w(e*7.4,0,10.2);sculpt('qhorse',q.x,3.4,q.z,e*.6,2.1,MAR,4,e>0);const t=f.w(e*3.9,0,10.6);sculpt('man',t.x,3.2,t.z,e*.45,1.9,MAR,4,e>0)}
+ let sd=0;for(const [w,h,a,b] of[[27,5,.9,3],[25,3.7,3,6],[22,2.2,6,9]])f.bx(-w,w,0,h,a,b,TRAV.map(c=>c*.5),1);
+ for(let k=0;k<640;k++){const x=rr(-27.5,27.5),z=rr(1.4,13.2-Math.abs(x)*.13),top=Math.max(.5,(7.1-Math.abs(x)*.055)-z*.5)*rr(.86,1.12);if(Math.abs(x)<3.2&&z<9)continue;const q=f.w(x,0,z);const b=k%3?1:.55,c=sh(TRAV,.45,.85),wt=clamp((z-8)/4,0,1)*.75;putGeo(k%4?ROCK:BOXG,q.x,Math.max(.2,top-rr(.5,1.6)),q.z,rnd()*6,rr(.9,2.1)*b,rr(.7,1.6)*b,rr(.8,1.6)*b,[c[0]*(1-wt*.55),c[1]*(1-wt*.05),c[2]*(1+wt*.35)],1,rr(-.6,.6),rr(-.6,.6))}
+ for(let k=0;k<3;k++){const w=2.2+k*1.2,q=f.w(0,0,4.6+k*1.9);putGeo(BOXG,q.x,5.4-k*1.75,q.z+2.6+k*.8,0,w*2.2,.5,2.6,MAR,4)}
+ resize(v0,-275,811,.865,.843,.865);size('许愿池',v0);letters(frame(-275,811,0),-6,6,18.5,22.1,2.63,['CLEMENS XII PONT MAX','AQVAM VIRGINEM','COPIA ET SALVBRITATE COMMENDATAM','CVLTV MAGNIFICO ORNAVIT']);
  /* light from below and close to the wall, so columns, cornices and figures throw the wall back; the niche glows from inside; the attic has lamps of its own */
- const L=[];for(const e of[-22.4,-18.8,-13.6,-8,8,13.6,18.8,22.4])L.push([-275+e,2.6,814.2,3.4,.035,900]);for(const e of[-5.2,0,5.2])L.push([-275+e,.6,826,3.6,.014,1500]);for(const e of[-7,-2.5,2.5,7])L.push([-275+e,19.4,816.6,2.6,.05,420]);L.push([-275,3,816,3.2,.06,260],[-275,12,812.6,2.4,.08,160]);for(const e of[-9,9])L.push([-275+e,.6,823,2.6,.03,600]);bake(v0,L,false,.8,.015);
- falls([[0,2,819.4,3.2,2.2],[0,4,822,2,2.3],[-9.5,1.3,820.6,2.2,1.6],[10.6,1.4,820.6,2.4,1.7],[-15,1,820.2,1.7,1.4],[15.5,1,820.2,1.8,1.4],[-19.5,.8,819.6,1.3,1.1]].map(q=>[q[0]-275,...q.slice(1)]),-299,-251,822.6);
+ const L=[];for(const e of[-22.4,-18.8,-13.6,-8,8,13.6,18.8,22.4])L.push([-275+e,5,815,3.4,.035,900]);for(const e of[-5.2,0,5.2])L.push([-275+e,.6,828,3.8,.012,1700]);for(const e of[-7,-2.5,2.5,7])L.push([-275+e,17.4,816.6,2.6,.05,420]);L.push([-275,6,818,3.2,.06,260],[-275,13,812.6,2.4,.08,160]);for(const e of[-9,9])L.push([-275+e,.8,826,2.8,.025,700]);bake(v0,L,false,.8,.015);
+ falls([[0,2.3,818.4,4.6,1.6],[0,3.6,820,3.1,1.6],[0,5,821.6,1.6,1.6],[-9.5,1.4,820.4,3,2],[10.4,1.5,820.4,3.1,2],[-14.6,1,819.6,2.8,1.8],[15,1.1,819.6,2.9,1.8],[-19.4,.8,819,2.4,1.6],[19.6,.8,819,2.4,1.6]].map(q=>[q[0]-275,...q.slice(1)]),-299,-251,824.4);
  /* basin: rim on the town side, steps */
- const B={x0:-297,x1:-253,z0:813,z1:838};water(B.x0,B.x1,B.z0,B.z1,.05);glowWater(B.x0+.3,B.x1-.3,B.z0+6,B.z1-.1,.07);{const g=frame(0,0,0);let X=B.x0;for(;X<B.x1;X+=3)if(!nearRoad(X+1.5,B.z1+.6,.6)){g.bx(X,Math.min(B.x1,X+3),0,.42,B.z1,B.z1+.8,MAR,4);g.bx(X,Math.min(B.x1,X+3),0,.2,B.z1+.8,B.z1+1.9,TRAV,1)}for(const x of[B.x0-1,B.x1])for(let z=B.z0;z<B.z1;z+=2)if(!nearRoad(x+.5,z+1,1))g.bx(x,x+1,0,.75,z,z+2,MAR,4)}
+ const B={x0:-297,x1:-253,z0:813,z1:838};water(B.x0,B.x1,B.z0,B.z1,.05);glowWater(B.x0+.3,B.x1-.3,B.z0+8,B.z1-.1,.07);{const g=frame(0,0,0);let X=B.x0;for(;X<B.x1;X+=3)if(!nearRoad(X+1.5,B.z1+.6,.6)){g.bx(X,Math.min(B.x1,X+3),0,.42,B.z1,B.z1+.8,MAR,4);g.bx(X,Math.min(B.x1,X+3),0,.2,B.z1+.8,B.z1+1.9,TRAV,1)}for(const x of[B.x0-1,B.x1])for(let z=B.z0;z<B.z1;z+=2)if(!nearRoad(x+.5,z+1,1))g.bx(x,x+1,0,.75,z,z+2,MAR,4)}
  for(const [x,z] of[[-303,822],[-247,822]])if(!nearRoad(x,z,.6))lampPost(x,z);flush()}
 function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front faces +x; local x runs north */
  loft(X,Z,[[0,27.8],[9.4,27.8],[9.5,28.3],[10.3,28.3],[10.4,27.7],[19.4,27.7],[19.5,28.2],[20.4,28.2],[20.5,27.6],[29,27.6],[29.1,28.5],[30.2,28.5]],56,BRICK,1);
@@ -267,7 +272,7 @@ function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front fac
  letters(f,-14.6,14.6,15.75,17.05,50.47,['M·AGRIPPA·L·F·COS·TERTIVM·FECIT']);   /* the real inscription */
  f.prism(-16.95,16.95,17.8,7.4,34.8,50.6,MAR,4);
  q3(f.w(-15.6,14.5,34.9),f.w(15.6,14.5,34.9),f.w(15.6,14.5,49),f.w(-15.6,14.5,49),V3(0,-1,0),[.30,.20,.12],1);for(let k=0;k<4;k++)f.bx(-15.4,15.4,13.9,14.5,37.4+k*3.1,37.9+k*3.1,[.30,.20,.12],1);
- f.bx(-4.4,4.4,0,12.6,35,35.5,MAR,4);f.bx(-3.4,3.4,.2,11.4,35.5,35.65,[.17,.12,.06],4);for(const e of[-1,1])for(const y of[.9,3.5,6.4])f.bx(e*1.7-1.2,e*1.7+1.2,y,y+1.9,35.65,35.72,[.24,.17,.085],4);f.bx(-.06,.06,.2,8.8,35.65,35.75,DARK,3);for(const y of[3,6,8.8])f.bx(-3.4,3.4,y,y+.2,35.65,35.75,[.30,.21,.10],4);
+ f.bx(-3.9,3.9,0,12.7,35,35.5,MAR,4);f.bx(-2.95,2.95,.4,11.9,35.5,35.65,[.17,.12,.06],4);for(let k=0;k<9;k++)f.bx(-2.6+k*.65-.05,-2.6+k*.65+.05,8.3,11.6,35.65,35.74,[.30,.21,.10],4);for(const e of[-1,1])for(const y of[.9,3.5,6.4])f.bx(e*1.2-.85,e*1.2+.85,y*.84+.3,y*.84+2,35.65,35.72,[.24,.17,.085],4);f.bx(-.06,.06,.2,8.8,35.65,35.75,DARK,3);for(const y of[7.9])f.bx(-2.95,2.95,y,y+.2,35.65,35.75,[.30,.21,.10],4);
  for(const e of[-1,1]){arcade((s,d)=>f.w(e*10-2.6+s*5.2,0,35.05+d),1,1.2,12,{col:MAR,k:4,dep:1.6,open:.62,top:10.4,back:.8,nA:10});}
  size('万神殿',v0);/* the porch glows from within, so the columns stand dark against it; grazing light up their fronts and across the pediment; the drum only half seen */
  const lz=x=>x-X,inside=(x,y,z)=>lz(x)>34.3&&lz(x)<48.6&&y<14.7,L=[],K=[];for(const e of[-13.4,-6.7,0,6.7,13.4])K.push([...f.w(e,1,38.2).toArray(),3.8,.03,700],[...f.w(e,1,43).toArray(),2.2,.03,500]);
@@ -295,6 +300,8 @@ function agnese(){const f=frame(-869,885,PI/2),v0=vN();   /* Sant'Agnese in Agon
  size('圣阿涅塞教堂',v0);const L=[];for(const a of[-15,-7,0,7,15])L.push([...f.w(a,1,13).toArray(),3.2,.007,2800]);L.push([...f.w(-9,23,3).toArray(),2.4,.012,1500],[...f.w(9,23,3).toArray(),2.4,.012,1500],[...f.w(0,37,-1).toArray(),2.2,.02,1200],[...f.w(-15.6,23,-3.5).toArray(),1.4,.06,200],[...f.w(15.6,23,-3.5).toArray(),1.4,.06,200]);bake(v0,L,false,1.05,.05);flush()}
 function stage3(){
  trevi();pantheon();
+ for(const [x,z] of[[-289,841.6],[-287.8,841.9],[-281,841.5],[-270,841.7],[-268.9,841.4],[-262,842],[-257,843],[-248.5,832],[-248,826],[-301,834],[-300.6,829]])if(!nearRoad(x,z,.6))person(x,z,Math.atan2(-275-x,815-z));
+ for(const [x,z] of[[-627.5,787],[-626.6,788.2],[-627,797],[-626,806],[-627.2,807.2],[-634,794],[-635,803],[-641,799],[-641.4,801],[-625,813],[-611,814],[-598,826],[-637,787]])if(!nearRoad(x,z,.6))person(x,z);flush();
  /* Piazza Navona: palace fronts on the long sides stand back from the road, the shape of Domitian's stadium */
  {const i0=idx(-805,775),i1=idx(-832,1000);for(const side of[1,-1]){let i=i0;while(i<i1-6){const di=Math.round(rr(18,28)/STEP),j=Math.min(i1,i+di),im=(i+j)>>1,p=P[im],wx=side*NM[im].x<0?-868:-812,off=Math.max(0,Math.abs(p.x-wx)-HW[im]-SW);
    if(wx===-868&&p.z>862-12&&p.z<908+12){i++;continue}if(j-i<6){i++;continue}
