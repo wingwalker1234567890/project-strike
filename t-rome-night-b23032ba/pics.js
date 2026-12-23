@@ -144,4 +144,16 @@ function argine(f,W,D){const three=W<25.5,a0=three?299:88,a1=three?948:1161,SX=W
  const wall=[.70*tint[0],.64*tint[1],.55*tint[2]],HH=Y(24);for(const e of[-1,1]){q3(f.w(e*W/2,0,0),f.w(e*W/2,0,-D),f.w(e*W/2,HH,-D),f.w(e*W/2,HH,0),f.ax.clone().multiplyScalar(e),wall,0,1,[0,0,0,HH]);const c=f.w(e*W/2,0,-D/2),g=frame(c.x,c.z,f.ry+e*PI/2);for(let k=1;k<6;k++)for(const x of[-4.6,0,4.6])if(Math.abs(x)<D/2-1.2){const y=k*3.75+1;if(y+2>HH-1)continue;glass(g,x-.6,x+.6,y,y+1.9,.02,rnd()<.2);g.bx(x-.78,x+.78,y-.2,y,0,.16,TRAV,1);for(const s of[-1,1])g.bx(x+s*.92-.3,x+s*.92+.3,y,y+1.9,0,.05,[.10,.09,.09],12)}}
  q3(f.w(-W/2,HH,0),f.w(W/2,HH,0),f.w(W/2,HH,-D),f.w(-W/2,HH,-D),UP,[.22,.20,.18],2);q3(f.w(-W/2,0,-D),f.w(W/2,0,-D),f.w(W/2,HH,-D),f.w(-W/2,HH,-D),n.clone().negate(),wall,0,1,[0,0,0,HH]);for(let k=0;k<3;k++)f.bx(rr(-W/2+1,W/2-3),rr(-W/2+3,W/2),HH,HH+rr(1,2.6),-D+2,-D+5,wall.map(c=>c*.8),1);
  bake(v0,L,true,.5,.035);P.put(f.w(0,0,0).x,f.w(0,0,0).z,f.ry,L,true,.5,.035,{cell:200});const e0=f.w(-W/2,0,.2),e1=f.w(W/2,0,.2);aoLine(e0.x,e0.z,e1.x,e1.z,1.6,.5)}
-return {church,gate,umberto,front30,argine}};
+/* ---- the enclosure of the Ara Pacis, 11.6 x 10.6 m, 6.3 m high with its plinth (measures: AJA 2009, Strazzulla); pictures: tools/roma/pics/pacis.py ---- */
+function pacis(f,cx,cz,y0,L){const A=11.63/2,B=10.63/2,S=10.2/2048,P=Pic('pic_pacis',2048,1024,0,0,S),{patch}=P,o=1.55/330;
+ const side=(k,hw,dist,door)=>{const s=[0,1,0,-1][k],c=[1,0,-1,0][k],pt=(u,y,px,py,d=0)=>[cx+s*(dist+d)+c*u,y0+y,cz+c*(dist+d)-s*u,px,py],nr=[s,0,c],F=(u0,u1,y,Y1,x0,x1,p0,p1,d=0,col)=>patch(pt(u0,y,x0,p1,d),pt(u1,y,x1,p1,d),pt(u1,Y1,x1,p0,d),pt(u0,Y1,x0,p0,d),nr,col),
+  led=(u0,u1,y,Y1,d)=>{F(u0,u1,y,Y1,1040,2030,810,850,d);patch(pt(u0,Y1,1040,860,d),pt(u1,Y1,2030,860,d),pt(u1,Y1,2030,900),pt(u0,Y1,1040,900),[0,1,0]);patch(pt(u0,y,1040,860),pt(u1,y,2030,860),pt(u1,y,2030,900,d),pt(u0,y,1040,900,d),[0,-1,0],[.5,.5,.5])};
+  F(-hw,hw,0,.45,1040,2030,810,1010,.12);const e=hw-.62,Z=door?[[-e,-1.8],[1.8,e]]:[[-e,e]];
+  for(const [a,b] of Z){const w=b-a,m=door?(a<0?300:1748):1024,h=door?w/S/2*.72:1010;F(a,b,.45,2.38,m-h,m+h,4,398);led(a,b,2.38,2.44,.07);F(a,b,2.44,2.78,0,2048*w/10.2,402,468,.02);led(a,b,2.78,2.84,.07);const q=door?(a<0?300:1500):0,l=w/o;F(a,b,2.84,4.40,door?q:10,door?q+l:Math.min(2040,10+l),472,798)}
+  for(const g of[-1,1]){const u0=g<0?-hw:e,u1=g<0?-e:hw,p=(u,y,px,py)=>pt(u,y,px,py,.07);patch(p(u0,.45,1000,1016),p(u1,.45,1000,808),p(u1,4.4,10,808),p(u0,4.4,10,1016),nr);const ui=g<0?u1:u0;patch(pt(ui,.45,1300,900),pt(ui,.45,1310,900,.07),pt(ui,4.4,1310,1000,.07),pt(ui,4.4,1300,1000),[-g*c,0,g*s],[.7,.7,.7])}
+  led(-hw-.12,hw+.12,4.4,4.75,.12);F(-hw,hw,4.75,5.75,1040,2030,830,1000,.02);led(-hw-.3,hw+.3,5.75,6.0,.30);
+  /* inside of the wall and its top */const it=.5;F(-hw+it,hw-it,.45,6,1040,2030,810,1000,-it);patch(pt(-hw,6,1040,820),pt(hw,6,2030,820),pt(hw-it,6,2000,900,-it),pt(-hw+it,6,1060,900,-it),[0,1,0]);
+  if(door)for(const g of[-1.8,1.8])patch(pt(g,.45,1100,1000),pt(g,.45,1200,1000,-it),pt(g,6,1200,820,-it),pt(g,6,1100,820),[g<0?c:-c,0,g<0?-s:s],[.8,.8,.8]);if(door)F(-1.8,1.8,4.4,6,1100,1500,820,1000)};
+ side(0,A,B,false);side(1,B,A,true);side(2,A,B,false);side(3,B,A,true);
+ P.put(f.w(0,0,0).x,f.w(0,0,0).z,f.ry,L,false,1,.10,{cell:200})}
+return {church,gate,umberto,front30,argine,pacis}};

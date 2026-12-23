@@ -120,11 +120,29 @@ function theatre(f,W,name,col='#ff5a3c'){const v0=vN(),H=21,c=[.74,.62,.46];f.bx
 /* eleven tall columns of an ancient temple built into a later wall (after the Temple of Hadrian, Piazza di Pietra: columns 15 m) */
 function temple(f,W){const v0=vN(),n=11,g=(W-3)/(n-1),r=.72,H=15;f.bx(-W/2,W/2,0,H+6,-16,-1.6,[.58,.47,.34],1,0,5);f.bx(-W/2,W/2,0,1.1,-1.6,1.4,TRAV,1);for(let k=0;k<n;k++)f.column(-W/2+1.5+k*g,0,1.1,H-1.1,r,[.80,.77,.71],{fl:14});f.bx(-W/2,W/2,H,H+1.1,-1.8,.9,MAR,4);f.bx(-W/2,W/2,H+1.1,H+2.4,-1.8,.7,MAR,4);f.bx(-W/2-.5,W/2+.5,H+2.4,H+3.2,-1.8,1.7,MAR,4);
  for(let k=0;k<n-1;k++){const x=-W/2+1.5+(k+.5)*g;glass(f,x-.7,x+.7,4,6.6,-1.55,0);glass(f,x-.7,x+.7,9.4,12,-1.55,k%4===1)}sides(f,W-.04,16,[4,9.4,16]);const L=[];for(let k=0;k<n;k++)L.push([-W/2+1.5+k*g+g*.5,.5,3,2.3,.018,420]);for(let k=0;k<n;k+=2)L.push([-W/2+1.5+k*g+g*.5,1.4,-.9,1.5,.05,260]);bake(v0,lights(f,L),false,1.1,.04);const a=f.w(-W/2,0,1.5),b=f.w(W/2,0,1.5);aoLine(a.x,a.z,b.x,b.z,2,.5)}
-/* a white museum of our own time: low, long, glass and travertine (after Meier's Ara Pacis museum, 2006; size approximate) */
-function museum(f,W,D){const v0=vN(),w=[.92,.92,.90];f.bx(-W/2,W/2,0,.9,-D,1.6,TRAV,1);f.bx(-W/2,W/2,9.6,10.6,-D,1.2,w,1);for(const [a,b] of[[-W/2,-W*.32],[W*.30,W/2]]){f.bx(a,b,.9,9.6,-D,-.4,w,1);for(let y=2.8;y<9;y+=1.9)f.bx(a,b,y,y+.05,-.4,-.33,[.4,.4,.4],3)}
- f.bx(-W*.32,W*.30,.9,9.6,-D,-D+.5,w,1);f.bx(-W*.12,W*.12,.9,1.8,-D+3,-4,MAR,4);f.bx(-W*.10,W*.10,1.8,6.6,-D+4,-5,MAR,4);for(let k=0;k<6;k++)f.bx(-W*.10+k*W*.036,-W*.10+k*W*.036+.35,1.8,6.6,-5,-4.7,TRAV,1);f.bx(-W*.105,W*.105,6.6,7.3,-D+3.6,-4.5,MAR,4);
- for(let x=-W*.32;x<=W*.30;x+=W*.62/12)f.bx(x-.06,x+.06,.9,9.6,-.5,-.3,w,3);for(const y of[3.8,6.7])f.bx(-W*.32,W*.30,y-.04,y+.04,-.48,-.32,w,3);f.bx(-W/2,-W/2+.5,9.6,13,-14,.6,w,1);
- const L=[];for(let k=0;k<7;k++)L.push([-W*.30+k*W*.10,9,-D*.5,2.2,.02,400],[-W*.45+k*W*.15,.8,5,1.6,.02,700]);L.push([0,1.4,-2.5,2.2,.02,300]);bake(v0,lights(f,L),false,.8,.05);for(const x of[-W*.2,W*.05,W*.22])LAMPS.push(f.w(x,6,1))}
+/* Museo dell'Ara Pacis (Richard Meier, 2006), the long side on the Lungotevere. (2026-12-23, owner: keep it, but make it real.) Known: glass wall about 46 m long and 12 m high, panes 5 m
+   long, the lowest 3 m high, those above 1.5 m; four round columns and skylights over the altar; white plaster, split-faced travertine at the entrance; the enclosure 11.6 x 10.6 x 6.3 m.
+   Everything else is an estimate from descriptions. The reliefs are stand-ins. */
+function museum(f,W,D){const v0=vN(),w=[.93,.93,.91],al=[.80,.81,.82],y0=.75,gx0=-26,gx1=20,H=12.75,zb=-D+.4,L=[],G0=-.55;
+ f.bx(-W/2,W/2,0,.45,-D,1.4,TRAV,1);f.bx(gx0-1,gx1+1,.45,y0,-D,.9,TRAV,1);
+ /* north block: closed, white panels over a travertine base, one long window */
+ f.bx(-W/2,gx0-.3,.45,10.2,-D,-1.2,w,1);f.bx(-W/2,gx0-.3,.45,3.45,-1.2,-.75,TRAV,1);for(let x=-W/2+2.9;x<gx0-1;x+=2.9)f.bx(x-.012,x+.012,3.5,10.2,-1.2,-1.185,[.35,.35,.36],3);for(const y of[5.7,7.95])f.bx(-W/2,gx0-.3,y-.012,y+.012,-1.2,-1.185,[.35,.35,.36],3);glow(f,-W/2+1.6,gx0-2,3.62,3.74,-1.19,-1.12,[.9,.68,.40]);f.bx(-W/2-.2,gx0-.3,10.2,10.6,-D,-.9,w,1);
+ /* the hall: floor, back wall of glass onto the dark square, columns, roof slab with its skylights, blades against the sun */
+ f.bx(gx0,gx1,y0,y0+.02,zb,G0,[.66,.60,.50],1);f.bx(gx0-.6,gx1+3.5,H,H+.95,-D-.6,.75,w,1);f.bx(gx0+4,gx1-3,H+.95,H+3.1,-D+4,-5,w,1);
+ for(const [a,b] of[[gx0,gx0+7],[gx1-8,gx1]])f.bx(a,b,y0,H,zb,zb+.4,w,1);for(let x=gx0+7;x<=gx1-8;x+=5)f.bx(x-.07,x+.07,y0,H,zb+.1,zb+.3,al,3);for(const y of[3.75,6.75,9.75])f.bx(gx0+7,gx1-8,y-.04,y+.04,zb+.12,zb+.28,al,3);
+ const cx=-3,cz=-D/2-.3;for(const a of[-1,1])for(const b of[-1,1]){const p=f.w(cx+a*9.6,0,cz+b*8.2);K.loft(p.x,p.z,[[y0,.52],[H,.52]],22,w,1)}
+ for(let a=0;a<6;a++)for(let b=0;b<4;b++){const x=cx-9.2+a*3.1,z=cz-5.6+b*3.05;glow(f,x,x+2.5,H-.06,H-.01,z,z+2.45,[.62,.56,.46]);for(const [p,q,r,s] of[[x-.3,x,z-.3,z+2.75],[x+2.5,x+2.8,z-.3,z+2.75],[x,x+2.5,z-.3,z],[x,x+2.5,z+2.45,z+2.75]])f.bx(p,q,H-.55,H,r,s,w,1)}
+ /* the glass wall itself */
+ for(let k=0,x=gx0;x<=gx1+.01;x+=(gx1-gx0)/9,k++){f.bx(x-.05,x+.05,y0,H,G0-.22,G0,al,3)}for(const y of[y0+.05,y0+3,y0+4.5,y0+6,y0+7.5,y0+9,y0+10.5])f.bx(gx0,gx1,y-.028,y+.028,G0-.12,G0,al,3);
+ for(let k=0;k<9;k++){const y=y0+7.6+k*.52;f.bx(gx0,gx1,y,y+.05,G0+.12,G0+.50,w,3)}for(let x=gx0+2.55;x<gx1;x+=(gx1-gx0)/9)f.bx(x-.03,x+.03,y0+7.4,H,G0+.05,G0+.5,al,3);
+ /* the great wall of split travertine that divides the entrance from the road, then the low entrance hall behind it with its thin columns, steps, basin */
+ {const xs=gx1+1.2,xe=W/2-1;let y=.45,r=0;while(y<9.4){const h=[.62,.42,.52][r%3];let x=xs-(r%2)*.7;while(x<xe){const l=rr(1.3,2.5),a=Math.max(xs,x),b=Math.min(xe,x+l-.02),q=rr(-.05,.05),c=rr(.86,1.06);if(b>a+.05)f.bx(a,b,y,y+h-.015,-1.3,.35+q,TRAV.map(v=>v*c),1);x+=l}y+=h;r++}f.bx(xs+.1,xe-.1,.45,9.35,-1.2,.2,[.30,.27,.22],1)}
+ f.bx(gx1+1,W/2,7.0,7.6,-D,-1.4,w,1);for(let k=0;k<7;k++){const p=f.w(gx1+3+k*2.1,0,-4);K.loft(p.x,p.z,[[.45,.16],[7,.16]],10,w,1)}for(let k=0;k<3;k++)f.bx(gx1-2,W/2,.0,.45-k*.15,1.4+k*.4,1.8+k*.4,TRAV,1);
+ /* steps and altar */
+ f.bx(cx-7.4,cx+7.4,y0,y0+.16,cz-6.9,cz+6.9,MAR,4);f.bx(cx-7.0,cx+7.0,y0+.16,y0+.32,cz-6.5,cz+6.5,MAR,4);for(let k=0;k<5;k++)f.bx(cx+5.8,cx+7.0+k*.36,y0+.0,y0+.75-k*.15,cz-1.8,cz+1.8,MAR,4);f.bx(cx-1.8,cx+1.8,y0+.32,y0+3,cz-1.3,cz+1.3,MAR,4);
+ L.push([cx-7,8.5,cz+10.5,2.1,.014,420],[cx,9,cz+10.8,2.1,.014,420],[cx+7,8.5,cz+10.5,2.1,.014,420],[cx+13,8.5,cz,2.0,.014,420],[cx-13,8.5,cz,2.0,.014,420]);const Lh=[...L];for(let k=0;k<6;k++)Lh.push([gx0+4+k*7.6,7,-D*.5,1.0,.02,420]);for(let x=-W/2+3;x<W/2;x+=8)Lh.push([x,.6,3.2,.95,.03,300]);
+ bake(v0,lights(f,Lh),false,.62,.045);PIC.pacis(f,cx,cz,y0+.32,lights(f,L.map(q=>[q[0],q[1],q[2],q[3]*1.05,q[4],q[5]])));for(const x of[cx-10,cx,cx+10])LAMPS.push(f.w(x,6,2.5));
+ for(const x of[-30,24,31]){const p=f.w(x,0,2.6);if(x>0)person(p.x,p.z)}}
 /* Palazzo di Giustizia (Calderini, 1889-1911), the river front, about 148 m long: arched ground floor, great portal, bronze four-horse chariot */
 function justice(f,W){const v0=vN(),H=30,c=[.80,.76,.67],n=23,b=W/n,L=[];const m=(s,d)=>f.w(-W/2+s*b,0,d);f.bx(-W/2,W/2,0,H,-40,-1.6,c,1,0,6);const mid=k=>Math.abs(k-11)<2;
  arcade(m,n,0,10,{col:c,k:1,dep:1.4,open:.5,top:7.6,back:.35,nA:7,ring:.5,half:.6,skip:mid});arcade(m,n,11,21,{col:c,k:1,dep:1.2,open:.44,top:18.4,sill:1.6,back:.3,nA:7,ring:.4,half:.5,skip:mid});for(let k=0;k<n;k++)if(!mid(k)){const x=-W/2+(k+.5)*b;f.bx(x-b/2,x+b/2,22,H,-1.6,0,c,1);glass(f,x-.9,x+.9,23.4,26.6,.05,k%5===2)}

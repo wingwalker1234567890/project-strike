@@ -62,10 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=15</script>
-<script src="pics.js?v=15"></script>
-<script src="events.js?v=15"></script>
-<script src="stages.js?v=15"></script>
+<script>window.ROMA_V=16</script>
+<script src="pics.js?v=16"></script>
+<script src="events.js?v=16"></script>
+<script src="stages.js?v=16"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -145,7 +145,7 @@ const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new T
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uHazeF:{value:Array.from({length:8},()=>new THREE.Vector4(0,-1000,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uTail:{value:.8},uPit:{value:new THREE.Vector4(-275,817,24.55,20.05)},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
- uLeaf:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPlA:{value:null},uPlB:{value:null},uPlC:{value:null},uTileT:{value:null},uCobT:{value:null},uPlBrick:{value:null},uBarkT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
+ uLeaf:{value:null},uLeaf2:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPlA:{value:null},uPlB:{value:null},uPlC:{value:null},uTileT:{value:null},uCobT:{value:null},uPlBrick:{value:null},uBarkT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
 /* (2026-12-21) the owner's shop interiors: each painted as three walls (left | back | right). Packed into one atlas,
    one row per shop: left wall in u 0-.25, back .25-.75, right .75-1; widths over heights of the original panels below. */
 /* rows (512 px each, 5 shops): 0 bookshop, 1 grocery, 2 rustic store, 3 bakery, 4 pharmacy */
@@ -160,7 +160,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    band of the Column of Marcus Aurelius (512-768, repeats), the two altar processions (1536×614 at 768 and 1382), the
    colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
-for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg'],['uPlA','data/tx/mat_ochre.webp'],['uPlB','data/tx/mat_red.webp'],['uPlC','data/tx/mat_cream.webp'],['uTileT','data/tx/mat_tile.webp'],['uCobT','data/tx/t44.webp'],['uPlBrick','data/tx/mat_brick.webp'],['uBarkT','data/tx/mat_bark.webp']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief'||k.startsWith('uPl'))t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
+for(const [k,f] of[['uLeaf2','data/tx/leaves.webp'],['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg'],['uPlA','data/tx/mat_ochre.webp'],['uPlB','data/tx/mat_red.webp'],['uPlC','data/tx/mat_cream.webp'],['uTileT','data/tx/mat_tile.webp'],['uCobT','data/tx/t44.webp'],['uPlBrick','data/tx/mat_brick.webp'],['uBarkT','data/tx/mat_bark.webp']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief'||k.startsWith('uPl'))t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
 const sgl=(t,v)=>v===1?t.replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if(vI.w<1.5&&((C_WALL&&(kind<.5&&vI.z>.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&kind>3.5&&kind<4.5&&vI.z<.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.87,.68))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);'):t.replace('p.z>1204.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
@@ -229,7 +229,7 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
  #if CLS==0
  uniform sampler2D uPlA,uPlB,uPlC,uTileT,uPlBrick,uBarkT;
  #endif
- uniform sampler2D uLeaf,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ uniform sampler2D uLeaf,uLeaf2,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
  vec3 rel(vec4 r,vec2 t,float lod){t.y=clamp(t.y,.006,.994);if(r.z<.99)t.x=clamp(t.x,.004,.996);return pow(texture2DLodEXT(uRelief,vec2(r.x+t.x*r.z,1.-(r.y+(1.-t.y)*r.w)),lod).rgb,vec3(2.2));}
@@ -488,11 +488,11 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
     emi=alb*lw*(vI.w<0.?vec3(1.25,.78,.42):vec3(1.,.90,.74))*1.12*(1.+(uHz>1e6?1.1:0.)*smoothstep(70.,300.,length(cameraPosition-vP)));}
  #endif
   }else if(C_LEAF){ /* a spray of leaves on a card: cut out by its picture; the normal is that of the whole crown, so the tree is lit as one rounded mass */
-   vec4 lf=texture2D(uLeaf,vI2.xy);
+   vec4 lf=texture2D(uLeaf,vI2.xy);bool ph=vI2.z>.5;if(ph)lf=texture2D(uLeaf2,vI2.xy);   /* pictures of scanned plants */
  #if CLS==4
    if(lf.a<.42)discard;
  #endif
-   Nw=normalize(vN+vec3(3e-5,1e-4,2e-5));alb=vC*(.45+1.1*lf.rgb);gloss=.12;emi=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.80,.42):vec3(1.,.92,.74))*(.6+.8*lf.g);
+   Nw=normalize(vN+vec3(3e-5,1e-4,2e-5));alb=ph?pow(lf.rgb,vec3(2.2))*vC*1.25:vC*(.45+1.1*lf.rgb);gloss=.12;emi=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.80,.42):vec3(1.,.92,.74))*(.6+.8*lf.g);
   }else if(C_RAIL&&kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
   else if(C_GLASS&&kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
      for lit windows a room behind it (interior mapping: side walls, floor, ceiling with its lamp, back wall), with a curtain */
@@ -1199,17 +1199,29 @@ function squarePalace(xf,out,sd,col,twin){const z0=1078,z1=1190,zc=(z0+z1)/2,FL=
  aoLine(xf,z0,xf,z1,2.2,.55)}
 const PI_=Math.PI;
 /* oval lawn in the middle of the square, kerb, clipped hedge ring, flower bed; umbrella pines at the flanks */
-function squareGarden(){const cx=14,cz=1151,n=48,G=[.045,.085,.03];const E=(a,rx,rz,y)=>V3(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz);
- const ring=(r0,r1,y0,y1,col,k)=>{for(let i=0;i<n;i++){const a=i/n*6.28319,b=(i+1)/n*6.28319,m=(a+b)/2,o=V3(Math.sin(m),0,Math.cos(m));
+/* (2026-12-23, evening) owner: "the planting still looks too fake": the lawn was one flat green, the hedge a plain band. Now a gently domed lawn of real turf (mat_grass), and cards with
+   pictures of scanned plants (leaves.webp: 0-3 lawn tufts, 4-7 clipped hedge, 8-10 daisies red/red/white, 12 13 15 periwinkle, 14 yellow), see tools/roma/pics/leaves.py */
+function leafCard2(c,a,b,n,col,tile,sway=.03,w=.42){if(LIGHT)return;const B=CITY,P=[[-1,-1],[1,-1],[1,1],[-1,1]],e=.006;for(const k of[0,1,2,0,2,3]){const [x,y]=P[k];B.pos.push(c.x+a.x*x+b.x*y,c.y+a.y*x+b.y*y,c.z+a.z*x+b.z*y);B.nrm.push(n.x,n.y,n.z);B.col.push(...col);B.inf.push(15,0,0,w);B.inf2.push((tile%4)*.25+(x>0?.25-e:e),1-(tile>>2)*.25-(y>0?e:.25-e),1,sway)}}
+/* turf: triangles lying on the ground, [x,y,z] three at a time, turning anticlockwise seen from above */
+function turf(nm,T3,recs=[],o={}){if(LIGHT||!T3.length)return;const p=[],n=[],u=[],ix=[];for(let i=0;i<T3.length;i+=3){let [a,b,c]=[T3[i],T3[i+1],T3[i+2]];let N_=b.clone().sub(a).cross(c.clone().sub(a));if(N_.y<0){[b,c]=[c,b];N_.negate()}N_.normalize();for(const q of[a,b,c]){p.push(q.x,q.y,q.z);n.push(N_.x*.6,N_.y,N_.z*.6);u.push(q.x/1.6,q.z/1.6,.60,.40,.52);ix.push(ix.length)}}LMD[nm]=[{mat:'Prato',tex:'mat_grass',p,n,u,i:ix}];lmPut(nm,0,0,0,recs,Object.assign({cell:120},o));delete LMD[nm]}
+function squareGarden(){const cx=14,cz=1151,n=64;const E=(a,rx,rz,y)=>V3(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz),TAU=6.28319,Y=r=>.17+.55*Math.pow(Math.max(0,1-r/26),1.2),at=(a,r)=>E(a,r,r*.6,Y(r));
+ const ring=(r0,r1,y0,y1,col,k)=>{for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,m=(a+b)/2,o=V3(Math.sin(m),0,Math.cos(m));
   quad(CITY,E(a,r1,r1*.6,y0),E(b,r1,r1*.6,y0),E(b,r1,r1*.6,y1),E(a,r1,r1*.6,y1),o,col.map(c=>c*.8),[k,0,0,0],[0,0,1,0]);if(r0>0)quad(CITY,E(a,r0,r0*.6,y0),E(b,r0,r0*.6,y0),E(b,r0,r0*.6,y1),E(a,r0,r0*.6,y1),o.clone().negate(),col.map(c=>c*.6),[k,0,0,0],[0,0,1,0]);
   quad(CITY,E(a,r0,r0*.6,y1),E(b,r0,r0*.6,y1),E(b,r1,r1*.6,y1),E(a,r1,r1*.6,y1),V3(0,1,0),col,[k,0,0,0],[0,0,1,0])}};
- ring(26,26.5,0,.28,STONE,1);ring(0,26,0,.2,G,2);ring(23.6,24.5,.2,.75,[.06,.13,.05],2);ring(7.4,8,.2,.7,[.06,.13,.05],2);ring(4,7.4,.2,.42,[.42,.07,.06],2);ring(0,4,.2,.5,[.55,.45,.30],2);
-  /* (2026-12-23) owner: the flower bed looks fake. Blades along the edge and over the lawn, a clipped hedge of leaves, bands of flowers */
- {const up=V3(0,1,0),tuft=(a,r,y,s,col,tile,k=1)=>{const p=E(a,r,r*.6,y+s*.8*k),t=ff(0,6.28);leafCard(p,V3(Math.cos(t)*s,0,Math.sin(t)*s),V3(ff(-.12,.12)*s,s*k,ff(-.12,.12)*s),V3(Math.sin(a)*.35,.9,Math.cos(a)*.35).normalize(),col.map(c=>c*ff(.75,1.25)),tile,.03)},g=[.10,.17,.055];
-  for(let k=0;k<620;k++)tuft(k*2.39996,ff(24.9,26.0),.16,ff(.10,.17),g,0,1.1);for(let k=0;k<900;k++)tuft(k*2.39996,Math.sqrt(ff(.10,.90))*24.4,.17,ff(.10,.2),g,0,.9);
-  for(let k=0;k<760;k++){const a=k/760*6.28319;tuft(a,24.05+ff(-.42,.42),.36+ff(0,.30),ff(.16,.24),[.085,.15,.06],3,.9)}
-  const band=(r0,r1,n,cs)=>{for(let k=0;k<n;k++){const a=k*2.39996;tuft(a,ff(r0,r1),.26,ff(.12,.18),[.10,.17,.06],2,.8);tuft(a+.004,ff(r0,r1),.42+ff(0,.08),ff(.08,.13),cs[(Math.floor(a/6.28319*16)%cs.length+cs.length)%cs.length],2,.7)}};
-  band(20.9,23.2,1100,[[.75,.10,.09],[.80,.72,.62],[.72,.14,.30]]);band(4.2,7.4,420,[[.80,.52,.08],[.75,.10,.09]]);band(.4,3.9,220,[[.78,.72,.64]])}
+ ring(26,26.5,0,.28,STONE,1);
+ {const T3=[],R=[0,4,7.6,12,16,20,23,25,26];for(let j=0;j<R.length-1;j++)for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;T3.push(at(a,R[j+1]),at(b,R[j+1]),at(b,R[j]));if(R[j])T3.push(at(a,R[j+1]),at(b,R[j]),at(a,R[j]))}
+  const L=[];for(let k=0;k<10;k++){const a=k/10*TAU,p=E(a,30,20,5);L.push([p.x,p.y,p.z,1.5,.006,2600])}turf('_prato',T3,[{L,amber:false,gain:1.1,amb:.30}])}
+ /* beds of dark earth, then what grows in them */
+ const bed=(r0,r1,col=[.085,.058,.038])=>{for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,q=(t,r)=>{const p=at(t,r);p.y+=.035;return p};quad(CITY,q(a,r0),q(b,r0),q(b,r1),q(a,r1),V3(0,1,0),col,[2,0,0,0],[0,0,1,0])}};bed(20.6,23.3);bed(3.2,6.9);
+ const up=V3(0,1,0),plant=(a,r,w,h,tile,k=1,sw=.03,face)=>{const p=at(a,r);p.y+=h*.93;const sv=ff(.82,1.16),t=face==null?ff(0,TAU):face;leafCard2(p,V3(Math.cos(t)*w,0,-Math.sin(t)*w),V3(ff(-.10,.10)*h,h,ff(-.10,.10)*h),V3(Math.sin(a)*.35,.9,Math.cos(a)*.35).normalize(),(tile<4?[1.55,1.30,1.25]:[1.15,1.1,1.1]).map(c=>c*k*sv),tile,sw,tile<4?.40:.62)},T_=(b,m)=>b+Math.floor(ff(0,m));
+ for(let k=0;k<1500;k++)plant(k*2.39996,ff(25.2,26.02),ff(.13,.20),ff(.05,.085),T_(0,4));   // the edge against the kerb
+ for(let k=0;k<3600;k++){const r=Math.sqrt(ff(.10,.94))*25.6;if(r>20.5&&r<23.5||r<7)continue;plant(k*2.39996,r,ff(.13,.22),ff(.035,.07),T_(0,4),ff(.8,1.05))}
+ /* clipped hedge, 60 cm high: a dark core, faces of leaves outside, inside and on top */
+ {const h0=.48,r=24.35,hw=.27,c=[.050,.066,.030],yb=Y(r);ring(r-hw+.05,r+hw-.05,yb,yb+h0-.05,c,2);const m=250;for(let k=0;k<m;k++){const a=k/m*TAU,nn=V3(Math.sin(a),0,Math.cos(a)*1.6).normalize(),tn=V3(nn.z,0,-nn.x),L=.50;for(const e of[1,-1]){const p=E(a+ff(-.004,.004),r+e*hw,(r+e*hw)*.6,yb+h0*.5+ff(-.02,.02));leafCard2(p,tn.clone().multiplyScalar(L*e),V3(0,h0*.60,0),V3(nn.x*e,.35,nn.z*e).normalize(),[.62,.66,.56].map(v=>v*ff(.85,1.1)),T_(4,4),.008)}
+   const p=E(a,r,r*.6,yb+h0+ff(-.02,.01));leafCard2(p,tn.clone().multiplyScalar(L),nn.clone().multiplyScalar(hw*1.25).add(V3(0,ff(-.02,.03),0)),up,[.86,.9,.78].map(v=>v*ff(.9,1.1)),T_(4,4),.008)}}
+ /* flowers: drifts of one colour, not a mixture */
+ const drift=(r0,r1,N_,set)=>{for(let k=0;k<N_;k++){const a=k*2.39996,s=set[Math.floor(((a/TAU%1)+1)%1*set.length*2)%set.length];plant(a,ff(r0,r1),ff(.20,.27),ff(.13,.18),s===8?T_(8,2):s,ff(.95,1.15),.03)}};
+ drift(20.8,23.1,2100,[8,10,8,12]);drift(3.4,6.7,460,[10,8]);for(let k=0;k<70;k++)plant(k*2.39996,ff(.2,3.0),ff(.2,.28),ff(.16,.22),14,1,.04);
  for(let i=0;i<22;i++){const a=i/22*6.28319,p=E(a,27.6,27.6*.6,0);loft(p.x,p.z,[[0,.17],[.12,.17],[.16,.11],[.7,.1],[.78,.15],[.9,.02]],7,STONE,1)}
  for(const [x,z,h] of[[-52,1212,13],[-60,1214,15],[-69,1211,12]]){for(let q=0;q<33+5;q++)if(q<33)rnd();treePine(x,z,h);aoBlob(x,z,3,.5)}}
 function palazzoVenezia(){squarePalace(-42,1,33,[.60,.42,.26],false);squarePalace(72,-1,57,[.72,.55,.36],true);squareGarden()}
@@ -1485,7 +1497,7 @@ function ends1(){const S=window.ROMA_BUILD(KIT()),E=S.E;E.popolo();S.posts([[-46
  const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=I1-30;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
  frontage(100,1193.5,178,1193.5,120,1206,ok);frontage(178,1193.5,178,1262,150,1230,ok);frontage(100,1218,144,1218,120,1206,ok);if(LMON||WLM){frontage(-50,1170,-50,1216,0,1195,ok);frontage(80,1170,80,1191,40,1180,ok)}else frontage(-62,1188,-62,1216,0,1203,ok);lampPost(100,1196);lampPost(132,1200);lampPost(148,1206);
  S.ENDS.push(...ENDS1);ENDS1=[];S.gables();S.E.portal(TB[0],1,{name:'TRAFORO DEI FORI'});S.E.tunnel(TB[0],TB[1]);return S}
-const KIT=()=>({basinMat,airMat,LIGHT:()=>LIGHT,HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,LMD,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+const KIT=()=>({basinMat,airMat,LIGHT:()=>LIGHT,HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,LMD,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,card2:leafCard2,turf,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
 /* the passers-by of a stage as one model */
 function crowdPut(){const C=window.__crowd||[],S=LMD.people;if(!S||!C.length)return;const p=[],n=[],u=[],ix=[];for(const [x,z,yaw,h,k] of C){const e=S[k%S.length],b=p.length/3,c=Math.cos(yaw),s=Math.sin(yaw);for(let v=0;v<e.p.length;v+=3){const X=e.p[v]*h,Z=e.p[v+2]*h,A=e.n[v],B=e.n[v+2];p.push(x+X*c+Z*s,e.p[v+1]*h+.01,z-X*s+Z*c);n.push(A*c+B*s,e.n[v+1],-A*s+B*c)}for(const q of e.u)u.push(q);for(const i of e.i)ix.push(b+i)}
  LMD.crowd=[{mat:'Persona',tex:'people',p,n,u,i:ix}];lmPut('crowd',0,0,0,[],{cell:160});delete LMD.crowd}
@@ -1495,7 +1507,7 @@ function skyline(S){const G=8,occ=new Set(),K=(a,b)=>a*65536+b,mark=(x,z)=>occ.a
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){const p=P[i];x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}const R=330,st=25,ang=.12+SG*.21,ca=Math.cos(ang),sa=Math.sin(ang),mx=(x0+x1)/2,mz=(z0+z1)/2,ext=Math.hypot(x1-x0,z1-z0)/2+R,n=Math.ceil(ext/st),wide=(x,z)=>(CFG.open||[]).some(([a,b,r])=>Math.hypot(x-a,z-b)<r)||(CFG.openR||[]).some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]);let made=0;
  for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){if((a+400)%5===0||(b+400)%6===0)continue;const u=a*st+rr(-1,1),v=b*st+rr(-1,1),x=mx+u*ca+v*sa,z=mz-u*sa+v*ca,far=rnd(),h=rr(14,23),w=rr(21,24.5),d=rr(17,23);let bd=1e9,bi=0;for(let i=0;i<N;i+=3){const e=(P[i].x-x)**2+(P[i].z-z)**2;if(e<bd){bd=e;bi=i}}bd=Math.sqrt(bd);const near=wide(x,z)?(SG===4?70:118):SG===1?46:52;if(bd<near||bd>R||far>(bd>200?.80:.96))continue;
   if(SQR.some(q=>x>q[0]-26&&x<q[2]+26&&z>q[1]-26&&z<q[3]+26)||SG===1&&x>-75&&x<105&&z>1170)continue;const rv=CFG.river;if(rv&&x>rv[0]-30&&x<rv[1]+30)continue;if(SG===4&&x<-2170)continue;if(SG===1&&z<-190&&Math.hypot(x,z+205)<95)continue;let ok=true;for(let i=-14;i<=14&&ok;i+=7)for(let j=-12;j<=12&&ok;j+=6)if(occ.has(K(Math.floor((x+i*ca+j*sa)/G),Math.floor((z-i*sa+j*ca)/G))))ok=false;if(!ok)continue;
-  {const v0=CITY.inf.length/4,g=rr(.10,.24);S.house(x,z,ang,w,d,bd>140?h+rr(0,5):h,.30,rnd()<.4?1:0);for(let v=v0;v<CITY.inf.length/4;v++){const k=CITY.inf[v*4];if(k<2.5)CITY.inf[v*4+3]=-g}}made++}window.__sky=made;console.log('skyline',made)}
+  {const v0=CITY.inf.length/4,g=rr(.10,.24);const lit=S.far(x,z,ang,w,d,bd,SG*7);for(let v=v0;v<CITY.inf.length/4;v++){const k=CITY.inf[v*4];if(k<2.5){const up=CITY.nrm[v*3+1]>.5?.22:1;CITY.inf[v*4+3]=lit?lit*(up<1&&CITY.pos[v*3+1]<12?.3:1):-g*up}}}made++}window.__sky=made;console.log('skyline',made)}
 function build(W_){let S_;
  if(SG===1){buildStreet();column();lmSwap(vittoriano,()=>lmPut('vittoriano',14,1216,Math.PI,VTL()));lmSwap(()=>squarePalace(-42,1,33,[.60,.42,.26],false),()=>lmPut('palvenezia',-42,1126,Math.PI/2,SQL(-42,1)));lmSwap(()=>squarePalace(72,-1,57,[.72,.55,.36],true),()=>lmPut('generali',72,1126,-Math.PI/2,SQL(72,-1)));squareGarden();closeSquares1();squareLamps();events1();S_=ends1()}
  else S_=window.ROMA_BUILD(KIT());
@@ -1614,7 +1626,7 @@ const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toF
 let camPull=0,pend=0;function restart(){if(CUR&&CUR.sg!==S0){location.href=location.pathname+'?s='+S0;return}splits=[];const i0=START-8;Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0,steer:0,drift:0});camH=car.h;state='count';clock=0;raceT=0;cardShown=[0,0];$('next').style.display='none';$('card').classList.remove('on')}
 $('bRestart').onclick=restart;
 {const go=n=>location.href=location.pathname+'?s='+n;$('stage').value=S0;$('stage').onchange=e=>go(e.target.value);$('next').onclick=()=>go(1);$('load').textContent='正在准备罗马……'}
-function card(zh,it){$('cardZh').textContent=zh;$('cardIt').textContent=it;$('card').classList.add('on');setTimeout(()=>$('card').classList.remove('on'),3500)}
+function card(zh,it){$('cardZh').textContent=zh;$('cardIt').textContent=it;$('card').classList.add('on');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('on'),5000)}let cardT=0;
 function update(dt){const inp=window.__auto?autoInput():input();
  if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+`<small>${CFG.name} · 雨夜</small>`:'出发！';if(clock>=3){state='run';setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}car.vx=car.vz=0;return}   /* (2026-12-23) owner: the car rolled backwards during the countdown: the 'brake' held here is also the reverse gear */
  step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false}:inp);
@@ -1778,6 +1790,7 @@ window.__tri=()=>{const I=renderer.info;I.autoReset=false;I.reset();renderFrame(
 window.__car=car;window.__idx=nearestIdx;for(const [k,g] of Object.entries({__P:()=>P,__T:()=>T,__LAMPS:()=>LAMPS,__SE:()=>[START,FIN],__SG:()=>SG,__TN:()=>[TA,TB],__W:()=>WORLDS}))Object.defineProperty(window,k,{get:g});window.__chunks=()=>chunks;window.__step=(n,dt,inp)=>{let far=0,out=0;for(let k=0;k<n;k++){const x0=car.x,z0=car.z;step(dt,inp);const G=gridAt(car.x,car.z);if(!G){const p=P[car.idx],o=Math.hypot(car.x-p.x,car.z-p.z);if(o>HW[car.idx]+3)out++}const m=Math.hypot(car.x-x0,car.z-z0);if(m>1.6)far=Math.max(far,m)}return {x:+car.x.toFixed(1),z:+car.z.toFixed(1),v:+Math.hypot(car.vx,car.vz).toFixed(1),in:!!gridAt(car.x,car.z),blk:(g=>!!g&&gridHit(g,car.x,car.z))(gridAt(car.x,car.z)),far,out,idx:car.idx}};window.__grid=()=>GRID.map(gridPack);window.__feed=()=>{const W=WORLDS[SG+1];while(W&&W.D&&feed(W));return W&&W.full};window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
 }
 </script>
+<!-- Grass, hedge and flowers: rendered from scanned plants of Poly Haven (polyhaven.com), CC0. -->
 <!-- Passers-by: "People at Restaurant Street" by agung.ihackstuff (sketchfab.com), CC BY 4.0; re-rigged by Malta Dai Art Studio, posed and simplified for this page. -->
 <!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0. -->
 </body>
