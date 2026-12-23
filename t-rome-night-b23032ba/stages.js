@@ -117,9 +117,9 @@ const ROCK=new THREE.IcosahedronGeometry(1,0);
 const ICO=new THREE.IcosahedronGeometry(1,1);
 function blob(x,y,z,sx,sy,sz,col){putGeo(ICO,x,y,z,rnd()*6,sx,sy,sz,sh(col,.75,1.25),2,rr(-.2,.2),rr(-.2,.2))}
 const TR=[.20,.13,.085];
-function pine(x,z,h=rr(12,17)){treePine(x,z,h)}
+function pine(x,z,h=rr(14,20)){treePine(x,z,h)}
 function cypress(x,z,h=rr(9,15)){treeCypress(x,z,h)}
-function plane(x,z){treePlane(x,z,rr(10,13))}
+function plane(x,z){treePlane(x,z,rr(17,21))}
 function lawn(x0,x1,z0,z1,y=.03,col=GRASS){const S=10;for(let x=x0;x<x1;x+=S)for(let z=z0;z<z1;z+=S){const X=Math.min(x1,x+S),Z=Math.min(z1,z+S);
  const sub=(a,b,c,d,n)=>{if(nearRoad((a+b)/2,(c+d)/2,SW+1+(b-a)*.72)){if(n){const m=(a+b)/2,k=(c+d)/2;sub(a,m,c,k,n-1);sub(m,b,c,k,n-1);sub(a,m,k,d,n-1);sub(m,b,k,d,n-1)}return}quad(CITY,V3(a,y,c),V3(b,y,c),V3(b,y,d),V3(a,y,d),UP,col,[2,0,0,0],[0,0,1,0])};sub(x,X,z,Z,2)}}
 /* ---------- where the road is ---------- */

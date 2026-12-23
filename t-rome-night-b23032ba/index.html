@@ -62,10 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=10</script>
-<script src="pics.js?v=10"></script>
-<script src="events.js?v=10"></script>
-<script src="stages.js?v=10"></script>
+<script>window.ROMA_V=11</script>
+<script src="pics.js?v=11"></script>
+<script src="events.js?v=11"></script>
+<script src="stages.js?v=11"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1164,10 +1164,10 @@ let fs_=7;const fr_=()=>(fs_=(fs_*16807)%2147483647)/2147483647,ff=(a,b)=>a+(b-a
 /* leaf pictures: 0 pine needles, 1 cypress, 2 plane tree, 3 ivy; colour = light and dark within the spray */
 {const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let q=5;const R=()=>(q=(q*16807)%2147483647)/2147483647;const tone=(a,b)=>{const v=a+(b-a)*R();return `rgb(${v*(.82+.2*R())|0},${v|0},${v*.62|0})`};
  const tile=(i,f)=>{g.save();g.beginPath();g.rect((i%2)*256,(i>>1)*256,256,256);g.clip();g.translate((i%2)*256+128,(i>>1)*256+128);f();g.restore()};
- tile(0,()=>{for(let k=0;k<30;k++){const a=R()*6.28,d=Math.sqrt(R())*78,x=Math.cos(a)*d,y=Math.sin(a)*d;for(let n=0;n<26;n++){const b=-Math.PI*R()+(R()-.5)*.6,l=20+R()*22;g.strokeStyle=tone(70,235);g.lineWidth=2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l);g.stroke()}}});
+ tile(0,()=>{for(let k=0;k<95;k++){const a=R()*6.28,d=Math.sqrt(R())*106,x=Math.cos(a)*d,y=Math.sin(a)*d;for(let n=0;n<20;n++){const b=-Math.PI*R()+(R()-.5)*.6,l=8+R()*11;g.strokeStyle=tone(70,235);g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l);g.stroke()}}});
  tile(1,()=>{for(let k=0;k<150;k++){const y=105-R()*200,w=(1-Math.abs(y+5)/118)*92,x=(R()*2-1)*w,l=16+R()*20;g.fillStyle=tone(60,215);g.beginPath();g.ellipse(x,y,5+R()*4,l,x/260+(R()-.5)*.5,0,7);g.fill()}});
  const leaf=(x,y,r,a,lob)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();for(let k=0;k<=40;k++){const t=k/40*6.283,m=r*(.62+.38*Math.abs(Math.cos(t*lob/2)));g.lineTo(Math.cos(t)*m,Math.sin(t)*m)}g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1.2;g.beginPath();g.moveTo(-r*.8,0);g.lineTo(r*.8,0);g.stroke();g.restore()};
- tile(2,()=>{g.strokeStyle='rgb(70,60,40)';g.lineWidth=3;for(let k=0;k<7;k++){const a=R()*6.28;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*95,Math.sin(a)*95);g.stroke()}for(let k=0;k<72;k++){const a=R()*6.28,d=Math.sqrt(R())*106;g.fillStyle=tone(80,245);leaf(Math.cos(a)*d,Math.sin(a)*d,13+R()*8,R()*6,5)}});
+ tile(2,()=>{g.strokeStyle='rgb(70,60,40)';g.lineWidth=1.6;for(let k=0;k<11;k++){const a=R()*6.28;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*100,Math.sin(a)*100);g.stroke()}for(let k=0;k<250;k++){const a=R()*6.28,d=Math.sqrt(R())*116*(.86+.14*Math.sin(a*5+1));g.fillStyle=tone(62,245);leaf(Math.cos(a)*d,Math.sin(a)*d,6+R()*4.5,R()*6,5)}});
  tile(3,()=>{for(let k=0;k<95;k++){const a=R()*6.28,d=Math.sqrt(R())*108;g.fillStyle=tone(60,220);leaf(Math.cos(a)*d,Math.sin(a)*d,10+R()*7,R()*6,3)}});
  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U.uLeaf.value=t}
 /* one card: centre, two half axes, soft normal, colour, picture, sway */
@@ -1185,7 +1185,11 @@ function treePine(x,z,h=15){const bk=[.27,.17,.11],lx=ff(-.6,.6),lz=ff(-.6,.6),m
  crown(t.x,h+.9,t.z,R*.62,h*.075,R*.62,16,R*.29,0,[.11,.19,.065]);aoBlob(x,z,1.8,.5)}
 function treeCypress(x,z,h=12){limb(V3(x,-.05,z),V3(x,h*.3,z),.24,.16,[.24,.17,.12],7);const n=Math.round(h*4.2),w=h*.085+.25;for(let k=0;k<n;k++){const v=(k+.5)/n,y=h*(.06+.94*v),r=w*Math.pow(Math.sin(Math.PI*Math.min(1,.16+v*.84)),.75)*(1-v*.35),a=k*2.39996,d=V3(Math.cos(a),0,Math.sin(a)),s=ff(.75,1.05)*(1-v*.45),c=V3(x+d.x*r*.55,y,z+d.z*r*.55),tw=a+ff(-.7,.7);const A=V3(-Math.sin(tw),0,Math.cos(tw)).multiplyScalar(s*.72),B=V3(-d.x*.16,1,-d.z*.16).multiplyScalar(s*1.25);const sh_=ff(.75,1.2)*(.6+.4*v);leafCard(c,A,B,V3(d.x,.25,d.z).normalize(),[.10,.165,.07].map(q=>q*sh_*1.7),1,.035)}aoBlob(x,z,1.4,.5)}
 /* the plane trees along the Tiber */
-function treePlane(x,z,h=11){const bk=[.46,.43,.34],t=V3(x+ff(-.3,.3),h*.36,z+ff(-.3,.3));limb(V3(x,-.05,z),V3(x,.6,z),.55,.38,bk,9);limb(V3(x,.6,z),t,.38,.30,bk,9);for(let k=0;k<5;k++){const a=k/5*6.283+ff(-.4,.4),r=h*ff(.17,.27),e=V3(t.x+Math.cos(a)*r,h*ff(.62,.82),t.z+Math.sin(a)*r),j=t.clone().lerp(e,.55);j.y+=h*.03;limb(t,j,.19,.12,bk,6);limb(j,e,.12,.05,bk,5);const f=j.clone().add(V3(ff(-1.4,1.4),h*.2,ff(-1.4,1.4)));limb(j,f,.07,.03,bk,4);crown(e.x,e.y+.3,e.z,h*.16,h*.12,h*.16,13,h*.095,2,[.13,.17,.06],{sway:.09})}crown(t.x,h*.88,t.z,h*.19,h*.12,h*.19,14,h*.1,2,[.14,.18,.06],{sway:.09});aoBlob(x,z,1.6,.55)}
+function treePlane(x,z,h=19){   /* (2026-12-23) owner: the trees' sizes looked wrong. The planes of the Lungotevere are 18-22 m tall, above the third floor, with 15 cm leaves; ours were 11 m with 30 cm leaves */
+ const bk=[.40,.37,.29],lx=ff(-.5,.5),lz=ff(-.5,.5),t=V3(x+lx,h*.27,z+lz),leaf=[.115,.155,.055];limb(V3(x,-.05,z),V3(x+lx*.1,.8,z+lz*.1),.62,.43,bk,10);limb(V3(x+lx*.1,.8,z+lz*.1),t,.43,.36,bk,10);
+ const a0=ff(0,6.28);for(let k=0;k<4;k++){const a=a0+k/4*6.283+ff(-.35,.35),r=h*ff(.10,.14),m=V3(t.x+Math.cos(a)*r,h*ff(.46,.54),t.z+Math.sin(a)*r);limb(t,m,.24,.15,bk,7);
+  for(let q=0;q<3;q++){const b=a+(q-1)*ff(.5,.8),r2=h*(q===1?ff(.27,.33):ff(.18,.28)),e=V3(t.x+Math.cos(b)*r2,h*(q===1?ff(.56,.68):ff(.70,.86)),t.z+Math.sin(b)*r2),j=m.clone().lerp(e,.5);j.y+=h*.025;limb(m,j,.13,.08,bk,5);limb(j,e,.08,.025,bk,4);crown(e.x,e.y+.2,e.z,h*.135,h*.105,h*.135,17,h*.058,2,leaf,{sway:.07})}}
+ limb(t,V3(t.x,h*.8,t.z),.2,.05,bk,6);crown(t.x,h*.88,t.z,h*.17,h*.11,h*.17,26,h*.06,2,leaf.map(v=>v*1.08),{sway:.07});aoBlob(x,z,2.2,.5)}
 /* ---------- ironwork ---------- */
 const GILT=[.42,.31,.12],FE=[.075,.075,.082];
 /* a curl of iron in the vertical plane through (dx,dz): from (r,y) list */
