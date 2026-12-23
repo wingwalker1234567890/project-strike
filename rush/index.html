@@ -158,10 +158,12 @@ body:not(.touch) .touchonly{display:none}body.gyro .tb[data-k=left],body.gyro .t
     <h3>选择赛车</h3>
     <div class="cards" id="carList"></div>
     <div id="paintRow"><span>车身颜色</span><div id="paintSw"></div><small id="paintNote"></small></div>
-    <h3>模式</h3>
+    <h3>赛道</h3>
+    <div class="seg" id="trackSeg"><button data-v="coast" class="on">地中海海岸<small>环岛公路 · 竞速或警察追捕</small></button><button data-v="roma">罗马雨夜<small>人民广场 → 圣彼得 · 7 km 计时</small></button></div>
+    <div id="coastOpts"><h3>模式</h3>
     <div class="seg" id="modeSeg"><button data-v="race" class="on">公路竞速<small>3 圈 · 6 车同场</small></button><button data-v="cop">警察追捕<small>坚持 3 分钟 · 撞毁警车</small></button></div>
     <h3>难度</h3>
-    <div class="seg" id="diffSeg"><button data-v="0.9">简单</button><button data-v="1" class="on">普通</button><button data-v="1.07">困难</button></div>
+    <div class="seg" id="diffSeg"><button data-v="0.9">简单</button><button data-v="1" class="on">普通</button><button data-v="1.07">困难</button></div></div>
     <h3>画质</h3>
     <div class="seg" id="qSeg"><button data-v="0">低</button><button data-v="1">中</button><button data-v="2">高</button><button data-v="3">超高</button></div>
     <label class="tg"><input type="checkbox" id="fpsTg">显示帧率与渲染统计</label>
@@ -183,7 +185,7 @@ body:not(.touch) .touchonly{display:none}body.gyro .tb[data-k=left],body.gyro .t
     <div class="lbx"><label class="nk">你的名字 <input id="nick" maxlength="12" placeholder="上榜时显示" autocomplete="off"></label>
     <div class="seg" id="lbSeg"><button data-v="race" class="on">竞速 · 最快完赛</button><button data-v="cop">追捕 · 最高分</button></div>
     <ol id="lbList" class="lbl"><li class="mute">排行榜加载中…</li></ol></div>
-    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 玩家赛车 "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16)，CC BY-NC 4.0，仅限非商业使用 · 玩家赛车 "Mazda LM Vision"、"Ferrari F175" by vecarz (sketchfab.com/heynic)，CC BY-NC-SA 4.0，仅限非商业使用，游戏中的精简版按相同协议共享 · 警车模型 "DODGE CHARGER SRT (POLICE)" by temich (sketchfab.com/temich_)，CC BY-NC 4.0，仅限非商业使用（已去掉车内并缩小贴图）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0 · 联机组件 PeerJS，MIT 许可</p>
+    <p class="help" style="opacity:.6;font-size:11px">赛车模型 "2024 Porsche 992 GT3 R" by Dave Love (sketchfab.com/Tyler_Dave)，CC BY 4.0 · 冰淇淋车模型 "Icecream Truck (Free)" by KEEN (sketchfab.com/KEEN_)，CC BY 4.0 · 背景音乐 "Asphalt Kings"、"Redline Pursuit"：Malta Dai Art Studio · 引擎声 "Car Engine Loop 96kHz, 4s" by qubodup (opengameart.org)，CC BY 3.0 · 路人车模型 "Thunderbird "Hillbilly" 1957" by Juliko Banditto (sketchfab.com/juliko_banditto)、"URAL-4320 (soviet-army truck)" by zhe_kan (sketchfab.com/zhe_kan)、"WW2 Flak truck (Based on Opel) FREE" by Libau Media (sketchfab.com/robinmikart)，均为 CC BY 4.0（已缩小贴图并精简面数）· 玩家赛车 "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16)，CC BY-NC 4.0，仅限非商业使用 · 玩家赛车 "Mazda LM Vision"、"Ferrari F175" by vecarz (sketchfab.com/heynic)，CC BY-NC-SA 4.0，仅限非商业使用，游戏中的精简版按相同协议共享 · 警车模型 "DODGE CHARGER SRT (POLICE)" by temich (sketchfab.com/temich_)，CC BY-NC 4.0，仅限非商业使用（已去掉车内并缩小贴图）· 地面、建筑、植被材质与天空来自 Poly Haven，CC0 · 罗马雨夜：景点模型 Roma Cornice（Malta Dai Art Studio），地图数据 © OpenStreetMap contributors（ODbL），行人 "People at Restaurant Street" by agung.ihackstuff (sketchfab.com)，CC BY 4.0（已重新绑定并精简） · 联机组件 PeerJS，MIT 许可</p>
   </div>
 </div>
 <div id="lobby" class="ov" hidden><div class="panel">
@@ -2034,6 +2036,10 @@ document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',+b.
 seg('qSeg',v=>{store.q=+v;save();if(+v!==QL){$('load').hidden=false;$('load').textContent='正在切换画质…';setTimeout(()=>location.reload(),60)}});
 $('fpsTg').checked=!!store.fps;$('fps').hidden=!store.fps;$('fpsTg').addEventListener('change',e=>{store.fps=e.target.checked;save();$('fps').hidden=!store.fps});
 $('autoGas').addEventListener('change',e=>{autoGas=e.target.checked});
+/* owner 2026-12-23: the Rome night drive, a page of its own (../romanight/), with the car, paint and controls chosen here */
+let trk='coast';const setTrk=v=>{trk=v;$('coastOpts').hidden=v==='roma';$('startBtn').textContent=v==='roma'?'进入罗马雨夜':mode==='race'?'开始比赛':'开始追捕'};seg('trackSeg',setTrk);
+if(new URLSearchParams(location.search).get('track')==='roma')$('trackSeg').querySelector('[data-v=roma]').click();if(store.car>=0&&CARS[store.car])$('carList').querySelector(`[data-i="${store.car}"]`).click();if(store.ag===false){$('autoGas').checked=false;autoGas=false}
+$('startBtn').addEventListener('click',e=>{if(trk!=='roma')return;e.stopImmediatePropagation();store.car=sel;store.ag=autoGas;save();location.href='../romanight/?car='+sel});
 const start=()=>{initAudio();if(isTouch&&document.documentElement.requestFullscreen&&!document.fullscreenElement){document.documentElement.requestFullscreen().catch(()=>{})}setup()};
 $('startBtn').addEventListener('click',start);$('again').addEventListener('click',()=>{if(NET.on)mpBackToRoom();else start()});
 $('restart').addEventListener('click',start);
