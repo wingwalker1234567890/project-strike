@@ -155,7 +155,7 @@ const ENDS=[];function gables(){for(const [r,t] of ENDS)for(const s of[1,-1]){co
    'umb' = after 1870 (Prati, the embankments, Via del Tritone): five even storeys, rusticated base, pediments, heavy cornice, flat roof
    'raz' = 1930s-50s (Via della Conciliazione, 1936-50): travertine and thin brick, square pillars below, plain square windows, one height
    f: frame with its origin in the middle of the front, z out of the front. W, D: width, depth */
-function modern(f,W,D,era,o={}){if(era==='umb'&&o.v==null&&!o.fl&&W>11.5){umbN++;if(umbN%5===1||umbN%5===3){PIC.umberto(f,W,D);return}}const v0=vN(),raz=era==='raz',sd=1+(rnd()*900|0),n=f.az,tg=V3(-n.z,0,n.x),u=(x,z)=>{const q=f.w(x,0,z);return q.x*tg.x+q.z*tg.z};
+function modern(f,W,D,era,o={}){if(era==='umb'&&o.v==null&&!o.fl&&W>11.5){umbN++;if(umbN%5===1||umbN%5===3){PIC.umberto(f,W,D);return}if((umbN%5===0||umbN%5===2)&&W>16){PIC.argine(f,W,D);return}}if(era==='raz'&&o.v==null&&!o.fl&&W>14){PIC.front30(f,W,D,o.brick);return}const v0=vN(),raz=era==='raz',sd=1+(rnd()*900|0),n=f.az,tg=V3(-n.z,0,n.x),u=(x,z)=>{const q=f.w(x,0,z);return q.x*tg.x+q.z*tg.z};
  const vb=!raz&&(o.v===2||rnd()<.16),wall=vb?[.50,.27,.18]:raz?(o.brick?[.52,.31,.21]:[.80,.75,.64]):[[.80,.74,.60],[.82,.70,.48],[.76,.68,.56],[.80,.66,.50],[.72,.66,.58]][rnd()*5|0].map(c=>c*.96),st=raz?[.84,.79,.69]:[.78,.73,.62];
  const vr=o.v!=null?o.v:rnd()*5|0,fl=o.fl||(raz?(vr===3?[0,6.4,10.2,13.8,17.4]:[0,6.4,10.2,13.8,17.4,20.6]):[[0,5.2,9.9,14.1,18.1,21.6],[0,5.4,10.2,14.6,18.8,22.8,26.4],[0,5.2,10.2,14.8,18.6]][vr===2?1:vr===4?2:rnd()<.3?1:0]),H=fl[fl.length-1]+(raz?.9:.7),nA=Math.max(2,Math.round((W-(raz?1.6:2.4))/(raz?3.7:3.5))),ed=raz?.8:1.2,ax=(W-2*ed)/nA,ops=[],mid=nA>>1;
  for(let j=0;j<nA;j++){const c=-W/2+ed+ax*(j+.5);
