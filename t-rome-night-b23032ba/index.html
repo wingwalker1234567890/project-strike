@@ -62,10 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=11</script>
-<script src="pics.js?v=11"></script>
-<script src="events.js?v=11"></script>
-<script src="stages.js?v=11"></script>
+<script>window.ROMA_V=12</script>
+<script src="pics.js?v=12"></script>
+<script src="events.js?v=12"></script>
+<script src="stages.js?v=12"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1180,10 +1180,19 @@ const UP_=V3(0,1,0);
 /* a tapering branch */
 function limb(a,b,r0,r1,col,n=6,k=1){if(LIGHT)return;const d=b.clone().sub(a).normalize(),u=(Math.abs(d.y)>.9?V3(1,0,0):V3(0,1,0)).cross(d).normalize(),w=d.clone().cross(u);for(let i=0;i<n;i++){const e=q=>{const t=q/n*6.28319;return u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w,Math.sin(t))},p=e(i),q=e(i+1);quad(CITY,a.clone().addScaledVector(p,r0),a.clone().addScaledVector(q,r0),b.clone().addScaledVector(q,r1),b.clone().addScaledVector(p,r1),e(i+.5),col,[k,0,0,0],[0,0,1,0])}}
 /* the umbrella pine of Rome */
-function treePine(x,z,h=15){const bk=[.27,.17,.11],lx=ff(-.6,.6),lz=ff(-.6,.6),m=V3(x+lx*.5,h*.42,z+lz*.5),t=V3(x+lx,h*.74,z+lz),R=h*ff(.30,.37);limb(V3(x,-.05,z),V3(x+lx*.08,.7,z+lz*.08),.62,.40,bk,9);limb(V3(x+lx*.08,.7,z+lz*.08),m,.40,.32,bk,9);limb(m,t,.32,.24,bk,8);
- const n=7;for(let k=0;k<n;k++){const a=k/n*6.283+ff(-.3,.3),r=R*ff(.5,.78),e=V3(t.x+Math.cos(a)*r,h*ff(.93,1),t.z+Math.sin(a)*r),j=t.clone().lerp(e,.5);j.y-=h*.035;limb(k%2?t:m.clone().lerp(t,.8),j,.15,.10,bk,5);limb(j,e,.10,.04,bk,5);crown(e.x,e.y+.5,e.z,R*.48,h*.055,R*.48,9,R*.27,0,[.10,.17,.06])}
- crown(t.x,h+.9,t.z,R*.62,h*.075,R*.62,16,R*.29,0,[.11,.19,.065]);aoBlob(x,z,1.8,.5)}
-function treeCypress(x,z,h=12){limb(V3(x,-.05,z),V3(x,h*.3,z),.24,.16,[.24,.17,.12],7);const n=Math.round(h*4.2),w=h*.085+.25;for(let k=0;k<n;k++){const v=(k+.5)/n,y=h*(.06+.94*v),r=w*Math.pow(Math.sin(Math.PI*Math.min(1,.16+v*.84)),.75)*(1-v*.35),a=k*2.39996,d=V3(Math.cos(a),0,Math.sin(a)),s=ff(.75,1.05)*(1-v*.45),c=V3(x+d.x*r*.55,y,z+d.z*r*.55),tw=a+ff(-.7,.7);const A=V3(-Math.sin(tw),0,Math.cos(tw)).multiplyScalar(s*.72),B=V3(-d.x*.16,1,-d.z*.16).multiplyScalar(s*1.25);const sh_=ff(.75,1.2)*(.6+.4*v);leafCard(c,A,B,V3(d.x,.25,d.z).normalize(),[.10,.165,.07].map(q=>q*sh_*1.7),1,.035)}aoBlob(x,z,1.4,.5)}
+/* (2026-12-23, from the owner's photographs) a bare, slightly leaning trunk for half the height, a fork of rising limbs, and one thick rounded head: about
+   two thirds as wide as the tree is tall and a third as deep, domed on top, nearly flat and dark beneath */
+function treePine(x,z,h=18){const bk=[.23,.145,.10],la=ff(0,6.28),ln=h*ff(.01,.055),dx=Math.cos(la)*ln,dz=Math.sin(la)*ln,R=h*ff(.29,.36),yb=h*ff(.625,.67),H=h-yb,at=v=>V3(x+dx*v*v,h*v,z+dz*v*v),fk=ff(.47,.56),r0=h*.021,X=x+dx,Z=z+dz;
+ limb(V3(x,-.05,z),at(.05),r0*1.6,r0*1.05,bk,10);limb(at(.05),at(fk*.5),r0*1.05,r0*.92,bk,9);limb(at(fk*.5),at(fk),r0*.92,r0*.8,bk,9);
+ const n=6;for(let k=0;k<n;k++){const a=k/n*6.283+ff(-.35,.35),far=k%2?ff(.55,.8):ff(.2,.45),e=V3(X+Math.cos(a)*R*far,yb+H*ff(.18,.34),Z+Math.sin(a)*R*far),s0=at(fk-(k%3)*.035),j=s0.clone().lerp(e,.52);j.y+=h*.02;j.x-=Math.cos(a)*R*far*.12;j.z-=Math.sin(a)*R*far*.12;limb(s0,j,r0*.52,r0*.36,bk,6);limb(j,e,r0*.36,r0*.14,bk,5);
+  for(const q of[-.5,.5]){const f=V3(X+Math.cos(a+q)*R*Math.min(.9,far+.22),yb+H*.24,Z+Math.sin(a+q)*R*Math.min(.9,far+.22));limb(j,f,r0*.2,r0*.07,bk,4)}}
+ const leaf=[.075,.125,.045];
+ /* tufts over the dome, each a small mass of needles; then the dark underside */
+ const m=34;for(let k=0;k<m;k++){const v=(k+.5)/m,q=Math.sqrt(v),a=k*2.39996+ff(-.2,.2),y=yb+H*.16+H*.70*Math.sqrt(Math.max(0,1-q*q*.93)),sz=R*ff(.20,.27),bright=.78+.5*(1-q)*ff(.8,1.2);crown(X+Math.cos(a)*R*q*.92,y,Z+Math.sin(a)*R*q*.92,sz,sz*.72,sz,9,R*.135,0,leaf.map(c=>c*bright),{sway:.03})}
+ for(let k=0;k<30;k++){const q=Math.sqrt((k+.5)/30),a=k*2.39996+1,s=R*.2,tw=ff(0,6.28);leafCard(V3(X+Math.cos(a)*R*q*.9,yb+H*(.14+.10*(1-q))+ff(-.1,.1)*H,Z+Math.sin(a)*R*q*.9),V3(Math.cos(tw)*s,ff(-.2,.2)*s,Math.sin(tw)*s),V3(-Math.sin(tw)*s,ff(-.2,.2)*s,Math.cos(tw)*s),V3(Math.cos(a)*.3,-.95,Math.sin(a)*.3).normalize(),leaf.map(c=>c*.75),0,.02)}
+ aoBlob(x,z,2.4,.45)}
+/* a cypress: a closed dark column from the ground up, a sixth as wide as tall, drawn out to a point */
+function treeCypress(x,z,h=14){limb(V3(x,-.05,z),V3(x,h*.3,z),.22,.14,[.22,.16,.11],7);const n=Math.round(h*9),w=h*.074+.15;for(let k=0;k<n;k++){const v=(k+.5)/n,y=h*(.045+.955*v),r=w*Math.min(1,.62+v*2.4)*Math.pow(1-v,.42),a=k*2.39996,d=V3(Math.cos(a),0,Math.sin(a)),s=ff(.52,.74)*(1-v*.45),c=V3(x+d.x*r*.72,y,z+d.z*r*.72),tw=a+ff(-.6,.6);const A=V3(-Math.sin(tw),0,Math.cos(tw)).multiplyScalar(s*.78),B=V3(-d.x*.12,1,-d.z*.12).multiplyScalar(s*1.5);const sh_=ff(.6,1.25)*(.62+.38*v);leafCard(c,A,B,V3(d.x,.25,d.z).normalize(),[.075,.12,.05].map(q=>q*sh_*1.8),1,.025)}aoBlob(x,z,1.5,.5)}
 /* the plane trees along the Tiber */
 function treePlane(x,z,h=19){   /* (2026-12-23) owner: the trees' sizes looked wrong. The planes of the Lungotevere are 18-22 m tall, above the third floor, with 15 cm leaves; ours were 11 m with 30 cm leaves */
  const bk=[.40,.37,.29],lx=ff(-.5,.5),lz=ff(-.5,.5),t=V3(x+lx,h*.27,z+lz),leaf=[.115,.155,.055];limb(V3(x,-.05,z),V3(x+lx*.1,.8,z+lz*.1),.62,.43,bk,10);limb(V3(x+lx*.1,.8,z+lz*.1),t,.43,.36,bk,10);
