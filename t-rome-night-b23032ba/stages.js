@@ -495,7 +495,7 @@ function river(){const [x0,x1]=C.river;const m=water(x0,x1,1380,2800,-7.6);const
  /* the next bridge upstream, seen from the riverside */
  {const v1=vN();for(const e of[-1,1]){const mm=(s,d)=>V3(x0+(e>0?s:3-s)*(x1-x0)/3,0,1985+e*(8+d));arcade(mm,3,-9,.4,{col:TRAV,dep:8,open:.84,top:-1.2,back:0,nA:12,ring:.6,flat:.5});band(mm,3,.4,1.5,-.5,.1,TRAV)}const l=[];for(let k=0;k<4;k++)for(const e of[-1,1])l.push([x0+k*(x1-x0)/3,-6.6,1985+e*16,3,.01,700]);bake(v1,l,true);
   quad(CITY,V3(x0,.4,1977),V3(x1,.4,1977),V3(x1,.4,1993),V3(x0,.4,1993),UP,TRAV,[1,0,0,0],[0,0,1,0]);for(let k=1;k<4;k++)for(const e of[-7,7])lampPost(x0+k*(x1-x0)/4,1985+e)}flush()}
-function stage4(){RECT.push([-1236,2350,1,0,57,57]);events4();river();bridge();model(castle,'castle',-1236,2350,PI/2);
+function stage4(){RECT.push([-1236,2350,1,0,57,57]);events4();river();bridge();model(castle,'castle',-1236,2350,PI/2,{gain:1.75});if(lmOn()){ /* the terrace before the walls, solid down to the street: the new model (2026-12-23) had only its slab */const v0=vN(),f=frame(-1236,2350,PI/2),st=[.62,.52,.40];for(const e of[-1,1]){const a=e<0?-43:7.6,b=e<0?-7.6:43;for(let q=0;q<7;q++)f.bx(a+(b-a)*q/7,a+(b-a)*(q+1)/7,0,3.0,42,47.1,st,1,0,.75);f.bx(a,b,2.8,3.25,42,47.5,TRAV,1)}bake(v0,[-34,-20,20,34].map(x=>[...f.w(x,1,56).toArray(),2.2,.01,1500]),true,1,.05)}
  const a=idx(-966,1540),r1=idx(-940,2268),c0=idx(-1262,2520),c1=idx(-1855,2520);
  streets((i,s)=>{const n=NM[i];if(i<r1)return P[i].x+n.x*s*20>P[i].x;if(i>c1)return false;if(i<c0)return P[i].z>2425;return true},i=>i>=c0?11:0,(i,s)=>i<r1||i<c0?'umb':((i*7+s)%13===0?'':'raz'));
  /* Via della Conciliazione: the rows of obelisk lamps */
