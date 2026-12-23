@@ -62,10 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=12</script>
-<script src="pics.js?v=12"></script>
-<script src="events.js?v=12"></script>
-<script src="stages.js?v=12"></script>
+<script>window.ROMA_V=13</script>
+<script src="pics.js?v=13"></script>
+<script src="events.js?v=13"></script>
+<script src="stages.js?v=13"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -145,7 +145,7 @@ const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new T
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uHazeF:{value:Array.from({length:8},()=>new THREE.Vector4(0,-1000,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
  uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uTail:{value:.8},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
- uLeaf:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPlA:{value:null},uPlB:{value:null},uPlC:{value:null},uTileT:{value:null},uCobT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
+ uLeaf:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPlA:{value:null},uPlB:{value:null},uPlC:{value:null},uTileT:{value:null},uCobT:{value:null},uPlBrick:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
 /* (2026-12-21) the owner's shop interiors: each painted as three walls (left | back | right). Packed into one atlas,
    one row per shop: left wall in u 0-.25, back .25-.75, right .75-1; widths over heights of the original panels below. */
 /* rows (512 px each, 5 shops): 0 bookshop, 1 grocery, 2 rustic store, 3 bakery, 4 pharmacy */
@@ -160,7 +160,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    band of the Column of Marcus Aurelius (512-768, repeats), the two altar processions (1536×614 at 768 and 1382), the
    colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
-for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg'],['uPlA','data/tx/mat_ochre.webp'],['uPlB','data/tx/mat_red.webp'],['uPlC','data/tx/mat_cream.webp'],['uTileT','data/tx/mat_tile.webp'],['uCobT','data/tx/t44.webp']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief'||k.startsWith('uPl'))t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
+for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg'],['uPlA','data/tx/mat_ochre.webp'],['uPlB','data/tx/mat_red.webp'],['uPlC','data/tx/mat_cream.webp'],['uTileT','data/tx/mat_tile.webp'],['uCobT','data/tx/t44.webp'],['uPlBrick','data/tx/mat_brick.webp']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief'||k.startsWith('uPl'))t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
 const sgl=(t,v)=>v===1?t.replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if(vI.w<1.5&&((C_WALL&&(kind<.5&&vI.z>.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&kind>3.5&&kind<4.5&&vI.z<.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.87,.68))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);'):t.replace('p.z>1204.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
@@ -196,7 +196,7 @@ void lamps(vec3 p,vec3 n,vec3 v,float gloss,inout vec3 dif,inout vec3 spc,float 
  /* headlights: two cones from the car's nose */
  vec3 side=vec3(uCarDir.z,0.,-uCarDir.x);vec3 dir=normalize(uCarDir+vec3(0.,-.06,0.));
  for(int k=0;k<2;k++){vec3 hp=uCarPos+uCarDir*2.25+side*(float(k)*1.5-.75)+vec3(0.,.72,0.);vec3 l=hp-p;float d2=dot(l,l);if(d2>6400.)continue;l*=inversesqrt(d2);
-  float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(1.+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
+  float c=dot(-l,dir);float s=smoothstep(.80,.95,c)*(.55+.45*smoothstep(.95,.99,c));float a=uHead*s*26./(3.4+d2*.03)*(1.-smoothstep(2500.,6400.,d2));float nl=max(dot(n,l),0.);
   dif+=HEAD*a*nl;if(gloss>.1){vec3 h=normalize(l+v);spc+=HEAD*a*pow(max(dot(n,h),0.),mix(12.,220.,gloss))*gloss*3.*nl;}}}
 void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
  #ifdef LITE
@@ -227,7 +227,7 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
  uniform sampler2D uMap;
 #endif
  #if CLS==0
- uniform sampler2D uPlA,uPlB,uPlC,uTileT;
+ uniform sampler2D uPlA,uPlB,uPlC,uTileT,uPlBrick;
  #endif
  uniform sampler2D uLeaf,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
@@ -238,6 +238,7 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
   vec3 n=normalize(vN+vec3(3e-5,1e-4,2e-5)),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
   float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;vec3 P3=vP,Nw=n;float occR=1.;
   vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float u=dot(vP.xz,tg),y=vP.y;
+  if(C_WALL&&vI.z>4.5&&vI.z<5.5&&kind>.5&&kind<1.5){u=vI2.x;y=vI2.y;}   /* a tunnel vault: laid out along its curve, so the stone runs on over every bend */
   vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417),N5=nz(vec2(u,y)*.07+sd*.53),N6=nz(vec2(u*1.9,y*.09)+sd*.61);
   float FWy=fwidth(y),FWu=fwidth(u);   /* all texture fetches and derivatives up here: never inside a per-pixel branch */
   bool wall=abs(n.y)<.5;
@@ -341,7 +342,13 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
    }
   }else if(C_WALL&&kind<1.5){ /* travertine: pitted, banded, rusticated joints on the ground floor */
    alb*=.78+.3*N1.r+.15*N3.g;float pits=smoothstep(.62,.8,N4.a);alb*=1.-.35*pits;
-   if(wall&&vI2.x>0.){float j=1.-step(.06,fract(y/.62))*step(.035,fract((u+step(.5,fract(y/1.24))*.9)/1.8));alb*=1.-.45*j;
+   if(vI.z>4.5&&vI.z<5.5){float rj=fract(u/6.),hj=fract(y/1.5+.5*step(.5,fract(u/12.)));alb*=1.-.38*(1.-smoothstep(.004,.010+FWu/6.,min(rj,1.-rj)));alb*=.86+.28*N2.b;}   /* casting joints every six metres */
+ #if CLS==0
+   if(vC.r>vC.b*2.15&&vC.r>.2){ /* (2026-12-23) owner: the brick church looked fake. Brick is brick now: an old Roman wall from the owner's pack, thin courses, colour of the building */
+    float lb=log2(max(1.,440.*length(cameraPosition-vP)*uPxA));vec2 bq=abs(n.y)<.6?vec2(u,y)/2.3:vP.xz/2.3;vec3 bt=pow(texture2DLodEXT(uPlBrick,bq,lb).rgb,vec3(2.2))/.4;
+    alb=vC*mix(vec3(1.),bt,.95)*(.70+.42*N2.b)*(.86+.28*N5.g);alb*=1.-.28*smoothstep(.45,.85,N6.r)*smoothstep(.35,.7,N3.g);}
+ #endif
+   if(wall&&vI2.x>0.&&vI.z<4.5){float j=1.-step(.06,fract(y/.62))*step(.035,fract((u+step(.5,fract(y/1.24))*.9)/1.8));alb*=1.-.45*j;
     /* (2026-12-21) street grime on the rusticated base: soot, dirty runs, and old posters pasted between the shops */
     alb*=.72+.3*N4.r;alb*=1.-.3*smoothstep(.4,.8,N6.r)*smoothstep(4.,1.5,y);
     float pc=floor(u/1.15),ph=hash(vec2(pc,sd*.19+3.));vec2 pq=vec2(fract(u/1.15),(y-1.15)/1.25);
@@ -1239,15 +1246,15 @@ const rainMat=new THREE.ShaderMaterial({uniforms:Object.assign({uVel:{value:V3(0
   float big=rd.x*rd.x*rd.x,spd=6.5+5.*rd.y+3.*big;float t=uTime;vec3 fall=vec3(uWind.x*(.55+.9*rd.z)+.9*(rd.w-.5),-spd,uWind.z*(.55+.9*rd.w)+.9*(rd.z-.5));
   vec3 p=position+fall*t;p.xz=mod(p.xz-uCam.xz+20.,40.)-20.+uCam.xz;p.y=mod(p.y-uCam.y+6.,24.)+uCam.y-6.;
   float gust=texture2D(uNoise,p.xz*.021+vec2(uTime*.043,-uTime*.031)+p.y*.006).b;gust=smoothstep(.30,.66,gust+.35*(rd.z-.5));
-  vec3 rel=fall-uVel;float rv=length(rel),fast=smoothstep(6.,38.,length(uVel));vec3 tail=p-rel/rv*min(rv*(.016+.028*rd.z*rd.z+.008*big),mix(.55,.34,fast)*(.35+.9*rd.w));
+  vec3 rel=fall-uVel;float rv=length(rel),fast=smoothstep(6.,38.,length(uVel));vec3 tail=p-rel/rv*min(rv*(.016+.028*rd.z*rd.z+.008*big),mix(.55,.62,fast)*(.35+.9*rd.w));
   vec4 h=projectionMatrix*viewMatrix*vec4(p,1.),tt=projectionMatrix*viewMatrix*vec4(tail,1.);
   vec4 c=mix(h,tt,cn.y);
   vec2 sh=h.xy/max(h.w,.05),st=tt.xy/max(tt.w,.05);vec2 dir=normalize((sh-st)*uRes+1e-4);vec2 perp=vec2(-dir.y,dir.x);
   float wpx=.0074*(.7+2.6*big)/max(c.w,.1)*uRes.y*1.2;float wd=max(wpx,1.);   /* pixel width; thinner than a pixel fades */
   c.xy+=perp*cn.x*wd/uRes*c.w;
   float dist=c.w;vec3 toEye=normalize(uCam-p);
-  a=min(wpx/wd,1.)*(1.-smoothstep(14.,20.,dist))*smoothstep(1.2,mix(3.,6.,fast),dist)*(.35+1.25*rd.y*rd.y+.5*big)*gust*mix(2.9,.62,fast);
-  vec3 L=scatter(p,toEye);a*=min(dot(L,vec3(.33)),mix(3.2,1.3,fast));
+  a=min(wpx/wd,1.)*(1.-smoothstep(14.,20.,dist))*smoothstep(1.2,mix(3.,6.,fast),dist)*(.35+1.25*rd.y*rd.y+.5*big)*mix(gust,.35+.65*gust,fast)*mix(2.9,1.9,fast);
+  vec3 L=scatter(p,toEye);a*=min(dot(L,vec3(.33)),mix(3.2,1.9,fast));
   vC=cn;gl_Position=c;}`,
  fragmentShader:`uniform float uHdr;varying vec2 vC;varying float a;void main(){float x=vC.x;float across=exp(-x*x*2.5);float along=vC.y*(1.-vC.y)*(1.-vC.y)*6.;
   gl_FragColor=vec4(vec3(.80,.86,.95)*a*across*along*uHdr,1.);}`});
@@ -1331,7 +1338,7 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
     float len=.05+.30*h4*h4,y0=h3*(1.-len),t=(y-y0)/len;float streak=step(0.,t)*step(t,1.)*(1.-t)*smoothstep(0.,.15,t)*step(.60,h4*.5+h2*.5+.14*crt)*(.25+1.1*h3*h3);
     float cx=.28+.44*h4,wx=.10+.16*h1*h1;streak*=1.-smoothstep(wx*.4,wx,abs(fract(x)-cx));
     rs+=streak*(.80-.18*fk);}
-   rs*=(.55+1.3*crt)*mix(1.25,.34,fast);
+   rs*=(.55+1.3*crt)*mix(1.25,.85,fast);
    c+=f.rgb/uHdr*rs*1.8;}
   vec2 o=st-.5;
   if(uGradeOn>.5){
@@ -1409,7 +1416,7 @@ function ends1(){const S=window.ROMA_BUILD(KIT()),E=S.E;E.popolo();S.posts([[-46
  const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=I1-30;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
  frontage(100,1193.5,178,1193.5,120,1206,ok);frontage(178,1193.5,178,1262,150,1230,ok);frontage(100,1218,144,1218,120,1206,ok);if(LMON||WLM){frontage(-50,1170,-50,1216,0,1195,ok);frontage(80,1170,80,1191,40,1180,ok)}else frontage(-62,1188,-62,1216,0,1203,ok);lampPost(100,1196);lampPost(132,1200);lampPost(148,1206);
  S.ENDS.push(...ENDS1);ENDS1=[];S.gables();S.E.portal(TB[0],1,{name:'TRAFORO DEI FORI'});S.E.tunnel(TB[0],TB[1])}
-const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,LMD,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+const KIT=()=>({LIGHT:()=>LIGHT,HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,LMD,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
 function build(W_){
  if(SG===1){buildStreet();column();lmSwap(vittoriano,()=>lmPut('vittoriano',14,1216,Math.PI,VTL()));lmSwap(()=>squarePalace(-42,1,33,[.60,.42,.26],false),()=>lmPut('palvenezia',-42,1126,Math.PI/2,SQL(-42,1)));lmSwap(()=>squarePalace(72,-1,57,[.72,.55,.36],true),()=>lmPut('generali',72,1126,-Math.PI/2,SQL(72,-1)));squareGarden();closeSquares1();squareLamps();events1();ends1()}
  else window.ROMA_BUILD(KIT());
