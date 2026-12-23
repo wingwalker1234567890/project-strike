@@ -34,7 +34,7 @@ window.ROMA_JOIN={
 2:{cp:[[152,2084,8],[135,2067,7],[127,2040,6.4],[126,2005,6.4],[119,1945,6.4],[90,1884,6.4],[42,1832,6.4],[8,1784,6.4],[-4,1738,6.4],[-22,1698,7],[-56,1652,7.5],[-92,1606,7.5],[-126,1558,7.5],[-154,1510,8]],in:[126,2005],out:[-4,1738]},
 3:{cp:[[-883,1124,7],[-897,1162,6.4],[-906,1225,6.4],[-934,1282,6.4],[-950,1330,6.4],[-942,1382,6.4],[-945,1436,6.4],[-957,1492,7],[-965,1530,8]],in:[-897,1162],out:[-945,1436]}};
 window.ROMA_BUILD=function(A){
-const {SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,HDR,inTun,TA,TB,I0,I1,lmSwap,lmPut,lmOn,bollard,treePine,treeCypress,treePlane,card,ff}=A;
+const {LMD,SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,HDR,inTun,TA,TB,I0,I1,lmSwap,lmPut,lmOn,bollard,treePine,treeCypress,treePlane,card,ff}=A;
 const PI=Math.PI,TAU=PI*2,UP=V3(0,1,0);
 const TRAV=[.76,.70,.58],MAR=[.86,.84,.80],BRICK=[.46,.29,.20],GRAN=[.44,.40,.38],IRON=[.06,.06,.065],BRONZE=[.30,.26,.17],DARK=[.05,.045,.04],TILE=[.36,.17,.10],LEAF=[.075,.12,.045],PINE=[.05,.095,.04],GRASS=[.085,.125,.05],LEAD=[.30,.33,.35];
 /* ---------- floodlight worked out per corner while building (no cost per frame, so any number of floods) ----------
@@ -147,7 +147,7 @@ const ENDS=[];function gables(){for(const [r,t] of ENDS)for(const s of[1,-1]){co
    'umb' = after 1870 (Prati, the embankments, Via del Tritone): five even storeys, rusticated base, pediments, heavy cornice, flat roof
    'raz' = 1930s-50s (Via della Conciliazione, 1936-50): travertine and thin brick, square pillars below, plain square windows, one height
    f: frame with its origin in the middle of the front, z out of the front. W, D: width, depth */
-function modern(f,W,D,era,o={}){const v0=vN(),raz=era==='raz',sd=1+(rnd()*900|0),n=f.az,tg=V3(-n.z,0,n.x),u=(x,z)=>{const q=f.w(x,0,z);return q.x*tg.x+q.z*tg.z};
+function modern(f,W,D,era,o={}){if(era==='umb'&&o.v==null&&!o.fl&&W>11.5){umbN++;if(umbN%5===1||umbN%5===3){PIC.umberto(f,W,D);return}}const v0=vN(),raz=era==='raz',sd=1+(rnd()*900|0),n=f.az,tg=V3(-n.z,0,n.x),u=(x,z)=>{const q=f.w(x,0,z);return q.x*tg.x+q.z*tg.z};
  const vb=!raz&&(o.v===2||rnd()<.16),wall=vb?[.50,.27,.18]:raz?(o.brick?[.52,.31,.21]:[.80,.75,.64]):[[.80,.74,.60],[.82,.70,.48],[.76,.68,.56],[.80,.66,.50],[.72,.66,.58]][rnd()*5|0].map(c=>c*.96),st=raz?[.84,.79,.69]:[.78,.73,.62];
  const vr=o.v!=null?o.v:rnd()*5|0,fl=o.fl||(raz?(vr===3?[0,6.4,10.2,13.8,17.4]:[0,6.4,10.2,13.8,17.4,20.6]):[[0,5.2,9.9,14.1,18.1,21.6],[0,5.4,10.2,14.6,18.8,22.8,26.4],[0,5.2,10.2,14.8,18.6]][vr===2?1:vr===4?2:rnd()<.3?1:0]),H=fl[fl.length-1]+(raz?.9:.7),nA=Math.max(2,Math.round((W-(raz?1.6:2.4))/(raz?3.7:3.5))),ed=raz?.8:1.2,ax=(W-2*ed)/nA,ops=[],mid=nA>>1;
  for(let j=0;j<nA;j++){const c=-W/2+ed+ax*(j+.5);
@@ -478,7 +478,8 @@ function stage4(){RECT.push([-1236,2350,1,0,57,57]);events4();river();bridge();m
  for(let k=0;k<22;k++){const x=-1300-rr(0,110),z=2350+(k%2?1:-1)*rr(0,80);if(!nearRoad(x,z,6)&&!RECT.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))(rnd()<.7?pine:cypress)(x,z)}flush()}
 /* ==================================================== rhythm ====================================================
    Every stage is planned as calm - build-up - climax - rest; the pieces are in events.js. at(): on the side of the road that looks 'dir'. */
-const E=window.ROMA_EVENTS(Object.assign({},A,{jet,water,house,obelisk,letters,nearRoad,bake,q3,frame,arcade,band,glass,dome,person,pine,cypress,plane,blob,vN,modern,fountain}));
+const PIC=window.ROMA_PICS(Object.assign({},A,{glass,frame,bake,q3,vN,TRAV,MAR}));let umbN=0;
+const E=window.ROMA_EVENTS(Object.assign({},A,{jet,water,house,obelisk,letters,nearRoad,bake,q3,frame,arcade,band,glass,dome,person,pine,cypress,plane,blob,vN,modern,fountain,PIC}));
 const DIR={E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]},LOG=window.__events=[];
 function at(x,z,dir,W,D,fn,set=0){const i0=idx(x,z),d=DIR[dir];for(const k of[0,2,-2,4,-4,6,-6,8,-8,11,-11,14,-14]){const i=i0+k;if(i<3||i>N-4)continue;const n=NM[i],s=n.x*d[0]+n.z*d[1]>0?1:-1,o=HW[i]+SW+.35+set,h=(D+0)/2,p=P[i],r=[p.x+n.x*s*(o+h),p.z+n.z*s*(o+h),T[i].x,T[i].z,W/2,h];if(!clear(r,SW-.35)||!free(r))continue;RECT.push(r);const f=frame(p.x+n.x*s*o,p.z+n.z*s*o,Math.atan2(-n.x*s,-n.z*s));fn(f,i,r);flush();LOG.push([Math.round(p.x),Math.round(p.z),dir,W]);return f}LOG.push(['REFUSED',x,z,dir,W])}
 const sqDone=(q,t)=>ENDS.push([q,t]);

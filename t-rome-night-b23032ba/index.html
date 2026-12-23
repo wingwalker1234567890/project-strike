@@ -62,9 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=9</script>
-<script src="events.js?v=9"></script>
-<script src="stages.js?v=9"></script>
+<script>window.ROMA_V=10</script>
+<script src="pics.js?v=10"></script>
+<script src="events.js?v=10"></script>
+<script src="stages.js?v=10"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -142,9 +143,9 @@ function aoLine(x0,z0,x1,z1,w,a){ao.save();ao.lineCap='round';for(const k of[1,.
 const NL=16,NF=32;
 const U={uTime:{value:0},uNoise:{value:NOISE},uAO:{value:null},uAOr:{value:new THREE.Vector4(0,0,1,1)},uHz:{value:930},uWarm:{value:V3(1,.88,.70)},
  uLamps:{value:Array.from({length:NL},()=>new THREE.Vector4(0,-100,0,0))},uHazeF:{value:Array.from({length:8},()=>new THREE.Vector4(0,-1000,0,0))},uFlood:{value:Array.from({length:NF},()=>new THREE.Vector4(0,-100,0,0))},
- uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
+ uCarPos:{value:V3(0,0,0)},uCarDir:{value:V3(0,0,1)},uHead:{value:1},uTail:{value:.8},uHdr:{value:HDR},uRes:{value:new THREE.Vector2(4,4)},
  uRefl:{value:reflRT.texture},uReflMat:{value:new THREE.Matrix4()},uReflOn:{value:1},uMirror:{value:0},uDbg:{value:0},uFlash:{value:0},
- uLeaf:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
+ uLeaf:{value:null},uShops:{value:null},uDeco:{value:null},uRelief:{value:null},uMarbleT:{value:null},uGoldT:{value:null},uBronzeT:{value:null},uWeatherT:{value:null},uPlA:{value:null},uPlB:{value:null},uPlC:{value:null},uTileT:{value:null},uCobT:{value:null},uPxA:{value:.002},uShopAsp:{value:[]}};
 /* (2026-12-21) the owner's shop interiors: each painted as three walls (left | back | right). Packed into one atlas,
    one row per shop: left wall in u 0-.25, back .25-.75, right .75-1; widths over heights of the original panels below. */
 /* rows (512 px each, 5 shops): 0 bookshop, 1 grocery, 2 rustic store, 3 bakery, 4 pharmacy */
@@ -159,7 +160,7 @@ const uDbgShops=/[?&]allshops/.test(location.search);   // test: every shop open
    band of the Column of Marcus Aurelius (512-768, repeats), the two altar processions (1536×614 at 768 and 1382), the
    colonnade's back wall (512×1024 at 1536,768), gold mosaic and old pedestal (768² at 0,2048 and 768,2048);
    marble / gold / bronze tile on their own. Metals had their large light patches evened out so the tiling does not show. */
-for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
+for(const [k,f] of[['uShops','interiors.jpg'],['uDeco','deco.jpg'],['uRelief','relief.jpg'],['uMarbleT','marble.jpg'],['uGoldT','gold.jpg'],['uBronzeT','bronze.jpg'],['uWeatherT','weather.jpg'],['uPlA','data/tx/mat_ochre.webp'],['uPlB','data/tx/mat_red.webp'],['uPlC','data/tx/mat_cream.webp'],['uTileT','data/tx/mat_tile.webp'],['uCobT','data/tx/t44.webp']]){const t=new THREE.TextureLoader().load(f);if(k.endsWith('T')||k==='uRelief'||k.startsWith('uPl'))t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;U[k].value=t}
 /* stages 2-4: floodlight is baked per corner into vI.w (see bake() in stages.js), so the live floods are few and have no place names in them */
 const sgl=(t,v)=>v===1?t.replace('vec3 dif=hemi(Nw),spc=vec3(0.);','if(vI.w<1.5&&((C_WALL&&(kind<.5&&vI.z>.5&&vI.z<1.5||kind>.5&&kind<2.5))||(C_STONE&&kind>3.5&&kind<4.5&&vI.z<.5)))emi+=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.74,.36):vec3(1.,.87,.68))*1.05;\n  vec3 dif=hemi(Nw),spc=vec3(0.);'):t.replace('p.z>1204.&&abs(p.x-14.)<101.?vec3(.95,.90,.80):vec3(1.,.80,.58)','vec3(1.,.90,.76)').replace(/step\(vP\.z,1060\.\)/g,'1.').replace('if(C_STONE||vP.z>1060.)floods','if(C_STONE)floods')
  .replace('if(vI.w>1.5&&vI.z<.5){','if(false){')
@@ -225,6 +226,9 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
  #if CLS==5
  uniform sampler2D uMap;
 #endif
+ #if CLS==0
+ uniform sampler2D uPlA,uPlB,uPlC,uTileT;
+ #endif
  uniform sampler2D uLeaf,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
@@ -251,7 +255,14 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
       dec=smoothstep(0.,.12,dy)*exp(-dy/len*1.8)*(1.-smoothstep(hw*.55,hw,abs(u-uc)))*runs;top=vI2.w;}
      gH=999.;fH=4.;sp=4.;}
     /* weathered plaster: large blotches, fine grain, rain streaks running down from the cornices and sills */
-    alb*=.78+.34*N2.b+.16*(N1.r-.5);
+    alb*=.84+.24*N2.b+.10*(N1.r-.5);
+ #if CLS==0
+    { /* (2026-12-23) the owner's three plasters, four metres a picture: ochre, brick red or cream after the paint of the house, every house at its own
+         place in the picture and some of them mirrored. The picture holds colour / mean, so the paint stays that of the house */
+     float hs=hash(vec2(sd*.37,sd*.11)),lp=log2(max(1.,256.*length(cameraPosition-vP)*uPxA));vec2 pq=vec2((u*(hs<.5?1.:-1.)+hs*37.)/4.2,y/4.2+hs*11.);
+     float rd=vC.r/max(vC.g,.01),bl=vC.b/max(vC.r,.01);vec3 pt=rd>1.62?texture2DLodEXT(uPlB,pq,lp).rgb:bl<.60?texture2DLodEXT(uPlA,pq,lp).rgb:texture2DLodEXT(uPlC,pq,lp).rgb;
+     alb*=mix(vec3(1.),pow(pt,vec3(2.2))/.45,.92);}
+ #endif
     float streak=smoothstep(.45,.9,nz(vec2(u*.9,y*.035)+sd).a)*smoothstep(top-9.,top-1.,y)*.28;
     alb*=1.-streak;alb*=1.-.55*dec;
     float h2=hash(vec2(floor(u/sp),floor((y-gH)/fH))+sd*.731);float fy=(y-gH)/fH,fi=floor(fy),ff=fract(fy),cu=fract(u/sp),ci=floor(u/sp);
@@ -271,7 +282,7 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
      alb*=1.-.55*st2;}
     { /* fallen plaster, brick underneath */
      float m=N5.b+.35*N5.g+.10*N1.r-.10*smoothstep(gH,gH+8.,y);
-     float hole=smoothstep(.905,.915,m)*step(vP.z,1060.),rim=smoothstep(.885,.905,m)*(1.-hole)*step(vP.z,1060.);
+     float hole=smoothstep(.955,.965,m)*step(vP.z,1060.),rim=smoothstep(.935,.955,m)*(1.-hole)*step(vP.z,1060.);
      vec2 bq=vec2(u/.25+step(.5,fract(y/.15))*.5,y/.075);float bh=hash(floor(bq)+sd*.11);
      float mort=max(1.-step(.10,fract(bq.y)),1.-step(.06,fract(bq.x)))*(1.-smoothstep(.15,.35,FWy/.075));
      vec3 brick=mix(vec3(.42,.20,.12),vec3(.55,.30,.18),bh)*(.8+.3*N1.r);brick=mix(brick,vec3(.45,.42,.38),mort*.8);
@@ -340,8 +351,14 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
      float band=step(.62,pq.y)*step(pq.y,.80)+step(.25,pq.y)*step(pq.y,.30)*step(.2,pq.x)*step(pq.x,.8);
      alb=mix(pcl,vec3(.08),band*.7)*(.55+.35*N1.r);gloss=.12;}}
    wetW=smoothstep(1.1+.5*N4.g,.2,y);alb*=1.-.35*wetW;gloss=.18+.35*wetW;
-  }else if(C_WALL&&kind<2.5){alb*=.7+.5*(wall?N1.r:nz(vP.xz*.35).r);
-   if(vI.z>.5){float aa=1.-smoothstep(.05,.2,FWu/.21);alb*=1.-.35*aa*smoothstep(.3,.5,abs(fract(u/.21)-.5)*2.);alb*=1.-.25*aa*step(.85,fract(dot(vP,vec3(0.,1.,0.))/.28+.5*step(.5,fract(u/.42))));gloss=.25;}
+  }else if(C_WALL&&kind<2.5){
+ #if CLS==0
+   if(vC.r>vC.b*1.7&&n.y>.12){ /* clay tiles: the owner's picture, 2.5 m wide, rows across the slope */
+    vec2 h=n.xz;float hl=length(h);vec2 dn=hl>.04?h/hl:vec2(1.,0.);vec2 q=vec2(dot(vP.xz,vec2(-dn.y,dn.x)),hl>.04?-vP.y/max(hl,.2):dot(vP.xz,dn))/2.5;q.y=-q.y;
+    vec3 tt=texture2DLodEXT(uTileT,vec2(q.x,-q.y),log2(max(1.,410.*length(cameraPosition-vP)*uPxA))).rgb;alb=pow(tt,vec3(2.2))*(.62+.5*N1.r)*vec3(.95,.92,.90);gloss=.22;}
+   else
+ #endif
+   alb*=.7+.5*(wall?N1.r:nz(vP.xz*.35).r);
   }else if(C_WALL&&kind<3.5){alb*=.8+.4*N1.g;gloss=.55;
   }else if(C_STONE&&kind<4.5){ /* marble: veining, soot in the hollows */
    alb*=.86+.18*N1.r-.12*smoothstep(.55,.85,N3.a);
@@ -510,7 +527,9 @@ let cityV;
 /* ============================ floor material: sampietrini road and travertine slabs, wet ============================ */
 function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},defines:cobble?{COBBLE:1}:{},
  vertexShader:`attribute float lat;varying vec3 vP;varying float vLat;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vLat=lat;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:COMMON+`uniform sampler2D uRefl;uniform mat4 uReflMat;uniform float uReflOn;varying vec3 vP;varying float vLat;
+ fragmentShader:COMMON+`uniform sampler2D uRefl,uCobT;uniform mat4 uReflMat;uniform float uReflOn;varying vec3 vP;varying float vLat;uniform float uTail;
+ float stripe(vec3 L,vec2 jit,float w0,float ln){vec2 c=cameraPosition.xz,d=L.xz-c;float D=length(d);d/=D;vec2 q=vP.xz+jit-c;float s=dot(q,d);if(s<.2||s>D||D>70.)return 0.;float e=abs(dot(q,vec2(-d.y,d.x)));
+  float sm=D*cameraPosition.y/(cameraPosition.y+L.y),w=w0*(.25+.75*s/D)+.008*s;float t=s<sm?(sm-s)/(sm*ln):(s-sm)/((D-sm)*.6+.05);return exp(-e*e/(w*w))*exp(-t*t)*(1.-smoothstep(45.,70.,D));}
  void main(){
   vec2 p=vP.xz;vec3 v=cameraPosition-vP;float dist=length(v);v/=dist;
   vec4 W1=nz(p*.021),W2=nz(p*.09),W3=nz(p*.31);
@@ -523,6 +542,8 @@ function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions
   float detail=1.-smoothstep(.12,.4,fw);gap*=detail;
   alb=vec3(.20,.20,.21)*(.65+.55*h)*(1.-.6*gap);alb=mix(alb,vec3(.15,.15,.16),1.-detail);
   bump=f*(1.-gap)*.55*detail;
+  {vec3 ct=pow(texture2D(uCobT,p/1.55).rgb,vec3(2.2)),cf=pow(texture2D(uCobT,p/1.55,5.).rgb,vec3(2.2));float l=dot(ct,vec3(.33));   /* the setts of the owner's own pack: colour and joints from the picture, 14 stones on 1.55 m */
+   alb=ct*vec3(.52,.50,.50)*(.8+.4*W3.r);gap=(1.-smoothstep(.05,.16,l))*detail;bump=vec2(dFdx(l),dFdy(l))*0.+f*(1.-gap)*.18*detail;}
  #else
   vec2 q=p/vec2(.9,.6);q.x+=step(.5,fract(q.y*.5))*.5;vec2 id=floor(q),f=fract(q);float h=hash(id);
   float fw=max(fwidth(q.x),fwidth(q.y));gap=(1.-smoothstep(.0,.04+fw,min(min(f.x,1.-f.x),min(f.y,1.-f.y))*.9))*(1.-smoothstep(.2,.6,fw));
@@ -539,15 +560,22 @@ function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions
   float near=clamp(1.-dist/28.,0.,1.);   /* fine relief only close up: far away it only shimmers */
   vec3 n=normalize(vec3((bump.x+(W3.g-.5)*.25)*(1.-pool)*near+rip.x*.05*pool*near,1.,(bump.y+(W3.b-.5)*.25)*(1.-pool)*near+rip.y*.05*pool*near));
   vec3 dif=hemi(n),spc=vec3(0.);lamps(vP,n,v,mix(.25,.9,pool),dif,spc,1.);
+  /* (2026-12-23) owner: on a wet road the lights' reflections are drawn out into long stripes towards the eye. Rough wet stone tilts to and fro, so a lamp
+     is mirrored not in one point but all along the line from its foot to the viewer */
+  vec3 stp=vec3(0.);{vec2 jit=(W3.gb-.5)*.20*(1.-.6*pool)+rip*.10;float brk=(.30+.70*wet)*(.50+.75*W3.r)*mix(1.,.45,gap);
+   vec3 sd3=vec3(uCarDir.z,0.,-uCarDir.x);
+   for(int k=0;k<4;k++){bool hd=k>1;float e=(k==0||k==2)?-1.:1.;vec3 L=uCarPos+uCarDir*(hd?2.25:-2.28)+sd3*e*(hd?.74:.70)+vec3(0.,hd?.62:.78,0.);if(dot(cameraPosition-L,uCarDir)*(hd?1.:-1.)>.3)stp+=(hd?vec3(1.,1.06,1.2)*2.2*uHead:vec3(1.7,.10,.05)*uTail)*stripe(L,jit,hd?.20:.17,.62);}
+   for(int i=0;i<10;i++){vec4 L=uLamps[i];if(L.w>.01)stp+=LAMP*L.w*.30*stripe(L.xyz,jit,.34,.38);}
+   stp*=brk;}
   /* contact shadow under the car: the floor right beneath it gets no sky light and no lamp glint */
   float under=carBox(vP,.45,vec2(.95,2.25));float occ=aoAt(vP)*(1.-.8*under);
-  vec3 col=alb*dif*occ+spc*occ*(.35+.65*wet);
+  vec3 col=alb*dif*occ+spc*occ*(.35+.65*wet)+stp*(1.-.75*under)*.42;
   /* reflection: half-resolution mirror image, nudged by the ripples, softened (more vertically, as on wet stone) */
   if(uReflOn>.5&&uMirror<.5){
    vec4 rc=uReflMat*vec4(vP,1.);vec2 ruv=rc.xy/rc.w;
    /* the image is only bent by smooth, slow, world-fixed undulation of the wet stone — no per-sett jitter */
    float fade=clamp(10./dist,0.,1.);ruv+=(W2.gb-.5)*.010*fade+rip*.0015*pool*fade;
-   float rough=mix(1.,.10,pool);vec2 b=vec2(.0018,.012)*(.2+rough);
+   float rough=mix(1.,.10,pool);vec2 b=vec2(.0016,.021)*(.16+rough);
    vec3 r=texture2D(uRefl,ruv).rgb*.20;
    r+=(texture2D(uRefl,ruv+b*.6).rgb+texture2D(uRefl,ruv-b*.6).rgb)*.17;
    r+=(texture2D(uRefl,ruv+b*1.4).rgb+texture2D(uRefl,ruv-b*1.4).rgb)*.12;
@@ -1183,7 +1211,7 @@ function bollard(x,z){loft(x,z,[[0,.15],[.08,.15],[.12,.11],[.62,.085],[.65,.115
    headlights are behind them (forward scattering), as real rain does. Widths below a pixel fade instead of flickering. */
 const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0,RAINN=TOUCH?6000:9000;
 const rainMat=new THREE.ShaderMaterial({uniforms:Object.assign({uVel:{value:V3(0,0,0)},uCam:{value:V3()},uWind:{value:V3(-1.1,0,.5)}},U),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
- vertexShader:COMMON+`attribute vec2 cn;attribute vec2 rd;uniform vec3 uVel,uCam,uWind;uniform vec2 uRes;varying vec2 vC;varying float a;
+ vertexShader:COMMON+`attribute vec2 cn;attribute vec4 rd;uniform vec3 uVel,uCam,uWind;uniform vec2 uRes;varying vec2 vC;varying float a;
  vec3 scatter(vec3 p,vec3 toEye){vec3 c=vec3(0.);
   for(int i=0;i<${NL};i++){vec3 l=p-uLamps[i].xyz;float d2=dot(l,l);if(d2>900.)continue;float g=max(dot(l*inversesqrt(d2),toEye),0.);
    c+=LAMP*uLamps[i].w*(.22+2.4*pow(g,5.))/(1.+d2*.12);}
@@ -1192,23 +1220,27 @@ const rainMat=new THREE.ShaderMaterial({uniforms:Object.assign({uVel:{value:V3(0
    float cone=smoothstep(.80,.95,dot(ld,normalize(uCarDir+vec3(0.,-.06,0.))));float g=max(dot(ld,toEye),0.);
    c+=HEAD*uHead*cone*(.15+2.2*pow(g,4.))*9./(1.+d*d*.05);}
   return c+vec3(.05,.055,.07)+uFlash*vec3(.5,.56,.7);}
- void main(){float spd=9.+3.*rd.y;vec3 fall=vec3(uWind.x,-spd,uWind.z);float t=uTime;
+ void main(){
+  /* (2026-12-23) owner: the drops were too regular, and glaring at speed. Every drop now has its own size (many fine, few heavy), speed, drift and
+     length; gusts thin the rain here and thicken it there; and the faster the car, the shorter the exposure and the fainter each streak */
+  float big=rd.x*rd.x*rd.x,spd=6.5+5.*rd.y+3.*big;float t=uTime;vec3 fall=vec3(uWind.x*(.55+.9*rd.z)+.9*(rd.w-.5),-spd,uWind.z*(.55+.9*rd.w)+.9*(rd.z-.5));
   vec3 p=position+fall*t;p.xz=mod(p.xz-uCam.xz+20.,40.)-20.+uCam.xz;p.y=mod(p.y-uCam.y+6.,24.)+uCam.y-6.;
-  vec3 rel=fall-uVel;vec3 tail=p-rel*(1./40.)*(.8+.4*rd.x);
+  float gust=texture2D(uNoise,p.xz*.021+vec2(uTime*.043,-uTime*.031)+p.y*.006).b;gust=smoothstep(.30,.66,gust+.35*(rd.z-.5));
+  vec3 rel=fall-uVel;float rv=length(rel),fast=smoothstep(6.,38.,length(uVel));vec3 tail=p-rel/rv*min(rv*(.016+.028*rd.z*rd.z+.008*big),mix(.55,.34,fast)*(.35+.9*rd.w));
   vec4 h=projectionMatrix*viewMatrix*vec4(p,1.),tt=projectionMatrix*viewMatrix*vec4(tail,1.);
   vec4 c=mix(h,tt,cn.y);
   vec2 sh=h.xy/max(h.w,.05),st=tt.xy/max(tt.w,.05);vec2 dir=normalize((sh-st)*uRes+1e-4);vec2 perp=vec2(-dir.y,dir.x);
-  float wpx=.010*(.6+.8*rd.x)/max(c.w,.1)*uRes.y*1.2;float wd=max(wpx,1.1);   /* pixel width; thinner than a pixel fades */
+  float wpx=.0074*(.7+2.6*big)/max(c.w,.1)*uRes.y*1.2;float wd=max(wpx,1.);   /* pixel width; thinner than a pixel fades */
   c.xy+=perp*cn.x*wd/uRes*c.w;
   float dist=c.w;vec3 toEye=normalize(uCam-p);
-  a=min(wpx/wd,1.)*(1.-smoothstep(14.,20.,dist))*smoothstep(1.2,3.,dist)*.9;
-  vec3 L=scatter(p,toEye);a*=min(dot(L,vec3(.33)),4.);
+  a=min(wpx/wd,1.)*(1.-smoothstep(14.,20.,dist))*smoothstep(1.2,mix(3.,6.,fast),dist)*(.35+1.25*rd.y*rd.y+.5*big)*gust*mix(2.9,.62,fast);
+  vec3 L=scatter(p,toEye);a*=min(dot(L,vec3(.33)),mix(3.2,1.3,fast));
   vC=cn;gl_Position=c;}`,
- fragmentShader:`uniform float uHdr;varying vec2 vC;varying float a;void main(){float x=vC.x;float across=exp(-x*x*2.5);float along=sin(3.14159*vC.y);
+ fragmentShader:`uniform float uHdr;varying vec2 vC;varying float a;void main(){float x=vC.x;float across=exp(-x*x*2.5);float along=vC.y*(1.-vC.y)*(1.-vC.y)*6.;
   gl_FragColor=vec4(vec3(.80,.86,.95)*a*across*along*uHdr,1.);}`});
-function makeRain(){const p=[],cn=[],rd=[],idx=[];for(let i=0;i<RAINN;i++){const x=rr(-20,20),y=rr(-6,18),z=rr(-20,20),r1=rnd(),r2=rnd();
-  for(const [cx,cy] of[[-1,0],[1,0],[1,1],[-1,1]]){p.push(x,y,z);cn.push(cx,cy);rd.push(r1,r2)}const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('cn',new THREE.Float32BufferAttribute(cn,2));g.setAttribute('rd',new THREE.Float32BufferAttribute(rd,2));g.setIndex(idx);
+function makeRain(){const p=[],cn=[],rd=[],idx=[];for(let i=0;i<RAINN;i++){const x=rr(-20,20),y=rr(-6,18),z=rr(-20,20),r1=rnd(),r2=rnd(),r3=rnd(),r4=rnd();
+  for(const [cx,cy] of[[-1,0],[1,0],[1,1],[-1,1]]){p.push(x,y,z);cn.push(cx,cy);rd.push(r1,r2,r3,r4)}const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('cn',new THREE.Float32BufferAttribute(cn,2));g.setAttribute('rd',new THREE.Float32BufferAttribute(rd,4));g.setIndex(idx);
  const m=new THREE.Mesh(g,rainMat);m.frustumCulled=false;m.renderOrder=5;return m}
 const splashMat=new THREE.ShaderMaterial({uniforms:Object.assign({uCam:{value:V3()}},U),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
  vertexShader:COMMON+`attribute vec2 sd;uniform vec3 uCam;varying float a;
@@ -1280,10 +1312,13 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
    float rs=0.;float asp=uRes.x/uRes.y;vec2 sn=st*2.-1.;
    vec2 sv=vec2((uFoc.x*uRV.x+sn.x*uRV.z)*asp,uFoc.y*uRV.y+sn.y*uRV.z);vec2 dir=normalize(sv+vec2(0.,-1e-4));vec2 prp=vec2(-dir.y,dir.x);
    vec2 pp=(st-.5)*vec2(asp,1.);float acr=dot(pp,prp),alo=-dot(pp,dir);
-   for(int k=0;k<3;k++){float fk=float(k);vec2 q=vec2(acr*(260.+fk*170.),alo*(5.+fk*3.)+uTime*(7.+fk*3.5));
-    float col=floor(q.x);float ph=hash(vec2(col,fk*7.1));float y=fract(q.y*.35+ph);
-    float streak=smoothstep(0.,.04,y)*(1.-smoothstep(.04,.22,y))*step(.62,hash(vec2(col,fk*3.3+1.)))*(1.-smoothstep(.15,.45,abs(fract(q.x)-.5)));
-    rs+=streak*(.55-.13*fk);}
+   float fast=smoothstep(8.,38.,length(uRV.xz));float crt=smoothstep(.32,.70,nz(pp*vec2(.42,.30)+vec2(uTime*.021,uTime*.05)).b);   /* curtains of thicker and thinner rain drifting past */
+   for(int k=0;k<3;k++){float fk=float(k);float x=acr*(205.+fk*150.)+3.2*nz(pp*(.35+.2*fk)+fk*.37).g+fk*17.;float col=floor(x),h1=hash(vec2(col,fk*7.1+2.)),h2=hash(vec2(col+31.,fk*3.3+1.));
+    float yy=alo*(1.5+2.6*h1+fk)+uTime*(2.1+2.4*h2+fk*.9)+h1*19.;float cell=floor(yy),y=fract(yy);float h3=hash(vec2(col*1.7+cell*13.1,fk+cell)),h4=hash(vec2(cell*3.1+col,fk*5.+7.));
+    float len=.05+.30*h4*h4,y0=h3*(1.-len),t=(y-y0)/len;float streak=step(0.,t)*step(t,1.)*(1.-t)*smoothstep(0.,.15,t)*step(.60,h4*.5+h2*.5+.14*crt)*(.25+1.1*h3*h3);
+    float cx=.28+.44*h4,wx=.10+.16*h1*h1;streak*=1.-smoothstep(wx*.4,wx,abs(fract(x)-cx));
+    rs+=streak*(.80-.18*fk);}
+   rs*=(.55+1.3*crt)*mix(1.25,.34,fast);
    c+=f.rgb/uHdr*rs*1.8;}
   vec2 o=st-.5;
   if(uGradeOn>.5){
@@ -1361,7 +1396,7 @@ function ends1(){const S=window.ROMA_BUILD(KIT()),E=S.E;E.popolo();S.posts([[-46
  const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=I1-30;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
  frontage(100,1193.5,178,1193.5,120,1206,ok);frontage(178,1193.5,178,1262,150,1230,ok);frontage(100,1218,144,1218,120,1206,ok);if(LMON||WLM){frontage(-50,1170,-50,1216,0,1195,ok);frontage(80,1170,80,1191,40,1180,ok)}else frontage(-62,1188,-62,1216,0,1203,ok);lampPost(100,1196);lampPost(132,1200);lampPost(148,1206);
  S.ENDS.push(...ENDS1);ENDS1=[];S.gables();S.E.portal(TB[0],1,{name:'TRAFORO DEI FORI'});S.E.tunnel(TB[0],TB[1])}
-const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,LMD,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
 function build(W_){
  if(SG===1){buildStreet();column();lmSwap(vittoriano,()=>lmPut('vittoriano',14,1216,Math.PI,VTL()));lmSwap(()=>squarePalace(-42,1,33,[.60,.42,.26],false),()=>lmPut('palvenezia',-42,1126,Math.PI/2,SQL(-42,1)));lmSwap(()=>squarePalace(72,-1,57,[.72,.55,.36],true),()=>lmPut('generali',72,1126,-Math.PI/2,SQL(72,-1)));squareGarden();closeSquares1();squareLamps();events1();ends1()}
  else window.ROMA_BUILD(KIT());
@@ -1575,6 +1610,7 @@ function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.
  carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
  U.uCarPos.value.set(car.x,0,car.z);U.uCarDir.value.set(Math.sin(car.h),0,Math.cos(car.h));
  const side=V3(Math.cos(car.h),0,-Math.sin(car.h));
+ {const q=input(),w=q.brake||q.hb?2.2:.8;U.uTail.value+=(w-U.uTail.value)*.25;for(const t of tail)t.material.opacity=Math.min(1,.55+.25*U.uTail.value)*HDR}
  for(let k=0;k<2;k++){const s=k?1:-1;tail[k].position.set(car.x-Math.sin(car.h)*2.35+side.x*.72*s,.82,car.z-Math.cos(car.h)*2.35+side.z*.72*s);headH[k].position.set(car.x+Math.sin(car.h)*2.3+side.x*.7*s,.72,car.z+Math.cos(car.h)*2.3+side.z*.7*s)}
  pickLamps();
  const dry=inTun(car.idx)&&inTun(Math.max(0,car.idx-4))&&inTun(Math.min(N-1,car.idx+2)),wet_=!!fxOn.rain&&!dry;if(dry)U.uFlash.value=0;rain.visible=splash.visible=wet_;for(const o of carRainPts)o.visible=wet_;carRainU.uSpd.value=Math.hypot(car.vx,car.vz);rainMat.uniforms.uVel.value.set(car.vx,0,car.vz);rainMat.uniforms.uCam.value.copy(camera.position);splashMat.uniforms.uCam.value.copy(camera.position);
