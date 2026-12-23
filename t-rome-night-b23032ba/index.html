@@ -62,10 +62,10 @@ canvas#c{display:block;width:100%;height:100%}
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
-<script>window.ROMA_V=16</script>
-<script src="pics.js?v=16"></script>
-<script src="events.js?v=16"></script>
-<script src="stages.js?v=16"></script>
+<script>window.ROMA_V=17</script>
+<script src="pics.js?v=17"></script>
+<script src="events.js?v=17"></script>
+<script src="stages.js?v=17"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1453,7 +1453,7 @@ const canData=typeof DecompressionStream!=='undefined'&&!QS.has('full');
 async function fetchData(sg){const q=await fetch('data/s'+sg+'.bin?v='+(window.ROMA_V||0));if(!q.ok)throw Error('data '+q.status);const b=await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),h=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));return {b:new Uint8Array(b),o:4+h,H,i:0}}
 function planes(D,bytes,w){const n=bytes/w,out=new Uint8Array(bytes),src=D.b,o=D.o;for(let p=0;p<w;p++)for(let i=0,j=o+p*n;i<n;i++)out[i*w+p]=src[j+i];D.o+=bytes;return out.buffer}
 /* the next mesh of a world out of its file; false when all are in */
-function feed(W){const D=W.D;if(D.i>=D.H.m.length){W.D=null;W.full=true;W.tris=D.H.tris;W.verts=D.H.verts;return false}if(D.H.grid&&!W.v.GRID.length)W.v.GRID=D.H.grid.map(gridOpen);const [k,n,ni,w32,tex]=D.H.m[D.i++],g=new THREE.BufferGeometry(),none=0;
+function feed(W){const D=W.D;if(D.i>=D.H.m.length){W.D=null;W.full=true;W.tris=D.H.tris;W.verts=D.H.verts;return false}if(D.H.grid&&!W.v.GRID.length)W.v.GRID=D.H.grid.map(gridOpen);if(D.H.crowd)W.crowd=D.H.crowd;const [k,n,ni,w32,tex]=D.H.m[D.i++],g=new THREE.BufferGeometry(),none=0;
  const undo=(a,w)=>{for(let i=w;i<a.length;i++)a[i]+=a[i-w];return a};
  const pq=undo(new Int32Array(planes(D,n*12,4)),3),ps=new Float32Array(n*3);for(let i=0;i<ps.length;i++)ps[i]=pq[i]/2048;g.setAttribute('position',new THREE.BufferAttribute(ps,3));
  g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(planes(D,n*4,1)),4,true));g.setAttribute('ck',new THREE.BufferAttribute(new Uint16Array(planes(D,n*8,2)),4,true));const fx=w=>{const q=undo(new Int32Array(planes(D,n*w*4,4)),w),o=new Float32Array(q.length);for(let i=0;i<o.length;i++)o[i]=q[i]/4096;return o};g.setAttribute('iw',new THREE.BufferAttribute(fx(2),2));g.setAttribute('inf2',new THREE.BufferAttribute(fx(4),4));
@@ -1514,7 +1514,7 @@ function build(W_){let S_;
  /* kerbs: travertine faces, and the iron bollards along the Corso */
  for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SQ[i])continue;
   box(CITY,c,t,STEP/2+.02,.06,0,.17,STONE,[1,0,0,0]);if((i-I0)%9===0&&!inTun(i)&&w>3.6&&(SG>1||P[i].z<1040))bollard(c.x+n.x*side*.4,c.z+n.z*side*.4)}
- if(!LIGHT){crowdPut();const s0=seed;skyline(S_);seed=s0}window.__crowd=[];
+ if(!LIGHT){window.__crowdAt=(window.__crowd||[]).map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]);crowdPut();const s0=seed;skyline(S_);seed=s0}window.__crowd=[];
  const aoT=new THREE.CanvasTexture(aoC);aoT.minFilter=THREE.LinearMipmapLinearFilter;W_.aoT=aoT;
  buildChunks();
  const rg=ribbonGeo(w=>w,w=>-w,.02,true);roadMesh=new THREE.Mesh(rg,roadMat);roadMesh.frustumCulled=false;root.add(roadMesh);
@@ -1708,7 +1708,55 @@ function updateMirror(){/* the road is the plane y = 0: put a camera below it, l
  U.uReflMat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)}
 let frameN=0,fpsT=0,fpsN=0,fps=60,last=performance.now(),autoT=0;
 let heroK=0,heroL=1;
-function renderFrame(dt){lampDt=dt;stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
+/* ============================ people who walk ============================
+   (2026-12-23) owner: do the people in Rome walk? A trial on the Corso: up to 26 passers-by round the car, on the pavements only. Their bodies and clips come from lm/walkers.bin
+   (tools/roma/walkers.py): bone matrices of every frame in a picture, two bones a corner, blended between two frames in the vertex shader, one draw per body. Clips, in rows of
+   the picture: walk 0-23, run 24-39, idle 40-51, walk with umbrella 52-75, idle with umbrella 76-87. A passer-by goes round those who stand still (the baked crowd), stops and turns
+   to the car when it comes fast and near, and runs out of its way when it is on the pavement. */
+const WK={on:false,L:[],free:0},WCL={walk:[0,24,.96],run:[24,16,.667],idle:[40,12,2.5],uwalk:[52,24,.96],uidle:[76,12,2.5]},WMAX=26;
+async function walkersLoad(){const q=await fetch('lm/walkers.bin?v='+(window.ROMA_V||0));if(!q.ok)return;const b=await q.arrayBuffer(),h=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));let o=4+h;const f=(C,k)=>{const a=new C(b,o,k);o+=k*4;return a};
+ const parts=H.p.map(p=>({p:f(Float32Array,p.nv*3),n:f(Float32Array,p.nv*3),u:f(Float32Array,p.nv*2),s:f(Float32Array,p.nv*4),i:f(Uint32Array,p.ni),h:p.h})),R=f(Float32Array,H.rows*10*H.bones*12),W4=H.bones*3,bt=new THREE.DataTexture(new Float32Array(R),W4,H.rows*10,THREE.RGBAFormat,THREE.FloatType);bt.minFilter=bt.magFilter=THREE.NearestFilter;bt.generateMipmaps=false;bt.needsUpdate=true;WK.H=H;
+ const base=lmMat('people',0),mk=(vs,map)=>{const m=base.clone();m.uniforms=Object.assign({},base.uniforms,{uBones:{value:bt}});if(map)m.uniforms.uMap={value:lmTexture(map)};else m.uniforms.uMap={value:(()=>{const t=new THREE.DataTexture(new Uint8Array([205,205,205,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t})()};m.defines=base.defines;m.vertexShader='varying vec3 vP,vN,vC;varying vec4 vI,vI2;attribute vec4 iA;'+vs;return m},
+  rot='vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);}';
+ const M=mk(`attribute vec4 iF;attribute vec4 sk;uniform highp sampler2D uBones;${rot}
+ mat4 bone(float b,float r){int x=int(b+.5)*3,y=int(r+.5);vec4 a=texelFetch(uBones,ivec2(x,y),0),c=texelFetch(uBones,ivec2(x+1,y),0),d=texelFetch(uBones,ivec2(x+2,y),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
+ void main(){mat4 m=(bone(sk.x,iF.x)*sk.z+bone(sk.y,iF.x)*sk.w)*(1.-iF.z)+(bone(sk.x,iF.y)*sk.z+bone(sk.y,iF.y)*sk.w)*iF.z;vec3 p=(m*vec4(position,1.)).xyz*iA.w,n=mat3(m)*normal;
+  vec4 w=vec4(ry(p,iA.z)+vec3(iA.x,.012,iA.y),1.);vP=w.xyz;vN=normalize(ry(n,iA.z));vC=vec3(.72*iF.w);vI=vec4(16.,0.,0.,0.);vI2=vec4(uv,1.,0.);gl_Position=projectionMatrix*viewMatrix*w;}`,'walkers');
+ WK.B=parts.map((p,k)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p.p,3));g.setAttribute('normal',new THREE.BufferAttribute(p.n,3));g.setAttribute('uv',new THREE.BufferAttribute(p.u,2));g.setAttribute('sk',new THREE.BufferAttribute(p.s,4));g.setIndex(new THREE.BufferAttribute(new Uint16Array(p.i),1));
+  const a=new THREE.InstancedBufferAttribute(new Float32Array(8*4),4),c=new THREE.InstancedBufferAttribute(new Float32Array(8*4),4);a.setUsage(THREE.DynamicDrawUsage);c.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iA',a);g.setAttribute('iF',c);g.instanceCount=0;const m=new THREE.Mesh(g,M);m.frustumCulled=false;scene.add(m);return {m,g,a,c,h:p.h,n:0}});
+ /* umbrellas: eight ribs, slightly scalloped, with stick and handle */
+ {const p=[],n=[],ix=[],N8=16,R5=5,r=.56;for(let j=0;j<=R5;j++)for(let i=0;i<=N8;i++){const a=i/N8*6.28319,t=j/R5,sc=1-(i%2?.045:0)*t*t,x=Math.sin(a)*r*t*sc,z=Math.cos(a)*r*t*sc,y=.30*Math.cos(t*1.28)-.09*(i%2?-.12:0)*t;p.push(x,y,z);const s=Math.sin(t*1.1);n.push(Math.sin(a)*s,Math.cos(t*1.1),Math.cos(a)*s)}for(let j=0;j<R5;j++)for(let i=0;i<N8;i++){const a=j*(N8+1)+i;ix.push(a,a+N8+1,a+1,a+1,a+N8+1,a+N8+2)}
+  const st=p.length/3;for(const y of[.36,-.92])for(let i=0;i<=5;i++){const a=i/5*6.28319;p.push(Math.sin(a)*.014,y,Math.cos(a)*.014);n.push(Math.sin(a),0,Math.cos(a))}for(let i=0;i<5;i++)ix.push(st+i,st+6+i,st+i+1,st+i+1,st+6+i,st+7+i);
+  const g=new THREE.InstancedBufferGeometry(),c=new Float32Array(p.length/3).fill(1);c.fill(0,st);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('cl',new THREE.BufferAttribute(c,1));g.setIndex(ix);const a=new THREE.InstancedBufferAttribute(new Float32Array(WMAX*4),4),b_=new THREE.InstancedBufferAttribute(new Float32Array(WMAX*4),4);a.setUsage(THREE.DynamicDrawUsage);b_.setUsage(THREE.DynamicDrawUsage);g.setAttribute('iA',a);g.setAttribute('iU',b_);g.instanceCount=0;
+  const m=new THREE.Mesh(g,mk(`attribute vec4 iU;attribute float cl;${rot}
+ void main(){vec3 p=position,n=normal;float t=-.13;p.yz=mat2(cos(t),sin(t),-sin(t),cos(t))*p.yz;n.yz=mat2(cos(t),sin(t),-sin(t),cos(t))*n.yz;p+=vec3(-.12,1.86+iA.w,.13);vec4 w=vec4(ry(p,iA.z)+vec3(iA.x,0.,iA.y),1.);vP=w.xyz;vN=normalize(ry(n,iA.z));vC=mix(vec3(.16),iU.rgb,cl);vI=vec4(16.,0.,0.,0.);vI2=vec4(.5,.5,1.,0.);gl_Position=projectionMatrix*viewMatrix*w;}`));m.frustumCulled=false;scene.add(m);WK.U={m,g,a,b:b_}}
+ WK.on=true}
+const wr=(a,b)=>a+(b-a)*Math.random();
+/* a pavement where people may walk: the Corso, not the squares nor the tunnel */
+const walkOk=i=>SG===1&&i>4&&i<N-6&&!SQ[i]&&!inTun(i)&&P[i].z>20&&P[i].z<1030;
+function walkerNew(w,first){const s=Math.random()<.5?1:-1;for(let k=0;k<14;k++){const d=first?wr(-25,95):wr(62,100),i=car.idx+Math.round(d);if(!walkOk(i))continue;const u=Math.random()<.74,run=!u&&Math.random()<.55,dir=Math.random()<.5?1:-1;
+  Object.assign(w,{live:true,i:i+Math.random(),side:s,dir,lat:dir>0?wr(1.0,1.45):wr(1.65,2.1),sp:(run?3.45:1.5)*wr(.80,1.12),um:u,run,body:w.k%10,sc:wr(.94,1.03),sh:wr(.8,1.1),ph:Math.random(),yaw:null,al:0,cl:null,mix:0,off:0,col:[[.42,.05,.05],[.05,.06,.08],[.07,.13,.30],[.40,.29,.06],[.11,.11,.12],[.06,.16,.10]][Math.random()*6|0]});w.home=w.lat;return}w.live=false}
+function walkStep(dt){if(!WK.on)return;if(SG!==1){if(WK.B[0].m.visible){for(const b of WK.B)b.m.visible=false;WK.U.m.visible=false}return}
+ if(!WK.L.length)for(let k=0;k<WMAX;k++){const w={k};WK.L.push(w);walkerNew(w,true)}for(const b of WK.B){b.n=0;b.m.visible=true}WK.U.m.visible=true;let nu=0;const v=Math.hypot(car.vx,car.vz),C=CUR&&CUR.crowd||window.__crowdAt||[];dt=Math.min(dt,.1);
+ for(const w of WK.L){if(!w.live||w.i<car.idx-22||w.i>car.idx+112||!walkOk(Math.floor(w.i))){walkerNew(w,false);if(!w.live)continue}
+  let a=Math.floor(w.i),t=w.i-a,n=NM[a],T0=T[a],hw=HW[a]+(HW[a+1]-HW[a])*t,cx=P[a].x+(P[a+1].x-P[a].x)*t,cz=P[a].z+(P[a+1].z-P[a].z)*t,x=cx+n.x*w.side*(hw+w.lat),z=cz+n.z*w.side*(hw+w.lat);
+  const dx=car.x-x,dz=car.z-z,d=Math.hypot(dx,dz),cl=d>1e-3?-(car.vx*dx+car.vz*dz)/d:0,cLat=((car.x-cx)*n.x+(car.z-cz)*n.z)*w.side-hw,onPave=cLat>-1.1&&cLat<4;
+  const flee=v>1&&(onPave&&d<Math.max(4.5,3+cl*1.25)&&(cl>0||d<3)||d<2.6),al=!flee&&!w.run&&cl>8&&d<13;w.al+=((al?1:0)-w.al)*Math.min(1,dt*(al?7:1.6));
+  /* those who stand still: go round them */
+  let want=w.home+w.al*.5;  let slow=1;for(const o of WK.L){if(o===w||!o.live||o.side!==w.side)continue;const s=(o.i-w.i)*STEP*w.dir,l=o.lat-w.lat;if(Math.abs(s)>2.6||Math.abs(l)>.62)continue;if(o.dir!==w.dir||s>0){want=w.lat+(l>0||l===0&&o.k>w.k?-.62:.62);if(want<.75||want>2.3)want=w.lat-(want-w.lat)*.7}if(o.dir===w.dir&&s>0&&s<1.5)slow=.55}
+  for(const [px,pz] of C){const ex=px-x,ez=pz-z,al_=(ex*T0.x+ez*T0.z)*w.dir;if(al_<-.5||al_>3.4)continue;const la=(ex*n.x+ez*n.z)*w.side+w.lat;if(Math.abs(la-want)<.72)want=la>1.55?la-.78:la+.78}
+  want=clamp(want,.75,2.3);let go=slow*w.dir*w.sp*(1-Math.min(1,w.al*1.25)),clip=w.run?'run':w.um?(w.al>.55?'uidle':'uwalk'):(w.al>.55?'idle':'walk');let face=Math.atan2(T0.x*w.dir,T0.z*w.dir);
+  if(flee){ /* aside, to whichever side of the car there is room: against the wall, or out into the road behind it */const r=cLat>w.lat-.9&&cLat>.35?-1:1;want=r<0?Math.min(cLat-1.9,-.3):2.45;const m=Math.abs(want-w.lat)>.15;go=0;clip=m?(w.um?'uwalk':'run'):(w.um?'uidle':'idle');w.fl=m;face=m?Math.atan2(n.x*w.side*r,n.z*w.side*r):Math.atan2(dx,dz)}else if(w.al>.05){const f=Math.atan2(dx,dz);let q=f-face;q=Math.atan2(Math.sin(q),Math.cos(q));face+=q*Math.min(1,w.al)*.8}
+  const l0=w.lat,vl=flee?4.2:w.lat<.7?1.4:.7;w.lat+=clamp(want-w.lat,-dt*vl,dt*vl);w.i=Math.min(N-3,Math.max(2,w.i+go*dt/STEP));if(Math.abs(go)>.3)face+=Math.atan2((w.lat-l0)/Math.max(dt,1e-3)*w.side,Math.abs(go))*.0;
+  /* never inside the car */if(d<1.5)w.lat=clamp(w.lat+(cLat>w.lat?-1:1)*(1.5-d),-2.2,2.5)
+  if(w.yaw===null)w.yaw=face;{let q=face-w.yaw;q=Math.atan2(Math.sin(q),Math.cos(q));w.yaw+=q*Math.min(1,dt*7)}
+  const K=WCL[clip],rate=clip==='idle'||clip==='uidle'?1:clamp((flee?4.2:Math.abs(go))/(clip==='run'?3.51:1.52),.35,2.4);w.ph=(w.ph+dt*rate/K[2])%1;
+  if(w.cl!==clip){if(w.cl){w.f0=w.row;w.bl=0}w.cl=clip}w.bl=w.bl==null?1:Math.min(1,w.bl+dt*4.5);const fr=w.ph*K[1],r0=K[0]+Math.floor(fr)%K[1],r1=K[0]+(Math.floor(fr)+1)%K[1];w.row=r0;
+  const b=WK.B[w.body],j=b.n++,R0=w.body*WK.H.rows;if(j>7)continue;b.a.setXYZW(j,x,z,w.yaw,w.sc);if(w.bl<1)b.c.setXYZW(j,R0+w.f0,R0+r0,w.bl*w.bl*(3-2*w.bl),w.sh);else b.c.setXYZW(j,R0+r0,R0+r1,fr-Math.floor(fr),w.sh);
+  if(w.um){const bob=clip==='uwalk'?.018*Math.cos(w.ph*12.566):0;WK.U.a.setXYZW(nu,x,z,w.yaw,b.h*w.sc-1.77+bob);WK.U.b.setXYZW(nu,w.col[0],w.col[1],w.col[2],1);nu++}}
+ for(const b of WK.B){b.g.instanceCount=Math.min(8,b.n);b.a.needsUpdate=b.c.needsUpdate=true;b.m.visible=b.n>0}WK.U.g.instanceCount=nu;WK.U.a.needsUpdate=WK.U.b.needsUpdate=true;WK.nu=nu}
+window.__wk=WK;window.__wkStep=walkStep;
+function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
  let d=car.h-camH;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;camH+=d*Math.min(1,dt*4.5);
@@ -1768,6 +1816,7 @@ setTimeout(async()=>{let D=null;if(canData)try{D=await fetchData(S0)}catch(e){co
  const cubeCam=new THREE.CubeCamera(.5,600,cubeRT);{const e=P[Math.min(N-1,START+40)];cubeCam.position.set(e.x,3,e.z);camera.position.copy(cubeCam.position)}pickLamps();U.uHdr.value=.55;rain.visible=splash.visible=false;scene.add(cubeCam);cubeCam.update(renderer,scene);U.uHdr.value=HDR;
  const pm=new THREE.PMREMGenerator(renderer);envRT=pm.fromCubemap(cubeRT.texture);
  carG.traverse(m=>{if(m.isMesh&&m.material){m.material.envMap=envRT.texture;m.material.needsUpdate=true}});
+ if(S0===1&&D)await walkersLoad().catch(e=>console.warn('walkers',e));
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
  requestAnimationFrame(tick);setTimeout(()=>prepare(S0+1),2500)},30);
 /* (2026-12-22) speed check on the player's own device: parks in front of the Vittoriano, draws every setting several times per screen
@@ -1787,7 +1836,7 @@ $('bBench').onclick=bench;if(location.hash==='#bench'){const w=setInterval(()=>{
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
 window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
 window.__tri=()=>{const I=renderer.info;I.autoReset=false;I.reset();renderFrame(1/60);const o=[I.render.calls,I.render.triangles];I.autoReset=true;return o};window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,verts:CUR.verts,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
-window.__car=car;window.__idx=nearestIdx;for(const [k,g] of Object.entries({__P:()=>P,__T:()=>T,__LAMPS:()=>LAMPS,__SE:()=>[START,FIN],__SG:()=>SG,__TN:()=>[TA,TB],__W:()=>WORLDS}))Object.defineProperty(window,k,{get:g});window.__chunks=()=>chunks;window.__step=(n,dt,inp)=>{let far=0,out=0;for(let k=0;k<n;k++){const x0=car.x,z0=car.z;step(dt,inp);const G=gridAt(car.x,car.z);if(!G){const p=P[car.idx],o=Math.hypot(car.x-p.x,car.z-p.z);if(o>HW[car.idx]+3)out++}const m=Math.hypot(car.x-x0,car.z-z0);if(m>1.6)far=Math.max(far,m)}return {x:+car.x.toFixed(1),z:+car.z.toFixed(1),v:+Math.hypot(car.vx,car.vz).toFixed(1),in:!!gridAt(car.x,car.z),blk:(g=>!!g&&gridHit(g,car.x,car.z))(gridAt(car.x,car.z)),far,out,idx:car.idx}};window.__grid=()=>GRID.map(gridPack);window.__feed=()=>{const W=WORLDS[SG+1];while(W&&W.D&&feed(W));return W&&W.full};window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
+window.__car=car;window.__idx=nearestIdx;for(const [k,g] of Object.entries({__P:()=>P,__T:()=>T,__LAMPS:()=>LAMPS,__SE:()=>[START,FIN],__SG:()=>SG,__TN:()=>[TA,TB],__NM:()=>NM,__HW:()=>HW,__W:()=>WORLDS}))Object.defineProperty(window,k,{get:g});window.__chunks=()=>chunks;window.__step=(n,dt,inp)=>{let far=0,out=0;for(let k=0;k<n;k++){const x0=car.x,z0=car.z;step(dt,inp);const G=gridAt(car.x,car.z);if(!G){const p=P[car.idx],o=Math.hypot(car.x-p.x,car.z-p.z);if(o>HW[car.idx]+3)out++}const m=Math.hypot(car.x-x0,car.z-z0);if(m>1.6)far=Math.max(far,m)}return {x:+car.x.toFixed(1),z:+car.z.toFixed(1),v:+Math.hypot(car.vx,car.vz).toFixed(1),in:!!gridAt(car.x,car.z),blk:(g=>!!g&&gridHit(g,car.x,car.z))(gridAt(car.x,car.z)),far,out,idx:car.idx}};window.__grid=()=>GRID.map(gridPack);window.__feed=()=>{const W=WORLDS[SG+1];while(W&&W.D&&feed(W));return W&&W.full};window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
 }
 </script>
 <!-- Grass, hedge and flowers: rendered from scanned plants of Poly Haven (polyhaven.com), CC0. -->
