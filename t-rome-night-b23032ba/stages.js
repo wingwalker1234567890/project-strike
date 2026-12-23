@@ -21,10 +21,10 @@ window.ROMA_CFG={
  hero:[[-275,811,170,.82],[-631,800,150,.82],[-860,885,110,.84]]},
 /* 4: along the Tiber, over Ponte Sant'Angelo straight at the castle, then the whole length of Via della Conciliazione facing St Peter's and into the square */
 4:{name:'台伯河到圣彼得',end:'圣彼得广场',
- cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-960,2150,8],[-960,2230,8],[-966,2288,7],[-986,2332,6],[-1018,2349,4.8],[-1055,2350,4.8],[-1100,2350,4.8],[-1125,2354,6],[-1146,2371,7.5],[-1155,2400,8],[-1156,2440,8],[-1167,2480,8],[-1197,2509,8],[-1245,2520,9],
-  [-1350,2520,10],[-1550,2520,10],[-1750,2520,10],[-1880,2520,9],[-1935,2518,8],[-1965,2508,8],[-2000,2503,8],[-2035,2509,8],[-2062,2518,8],[-2090,2520,9],[-2112,2520,9]],
- start:[-962,1600],fin:[-2084,2520],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1290,2520,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2520,'圣彼得广场','Piazza San Pietro']],
- sq:[[-2150,2385,-1888,2655]],hero:[[-1236,2350,240,.82],[-2163,2520,560,.80]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
+ cp:[[-966,1560,8],[-962,1620,8],[-972,1750,8],[-968,1950,8],[-958,2150,8],[-952,2220,8],[-938,2272,8],[-929,2305,8],[-932,2332,7.4],[-948,2347,6.6],[-972,2350,5.4],[-1018,2350,4.8],[-1055,2350,4.8],[-1100,2350,4.8],[-1125,2354,6],[-1146,2371,7.5],[-1155,2400,8],[-1156,2440,8],[-1167,2480,8],[-1197,2509,8],[-1245,2520,9],
+  [-1350,2520,10],[-1550,2520,10],[-1750,2520,10],[-1880,2520,9],[-1935,2518,8],[-1965,2508,8],[-2000,2503,8],[-2035,2509,8],[-2060,2517,8],[-2082,2519,8],[-2092,2520,8]],
+ start:[-962,1600],fin:[-2064,2518],cards:[[-960,2130,"圣天使桥与城堡","Castel Sant'Angelo"],[-1290,2520,'圣彼得大教堂','Basilica di San Pietro'],[-1890,2520,'圣彼得广场','Piazza San Pietro']],
+ sq:[[-980,2296,-906,2376],[-2116,2385,-1888,2655]],hero:[[-1236,2350,240,.82],[-2163,2520,560,.80]],open:[[-2000,2520,146]],openR:[[-1128,1400,-978,2750],[-1300,2262,-1100,2446],[-2420,2380,-2100,2660]],
  river:[-1108,-984]}
 };
 /* the roads between the stages (2026-12-22): [x, z, half width], with a tunnel from 'in' to 'out'. Real gaps, simplified: past the Vittoriano to the Fori;
@@ -34,14 +34,15 @@ window.ROMA_JOIN={
 2:{cp:[[152,2084,8],[135,2067,7],[127,2040,6.4],[126,2005,6.4],[119,1945,6.4],[90,1884,6.4],[42,1832,6.4],[8,1784,6.4],[-4,1738,6.4],[-22,1698,7],[-56,1652,7.5],[-92,1606,7.5],[-126,1558,7.5],[-154,1510,8]],in:[126,2005],out:[-4,1738]},
 3:{cp:[[-883,1124,7],[-897,1162,6.4],[-906,1225,6.4],[-934,1282,6.4],[-950,1330,6.4],[-942,1382,6.4],[-945,1436,6.4],[-957,1492,7],[-965,1530,8]],in:[-897,1162],out:[-945,1436]}};
 window.ROMA_BUILD=function(A){
-const {SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,HDR,inTun,TA,TB,I0,I1,treePine,treeCypress,treePlane,card,ff}=A;
+const {SG,C,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,STEP,SW,rnd,rr,aoLine,aoBlob,flush,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene,lampPost,halo,frontage,HDR,inTun,TA,TB,I0,I1,lmSwap,lmPut,lmOn,bollard,treePine,treeCypress,treePlane,card,ff}=A;
 const PI=Math.PI,TAU=PI*2,UP=V3(0,1,0);
 const TRAV=[.76,.70,.58],MAR=[.86,.84,.80],BRICK=[.46,.29,.20],GRAN=[.44,.40,.38],IRON=[.06,.06,.065],BRONZE=[.30,.26,.17],DARK=[.05,.045,.04],TILE=[.36,.17,.10],LEAF=[.075,.12,.045],PINE=[.05,.095,.04],GRASS=[.085,.125,.05],LEAD=[.30,.33,.35];
 /* ---------- floodlight worked out per corner while building (no cost per frame, so any number of floods) ----------
    sign of inf.w: + ivory light, - amber light */
 const sh=(c,a,b)=>{const k=rr(a,b);return c.map(v=>v*k)};
 const vN=()=>CITY.pos.length/3;
-function bake(v0,L,amber,gain=1,amb=.03,sel){const p=CITY.pos,n=CITY.nrm,F=CITY.inf,e=vN();
+let REC=null;   // while a hand-built landmark is run only for its lights
+function bake(v0,L,amber,gain=1,amb=.03,sel){if(REC){REC.push({L,amber,gain,amb,sel});return}const p=CITY.pos,n=CITY.nrm,F=CITY.inf,e=vN();
  for(let v=v0;v<e;v++){const k=Math.round(F[v*4]),z=F[v*4+2];if(!(k===1||k===2||k===9||k===15||k===0&&z<1.5||k===4&&z<3.5))continue;if(sel&&!sel(p[v*3],p[v*3+1],p[v*3+2]))continue;let f=0;
   for(const l of L){const dx=l[0]-p[v*3],dy=l[1]-p[v*3+1],dz=l[2]-p[v*3+2],d2=dx*dx+dy*dy+dz*dz+.01,r=l[4]||.02;if(d2>(l[5]||16000))continue;const nl=(dx*n[v*3]+dy*n[v*3+1]+dz*n[v*3+2])/Math.sqrt(d2);if(nl>0)f+=Math.min(l[3]/(1+d2*r),1.6)*nl}
   f=(f*gain+amb);f=f/(1+.4*f);F[v*4+3]=(amber?-1:1)*Math.min(1.45,f*.75)}}
@@ -265,16 +266,26 @@ function palatine(x0,x1,z){ /* the great brick arches of the imperial palaces ov
 function fao(x,z){const v0=vN(),f=frame(x,z,PI),W=112,H=31,c=[.84,.82,.76];f.bx(-W/2,W/2,5.5,H,-16,0,c,1,0,6);f.bx(-W/2+3,W/2-3,0,5.5,-14,-3,[.10,.10,.11],3);for(let k=0;k<=28;k++)f.bx(-W/2+.4+k*(W-.8)/28-.35,-W/2+.4+k*(W-.8)/28+.35,0,5.5,-1.2,-.3,c,1);
  for(let r=0;r<7;r++){const y=6.7+r*3.45;for(let k=0;k<28;k++){const a=-W/2+.8+k*(W-1.6)/28;glass(f,a+.35,a+3.6,y,y+2.1,.03,rnd()<.2);f.bx(a+3.6,a+4.3,y-.1,y+2.2,0,.35,c,1)}f.bx(-W/2,W/2,y+2.3,y+2.55,0,.55,c,1);f.bx(-W/2,W/2,y-.3,y-.05,0,.45,c,1)}f.bx(-W/2-.3,W/2+.3,H,H+.5,-16.3,.9,c,1);f.bx(-W/2+8,W/2-8,H+.5,H+3.6,-13,-4,c.map(v=>v*.85),1);
  for(let k=0;k<9;k++)f.column(-32+k*8,14,0,11,.10,[.6,.6,.6],{nobase:1,cap:0,n:5});const L=[];for(let k=0;k<13;k++)L.push([...f.w(-W/2+5+k*8.6,.6,9).toArray(),2.4,.008,2600]);bake(v0,L,false,.75,.05);flush()}
+/* the owner's model instead of the hand-built one, lit by the same lamps */
+function model(old,name,x,z,ry,o={}){lmSwap(()=>{REC=[];try{old()}finally{MR=REC;REC=null}},()=>{for(const n of [].concat(name))lmPut(n,x,z,ry,o.recs?o.recs.concat(o.only?[]:MR):MR,o)})}
+let MR=[];
+/* a row of iron posts: where a square opens on to something that is not part of the drive, one can see why the car stops */
+function posts(l){for(let k=0;k<l.length-1;k++){const [a,b]=l[k],[c,d]=l[k+1],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/2));for(let i=0;i<=n;i++)bollard(a+(c-a)*i/n,b+(d-b)*i/n)}}
+/* lamps in the ground round a building: W wide, front line at local z 0, D deep */
+function ringL(x,z,ry,W,D,o={}){const f=frame(x,z,ry),L=[],k=o.k||2.5,r=o.r||.009;for(let a=-W/2;a<=W/2+.1;a+=W/Math.max(1,Math.round(W/8)))L.push([...f.w(a,.5,6).toArray(),k,r,2400]);for(const e of[-1,1])for(let d=4;d<D;d+=11)L.push([...f.w(e*(W/2+5),.5,-d).toArray(),k*.8,r,1500]);return [{L,amber:o.amber!==false,gain:o.gain||1,amb:.03}]}
+const lone=(name,x,z,ry,W,D,o={})=>{if(lmOn()){lmPut(name,x,z,ry,ringL(x,z,ry,W,D,o),o);aoBlob(x,z-0,Math.max(W,D)*.6,.35)}};
 function stage2(){
  lawn(100,870,1400,1488);lawn(100,850,1700,1960);lawn(60,1000,2125,2300);lawn(100,1010,1965,2010);lawn(60,680,2010,2062);
  for(const x of[240,320,410,500])lawn(x,x+60,1590,1690);
  trajanColumn(168,1470);size('图拉真纪念柱',0);trajanMarkets(268,1462);flush();forumAugustus(395,1470);flush();
  /* Forum valley, south of the road */
- {const v0=vN();const f=frame(300,1610,PI);for(const xx of[-4.4,0,4.4])f.column(xx,0,2.6,14.5,.85,MAR,{fl:14});f.bx(-6,6,17.1,19.3,-1.2,1.2,MAR,4);f.bx(-12,12,0,2.6,-9,6,TRAV,1);   /* three columns of Castor and Pollux */
+ if(!lmOn()){const v0=vN();const f=frame(300,1610,PI);for(const xx of[-4.4,0,4.4])f.column(xx,0,2.6,14.5,.85,MAR,{fl:14});f.bx(-6,6,17.1,19.3,-1.2,1.2,MAR,4);f.bx(-12,12,0,2.6,-9,6,TRAV,1);   /* three columns of Castor and Pollux */
   const g=frame(205,1605,PI*.92);for(let k=0;k<6;k++)g.column(-10+k*4,6,4,11.5,.75,GRAN);for(const e of[-10,10])g.column(e,2,4,11.5,.75,GRAN);g.bx(-11.4,11.4,15.5,17.8,4.8,7.2,MAR,4);g.bx(-13,13,0,4,-12,8,TRAV,1);g.prism(-11.4,-2,17.8,3,4.8,7.2);   /* Saturn, eight columns */
   bake(v0,[[300,1,1588,4,.006],[290,3,1604,2.4,.02],[308,3,1604,2.4,.02],[205,1,1583,4,.006],[192,1,1590,3,.01],[216,1,1590,3,.01]],false,1.05);aoBlob(300,1610,12,.4)}
- ruinRow(430,1612,.1,9,4.6,8,.5,GRAN);ruinRow(470,1650,.05,8,4.6,7,.5);rubble(380,1625,60,60);rubble(560,1640,40,30);{const v0=vN();ruinRow(560,1622,.2,7,5,9,.6);bake(v0,[[550,.6,1606,3,.01],[572,.6,1610,3,.01]],false)}
- flush();maxentius(715,1662);flush();colosseum(965,1660);constantine(860,1779);
+ if(!lmOn()){ruinRow(430,1612,.1,9,4.6,8,.5,GRAN);ruinRow(470,1650,.05,8,4.6,7,.5);rubble(380,1625,60,60);rubble(560,1640,40,30);{const v0=vN();ruinRow(560,1622,.2,7,5,9,.6);bake(v0,[[550,.6,1606,3,.01],[572,.6,1610,3,.01]],false)}}else{rubble(400,1650,40,40);rubble(520,1650,30,24);ruinRow(640,1640,.1,7,4.6,8,.5,GRAN)}
+ flush();const MO=lmOn();model(()=>maxentius(715,1662),'maxentius',715,1662,PI);flush();model(()=>colosseum(965,1660),'colosseum',965,1660,0);model(()=>constantine(860,1779),'arch',860,1779,PI/2,{gain:.85});
+ /* the Forum, south of the road, with the owner's temples and arches (their places here are simplified) */
+ if(MO){lone('severus',262,1578,PI,26,13,{gain:.9});lone('saturn',205,1580,PI*.95,31,23,{amber:false});lone('curia',345,1574,PI,21,26);lone('faustina',560,1604,PI,22,39);lone('castor',455,1600,PI*1.04,29,24,{amber:false});lone('titus',792,1700,PI*.5,10,15,{gain:.9})}flush();
  palatine(330,690,1962);
  {const v0=vN(),f=frame(420,1770,0);brickArches(f,-150,16,10,0,12,6);brickArches(f,-100,10,10,12,9,5);const L=[];for(let k=0;k<16;k++)L.push([...f.w(-145+k*10,2,-2).toArray(),1.6,.03,400]);bake(v0,L,true)}
  /* the Circus: the long bank of seats, remains of the spina, the medieval tower at the curve */
@@ -337,7 +348,8 @@ function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front fac
  for(let k=0;k<12;k++){const a=k/12*TAU;if(Math.cos(a)<.75)L.push([X+Math.cos(a)*36,1,Z+Math.sin(a)*36,2.6,.008,1500])}for(const e of[-14,14])L.push([...f.w(e,31.5,31).toArray(),2.6,.012,1500]);
  bake(v0,K,true,1.25,.03);bake(v0,L,false,.85,.015,(x,y,z)=>!inside(x,y,z));
  for(const e of[-11,-3.6,3.6,11]){const q=f.w(e,0,47.6);LAMPS.push(V3(q.x-4,9.5,q.z));box(CITY,V3(q.x-4,0,q.z),V3(1,0,0),.18,.18,9.2,9.8,[0,0,0],[5,0,0,0])}
- {const v1=vN();obelisk(-603,817,4.6,6.3,.75);loft(-603,817,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-603,0,817),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-603,-603,817,817,1.05,4.5);bake(v1,[[-599,1.3,814,2.4,.03],[-606,1.3,820,2.4,.03]],false)}flush()}
+ flush()}
+function rotonda(){{const v1=vN();obelisk(-603,817,4.6,6.3,.75);loft(-603,817,[[0,5.6],[.4,5.6],[.4,5],[1.2,5.2],[1.4,5],[1.35,4.6],[.9,4.5]],24,MAR);box(CITY,V3(-603,0,817),V3(1,0,0),1.7,1.7,0,4.6,MAR,[4,0,0,0]);water(-603,-603,817,817,1.05,4.5);bake(v1,[[-599,1.3,814,2.4,.03],[-606,1.3,820,2.4,.03]],false)}flush()}
 function fountain(x,z,R,fig,sc){const v0=vN();loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.9,R+.4],[1.05,R+.4],[1.05,R-.1],[.5,R-.2]],32,MAR);water(x,x,z,z,.8,R-.15);
  for(let k=0;k<9;k++)putGeo(ICO,x+rr(-1.4,1.4),rr(.6,1.6),z+rr(-1.4,1.4),rnd()*6,rr(.6,1.4),rr(.5,1),rr(.6,1.3),TRAV,1);sculpt(fig,x,1.9,z,rnd()*6,sc,MAR,4);for(let k=0;k<6;k++){const a=k/6*TAU;sculpt(k%2?'river':'manL',x+Math.sin(a)*R*.62,.85,z+Math.cos(a)*R*.62,a,k%2?.8:.85,MAR,4)}bake(v0,[[x+R*.7,.9,z,2.2,.04],[x-R*.7,.9,z+1,2.2,.04],[x,.9,z-R*.7,2,.04]],false);aoBlob(x,z,R+1,.4)}
 function fourRivers(x,z){const v0=vN(),R=11;loft(x,z,[[0,R+.9],[.35,R+.9],[.35,R+.3],[.8,R+.35],[.95,R+.35],[.95,R-.1],[.4,R-.2]],40,MAR);water(x,x,z,z,.75,R-.15);
@@ -356,8 +368,8 @@ function agnese(){const f=frame(-869,885,PI/2),v0=vN();   /* Sant'Agnese in Agon
  dome(c.x,c.z,36.2,10.4,12.5,LEAD,2,16);loft(c.x,c.z,[[48.4,2.4],[49,2.4],[49.1,1.7],[53,1.7],[53.4,2.3],[54,1.8],[56.6,.3],[59.5,.12]],12,MAR);
  size('圣阿涅塞教堂',v0);const L=[];for(const a of[-15,-7,0,7,15])L.push([...f.w(a,1,13).toArray(),3.2,.007,2800]);L.push([...f.w(-9,23,3).toArray(),2.4,.012,1500],[...f.w(9,23,3).toArray(),2.4,.012,1500],[...f.w(0,37,-1).toArray(),2.2,.02,1200],[...f.w(-15.6,23,-3.5).toArray(),1.4,.06,200],[...f.w(15.6,23,-3.5).toArray(),1.4,.06,200]);bake(v0,L,false,1.05,.05);flush()}
 function stage3(){
- trevi();pantheon();
- for(const [x,z] of[[-289,841.6],[-287.8,841.9],[-281,841.5],[-270,841.7],[-268.9,841.4],[-262,842],[-257,843],[-251,832],[-250.6,826],[-301,834],[-300.6,829],[-256,860],[-255,861.4],[-294,884]])if(!nearRoad(x,z,.6))person(x,z,Math.atan2(-275-x,815-z));
+ model(trevi,'trevi',-275,832,0);model(pantheon,'pantheon',-627,800,PI/2);rotonda();
+ for(const [x,z] of[[-289,841.6],[-287.8,841.9],[-281,841.5],[-270,841.7],[-268.9,841.4],[-262,842],[-257,843],[-251,832],[-250.6,826],[-301,834],[-300.6,829],[-256,860],[-255,861.4],[-294,884]])if(!nearRoad(x,z,2.2))person(x,z,Math.atan2(-275-x,815-z));
  for(const [x,z] of[[-627.5,787],[-626.6,788.2],[-627,797],[-626,806],[-627.2,807.2],[-634,794],[-635,803],[-641,799],[-641.4,801],[-625,813],[-613,814],[-592,824],[-580,820],[-578,781],[-637,787]])if(!nearRoad(x,z,.6))person(x,z);flush();
  RECT.push([-275,803,1,0,25,9],[-680,800,1,0,29,29],[-647,800,1,0,18,17],[-883,885,0,1,21.5,14]);
  const row=(...l)=>frontage(...l,q=>clear(q,SW-.35)&&free(q),(q,t)=>{RECT.push(q);ENDS.push([q,t]);tick()});
@@ -367,7 +379,7 @@ function stage3(){
  row(-570,772,-570,830,-600,800);row(-645,830,-570,830,-600,800);row(-645,772,-570,772,-600,800);row(-633,818,-633,830,-600,800);row(-633,772,-633,782.5,-600,800);
  /* Piazza Navona: the long shape of Domitian's stadium; the road winds between the three fountains */
  row(-812,756,-812,1006,-840,880);row(-868,756,-868,1006,-840,880);row(-868,756,-812,756,-840,880);row(-868,1006,-812,1006,-840,880);
- agnese();fourRivers(-843,885);fountain(-841,960+1,5.4,'man',1.3);fountain(-840,806,5.4,'man',1.3);
+ model(agnese,'agnese',-868,885,PI/2);model(()=>fourRivers(-843,885),'fiumi',-843,885,0,{cell:200});fountain(-841,960+1,5.4,'man',1.3);fountain(-840,806,5.4,'man',1.3);
  for(const z of[770,800,832,862,910,940,970,996])for(const x of[-864.5,-815.5])if(!nearRoad(x,z,.8)&&!(x<-860&&z>861&&z<911))lampPost(x,z);
  for(const [x,z] of[[-299,846],[-251,846],[-251,878],[-296,880],[-574,776],[-574,826],[-624,826],[-592,776]])if(!nearRoad(x,z,.6))lampPost(x,z);
  for(let k=0;k<22;k++){const x=rr(-865,-815),z=rr(765,1000);if(!nearRoad(x,z,1)&&Math.hypot(x+843,z-885)>13&&Math.hypot(x+841,z-961)>7&&Math.hypot(x+840,z-806)>7)person(x,z)}flush();
@@ -383,8 +395,8 @@ function bridge(){const v0=vN(),z=2350,x0=-1108,x1=-984,hw=4.8+SW+.35,n=5,bw=(x1
   for(let k=0;k<n*4;k++){const a=x0+k*bw/4;if(k%2)continue;}
   const X=V3(1,0,0);box(CITY,V3((x0+x1)/2,0,z+e*hw),X,(x1-x0)/2,.28,.17,.45,MAR,[4,0,0,0]);box(CITY,V3((x0+x1)/2,0,z+e*hw),X,(x1-x0)/2,.3,1.15,1.35,MAR,[4,0,0,0]);for(let x=x0+.6;x<x1;x+=1.1)box(CITY,V3(x,0,z+e*hw),X,.13,.13,.45,1.15,MAR,[4,0,0,0]);
   /* Bernini's ten angels, five a side */
-  for(let k=0;k<5;k++){const x=x0+bw*(k+.5)+0,zz=z+e*(hw+.35);box(CITY,V3(x,0,zz),X,1.05,1.05,.17,3.1,MAR,[4,0,0,0]);box(CITY,V3(x,0,zz),X,1.25,1.25,3.1,3.4,MAR,[4,0,0,0]);const yaw=e>0?PI:0;putGeo(SPH,x,3.8,zz,0,1,.6,1,MAR,4);sculpt(k%2?'woman':'woman2',x,4.0,zz,yaw,1.95,MAR,4,k%2>0);
-   for(const s of[-1,1]){putGeo(SPH,x+s*.62,6.75,zz+e*.5,yaw,.36,1.15,.12,MAR,4,0,s*-.42*(e>0?-1:1));putGeo(SPH,x+s*.78,6.1,zz+e*.55,yaw,.26,.95,.1,MAR,4,0,s*-.2*(e>0?-1:1))}
+  for(let k=0;k<5;k++){const x=x0+bw*(k+.5)+0,zz=z+e*(hw+.35);if(!lmOn()||k%4){box(CITY,V3(x,0,zz),X,1.05,1.05,.17,3.1,MAR,[4,0,0,0]);box(CITY,V3(x,0,zz),X,1.25,1.25,3.1,3.4,MAR,[4,0,0,0])}const yaw=e>0?PI:0;if(lmOn()){const q=k%4===0?0:1+(k+(e>0?1:0))%3,R=[{L:[[x-2.2,3.2,z+e*(hw-3.6),2.4,.05,300],[x+2.2,3.6,z+e*(hw-3.4),1.9,.05,300],[x,9,z+e*(hw-3),1.4,.04,300]],amber:false,gain:1,amb:.05}];lmPut('angel'+q,x,zz,e*PI/2,R,{y:q?3.4:.17,s:q?1:1.12,cell:300})}else{putGeo(SPH,x,3.8,zz,0,1,.6,1,MAR,4);sculpt(k%2?'woman':'woman2',x,4.0,zz,yaw,1.95,MAR,4,k%2>0)}
+   if(!lmOn())for(const s of[-1,1]){putGeo(SPH,x+s*.62,6.75,zz+e*.5,yaw,.36,1.15,.12,MAR,4,0,s*-.42*(e>0?-1:1));putGeo(SPH,x+s*.78,6.1,zz+e*.55,yaw,.26,.95,.1,MAR,4,0,s*-.2*(e>0?-1:1))}
    L.push([x-1.6,.8,z+e*(hw-2.6),1.9,.05,300],[x+1.8,.8,z+e*(hw-2.4),1.4,.05,300]);L.push([x,-7.4,z+e*(hw+5),2.4,.02,500])}
   for(let k=0;k<=5;k++)lampPost(x0+k*bw+(k===0?1:k===5?-1:0),z+e*(hw-1.1))}
  size('圣天使桥',v0);bake(v0,L,false,1.05,.05);flush()}
@@ -453,13 +465,15 @@ function river(){const [x0,x1]=C.river;const m=water(x0,x1,1380,2800,-7.6);const
  /* the next bridge upstream, seen from the riverside */
  {const v1=vN();for(const e of[-1,1]){const mm=(s,d)=>V3(x0+(e>0?s:3-s)*(x1-x0)/3,0,1985+e*(8+d));arcade(mm,3,-9,.4,{col:TRAV,dep:8,open:.84,top:-1.2,back:0,nA:12,ring:.6,flat:.5});band(mm,3,.4,1.5,-.5,.1,TRAV)}const l=[];for(let k=0;k<4;k++)for(const e of[-1,1])l.push([x0+k*(x1-x0)/3,-6.6,1985+e*16,3,.01,700]);bake(v1,l,true);
   quad(CITY,V3(x0,.4,1977),V3(x1,.4,1977),V3(x1,.4,1993),V3(x0,.4,1993),UP,TRAV,[1,0,0,0],[0,0,1,0]);for(let k=1;k<4;k++)for(const e of[-7,7])lampPost(x0+k*(x1-x0)/4,1985+e)}flush()}
-function stage4(){RECT.push([-1236,2350,1,0,57,57]);events4();river();bridge();castle();
- const a=idx(-966,1540),r1=idx(-975,2310),c0=idx(-1262,2520),c1=idx(-1855,2520);
- streets((i,s)=>{const n=NM[i];if(i<r1)return P[i].x+n.x*s*20>P[i].x;if(i<c0||i>c1)return false;return true},i=>i>=c0?11:0,(i,s)=>i<r1?'umb':((i*7+s)%13===0?'':'raz'));
+function stage4(){RECT.push([-1236,2350,1,0,57,57]);events4();river();bridge();model(castle,'castle',-1236,2350,PI/2);
+ const a=idx(-966,1540),r1=idx(-940,2268),c0=idx(-1262,2520),c1=idx(-1855,2520);
+ streets((i,s)=>{const n=NM[i];if(i<r1)return P[i].x+n.x*s*20>P[i].x;if(i>c1)return false;if(i<c0)return P[i].z>2425;return true},i=>i>=c0?11:0,(i,s)=>i<r1||i<c0?'umb':((i*7+s)%13===0?'':'raz'));
  /* Via della Conciliazione: the rows of obelisk lamps */
  for(let i=idx(-1275,2520);i<idx(-1850,2520);i+=9)for(const s of[1,-1]){const x=P[i].x+NM[i].x*s*(HW[i]+1.3),z=P[i].z+NM[i].z*s*(HW[i]+1.3);box(CITY,V3(x,0,z),V3(1,0,0),.65,.65,0,1.4,TRAV,[1,0,0,0]);loft(x,z,[[1.4,.5],[6.6,.3],[7.2,.02]],4,TRAV,1);box(CITY,V3(x,0,z),V3(1,0,0),.2,.2,5.2,5.8,[0,0,0],[5,0,0,0]);LAMPS.push(V3(x,5.5,z))}
- roadLamps(idx(-1125,2354),c0-4,26);
- gables();stPeter();backdrop((i,s,x,z)=>{if(i<r1)return x>-930;if(i<c0+2||i>c1-10)return false;return x>-1880&&!(x>-1300&&z<2450)},2,i=>i<r1);
+ /* Piazza di Ponte Sant'Angelo */
+ {const ok=q=>clear(q,SW-.35)&&free(q),dn=(q,t)=>{RECT.push(q);ENDS.push([q,t]);tick()};frontage(-908,2288,-908,2378,-940,2330,ok,dn);frontage(-982,2374,-908,2374,-940,2330,ok,dn);for(const [x,z] of[[-974,2368],[-950,2368],[-918,2318],[-918,2350],[-972,2330]])if(!nearRoad(x,z,.8))lampPost(x,z);for(let k=0;k<6;k++){const x=rr(-970,-915),z=rr(2355,2370);if(!nearRoad(x,z,1))person(x,z)}flush()}
+ roadLamps(idx(-1125,2354),c0-4,20);roadLamps(idx(-957,2170),idx(-934,2285),24);
+ gables();model(stPeter,['colonnade','peter'],-2000,2520,PI/2,{cell:90,recs:(()=>{const f=frame(-2000,2520,PI/2),L=[],D=[];for(let k=-5;k<=5;k++)L.push([...f.w(k*11,1,-100).toArray(),3.8,.0035,6500],[...f.w(k*11,33,-104).toArray(),2,.012,1500]);for(let k=0;k<14;k++){const a=k/14*TAU;D.push([...f.w(Math.sin(a)*40,46,-315+Math.cos(a)*40).toArray(),3.4,.005,3600],[...f.w(Math.sin(a)*36,78,-315+Math.cos(a)*36).toArray(),3,.006,3000])}for(let k=0;k<26;k++){const a=k/26*TAU;D.push([...f.w(Math.sin(a)*88,.6,Math.cos(a)*78).toArray(),2.4,.012,1300])}return [{L,amber:false,gain:1.35,amb:.05},{L:D,amber:false,gain:1.25,amb:.03}]})()});for(const e of[-1,1])posts([[-1926,2520+e*46],[-1902,2520+e*52],[-1884,2520+e*52]]);if(lmOn()){ /* the body of the church between front and dome, which the model leaves out */const v0=vN(),f=frame(-2000,2520,PI/2),c=[.60,.55,.46];f.bx(-46,46,0,45,-196,-150,c,1,0,6);f.bx(-31,31,0,46.5,-292,-196,c,1,0,6);f.bx(-68,68,0,45,-346,-286,c,1,0,6);for(const e of[-1,1])for(let k=0;k<9;k++)f.bx(e*46-.7,e*46+.7,0,42,-192+k*5,-190+k*5,MAR,4);f.bx(-69,69,44,46,-347,-285,MAR,4);f.bx(-47,47,44,46,-196,-150,MAR,4);const l=[];for(const e of[-1,1])for(let k=0;k<12;k++)l.push([...f.w(e*(k<4?56:k<8?42:78),1,-155-k*17).toArray(),2.6,.006,2600]);bake(v0,l,false,.7,.05)}backdrop((i,s,x,z)=>{if(i<r1)return x>-930;if(i<c0+2||i>c1-10)return false;return x>-1880&&!(x>-1300&&z<2450)},2,i=>i<r1);
  for(const [x,z,ry,w] of[[-1872,2572,PI/2,26],[-1866,2600,PI/2,24],[-1872,2468,PI/2,26],[-1866,2440,PI/2,24]]){const r=[x,z,0,1,w/2,7];if(clear(r,4)&&free(r)){RECT.push(r);modernAt([x,z,0,1,w/2,7],1,0,'raz',{brick:1})}}
  for(let k=0;k<22;k++){const x=-1300-rr(0,110),z=2350+(k%2?1:-1)*rr(0,80);if(!nearRoad(x,z,6)&&!RECT.some(q=>Math.hypot(q[0]-x,q[1]-z)<14))(rnd()<.7?pine:cypress)(x,z)}flush()}
 /* ==================================================== rhythm ====================================================
@@ -489,4 +503,4 @@ function events4(){mouths('TRAFORO DEL TEVERE');
  /* Santa Maria in Traspontina stands on the north side of Via della Conciliazione; place and size approximate */
  at(-1420,2520,'N',27,30,f=>E.church(f,26,{dome:8,D:34}),11);at(-1640,2520,'S',30,20,f=>E.loggiaChurch(f,24),11)}
 if(SG>1)({2:stage2,3:stage3,4:stage4})[SG]();
-return {water,E,frame}};
+return {water,E,frame,posts,ENDS,gables}};

@@ -61,9 +61,10 @@ canvas#c{display:block;width:100%;height:100%}
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
 <script src="../rush/lib/GLTFLoader.js"></script>
-<script>window.ROMA_V=8</script>
-<script src="events.js?v=8"></script>
-<script src="stages.js?v=8"></script>
+<div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:5">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
+<script>window.ROMA_V=9</script>
+<script src="events.js?v=9"></script>
+<script src="stages.js?v=9"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -210,7 +211,7 @@ void floods(vec3 p,vec3 n,inout vec3 dif){float f=0.;
 
 /* ============================ city material: one shader, kind per vertex ============================
    kinds: 0 plaster with windows · 1 travertine · 2 roof · 3 iron · 4 marble · 5 lantern glass · 6 shopfront · 9 bronze · 10 railing */
-const CLASS_OF=k=>k===15?4:k===10?3:k===4||k===9?1:k===6||k===11||k===13||k===14?2:0;
+const CLASS_OF=k=>k===16||k===17?5:k===15?4:k===10?3:k===4||k===9?1:k===6||k===11||k===13||k===14?2:0;
 const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,extensions:{derivatives:true,shaderTextureLOD:true},
  vertexShader:`attribute vec4 ck;attribute vec2 iw;attribute vec4 inf2;varying vec3 vP,vN,vC;uniform float uTime;varying vec4 vI,vI2;
  void main(){vec4 w=modelMatrix*vec4(position,1.);vN=normal;vC=ck.rgb;float ks=floor(ck.a*65535.+.5),kd=floor(ks/1024.);
@@ -219,14 +220,18 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
  #ifndef CLS
  #define CLS 0
  #endif
- const bool C_WALL=CLS==0,C_STONE=CLS==1,C_GLASS=CLS==2,C_RAIL=CLS==3,C_LEAF=CLS==4,PAINTED=false;   /* PAINTED: the old painted window grid, no wall uses it now */
- uniform float uDbg,uPxA;uniform sampler2D uLeaf,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
+ const bool C_WALL=CLS==0,C_STONE=CLS==1,C_GLASS=CLS==2,C_RAIL=CLS==3,C_LEAF=CLS==4,C_LM=CLS==5,PAINTED=false;   /* PAINTED: the old painted window grid, no wall uses it now */
+ uniform float uDbg,uPxA;
+ #if CLS==5
+ uniform sampler2D uMap;
+#endif
+ uniform sampler2D uLeaf,uShops,uDeco,uRelief,uMarbleT,uGoldT,uBronzeT,uWeatherT;uniform vec3 uShopAsp[5];varying vec3 vP,vN,vC;varying vec4 vI,vI2;
  vec4 shopTex(vec2 uv,float lod){return texture2DLodEXT(uShops,uv,lod);}
  /* relief atlas: picture i, t in 0..1 (x to the viewer's right, y up), k = pixels per metre there */
  vec3 rel(vec4 r,vec2 t,float lod){t.y=clamp(t.y,.006,.994);if(r.z<.99)t.x=clamp(t.x,.004,.996);return pow(texture2DLodEXT(uRelief,vec2(r.x+t.x*r.z,1.-(r.y+(1.-t.y)*r.w)),lod).rgb,vec3(2.2));}
  vec3 tri2(sampler2D T,vec3 p,vec3 n,float sc,float lod){vec3 w=abs(n);w=w*w;w/=w.x+w.y+w.z;return pow(texture2DLodEXT(T,p.zy*sc,lod).rgb*w.x+texture2DLodEXT(T,p.xz*sc,lod).rgb*w.y+texture2DLodEXT(T,p.xy*sc,lod).rgb*w.z,vec3(2.2));}
  void main(){
-  vec3 n=normalize(vN),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
+  vec3 n=normalize(vN+vec3(3e-5,1e-4,2e-5)),v=normalize(cameraPosition-vP);if(dot(n,v)<0.)n=-n;
   float kind=floor(vI.x+.5),sd=floor(vI.y+.5);   /* interpolated attributes carry tiny float error: round before hashing */vec3 alb=vC;vec3 emi=vec3(0.);float gloss=.08,wetW=0.;vec3 P3=vP,Nw=n;float occR=1.;
   vec2 tg=normalize(vec2(-n.z,n.x)+1e-5);float u=dot(vP.xz,tg),y=vP.y;
   vec4 N1=nz(vec2(u,y)*.13),N2=nz(vec2(u,y)*.031+sd*.173),N3=nz(vec2(u*.6,y*.05)+sd*.291),N4=nz(vec2(u*.35,y*.12)+sd*.417),N5=nz(vec2(u,y)*.07+sd*.53),N6=nz(vec2(u*1.9,y*.09)+sd*.61);
@@ -429,12 +434,17 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
     float worn=clamp(1.-hi+.75*smoothstep(.45,.72,nz(vec2(u*1.3,y*.14)).r+.25*(N1.g-.5)),0.,1.);
     alb=mix(g*vec3(1.25,1.32,1.35),old*vec3(1.25,1.0,.75)+vec3(.03,.018,.006),worn*.85)*(.30+.70*ao);gloss=mix(.7,.3,worn);}
    else{alb=tri2(uBronzeT,vP,n,.33,ld)*2.1*(vC.r/.30);gloss=.45;}
+  }else if(C_LM){ /* the owner's models (Roma Cornice): own picture times own colour, floodlight baked per corner. 17 = water */
+ #if CLS==5
+   if(kind>16.5){vec3 q=vP*vec3(1.7,1.,1.9);Nw=normalize(vN+vec3(.10*sin(q.x+uTime*1.9+q.z),0.,.10*cos(q.z*1.3-uTime*1.6)));alb=vec3(.01,.045,.045);gloss=.92;emi=vec3(.035,.20,.19)*(.35+.9*abs(vI.w))*(.75+.25*sin(q.x*2.+uTime*2.3)*sin(q.z*2.1-uTime*1.7));}
+   else{vec3 tx=texture2D(uMap,vI2.xy).rgb;tx*=tx;alb=min(vC*tx*1.55,vec3(.92));gloss=.22;emi=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.78,.42):vec3(1.,.90,.74))*1.12*(1.+(uHz>1e6?1.1:0.)*smoothstep(70.,300.,length(cameraPosition-vP)));}
+ #endif
   }else if(C_LEAF){ /* a spray of leaves on a card: cut out by its picture; the normal is that of the whole crown, so the tree is lit as one rounded mass */
    vec4 lf=texture2D(uLeaf,vI2.xy);
  #if CLS==4
    if(lf.a<.42)discard;
  #endif
-   Nw=normalize(vN);alb=vC*(.45+1.1*lf.rgb);gloss=.12;emi=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.80,.42):vec3(1.,.92,.74))*(.6+.8*lf.g);
+   Nw=normalize(vN+vec3(3e-5,1e-4,2e-5));alb=vC*(.45+1.1*lf.rgb);gloss=.12;emi=alb*abs(vI.w)*(vI.w<0.?vec3(1.25,.80,.42):vec3(1.,.92,.74))*(.6+.8*lf.g);
   }else if(C_RAIL&&kind<10.5){ /* railing: bars */float b=step(.18,fract(u*8.))*step(.12,y-vI2.x)*step(y-vI2.x,.92);if(b>.5)discard;alb=vec3(.05);gloss=.5;}
   else if(C_GLASS&&kind<11.5){ /* (2026-12-21) the glass of a modelled window, at the back of its real reveal: casement bars, and
      for lit windows a room behind it (interior mapping: side walls, floor, ceiling with its lamp, back wall), with a curtain */
@@ -492,7 +502,10 @@ const cityMats=v=>{const cityMat=new THREE.ShaderMaterial({uniforms:U,side:THREE
 /* (2026-12-22) The one big shader made every pixel carry all kinds (rooms, reliefs, signs ...), and a shader that may discard makes phone
    GPUs shade every hidden layer. Now compiled as four: 0 walls and trim, 1 marble and metal, 2 windows, shops, doors and signs, 3 railings
    (the only one that discards); each also as a LITE version for the blurred mirror image. */
-return [0,1].map(l=>[0,1,2,3,4].map(c=>{const m=cityMat.clone();m.uniforms=U;m.defines=l?{CLS:c,LITE:1}:{CLS:c};if(v===1)m.defines.NFV=NF;return m}))},cityVs={};let cityV;
+return [0,1].map(l=>[0,1,2,3,4,5].map(c=>{const m=cityMat.clone();m.uniforms=U;m.defines=l?{CLS:c,LITE:1}:{CLS:c};if(v===1)m.defines.NFV=NF;return m}))},cityVs={};
+/* one material per picture, for the detailed view and for the mirror */
+const lmTex={},lmTexture=n=>lmTex[n]||(lmTex[n]=(()=>{if(!n){const t=new THREE.DataTexture(new Uint8Array([205,205,205,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t}const t=new THREE.TextureLoader().load('data/tx/'+n+'.webp');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;return t})()),lmMats={},lmMat=(n,l)=>{const v=SG===1?1:2,k=v+n+l;return lmMats[k]||(lmMats[k]=(()=>{const m=cityV[l][5].clone();m.uniforms=Object.assign({},U,{uMap:{value:lmTexture(n)}});m.defines=cityV[l][5].defines;return m})())};
+let cityV;
 
 /* ============================ floor material: sampietrini road and travertine slabs, wet ============================ */
 function floorMat(cobble){return new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},defines:cobble?{COBBLE:1}:{},
@@ -577,6 +590,23 @@ const DETAIL_D=190;let CHUNK,chunks;
    corner of every triangle. ck = colour + (kind·1024 + seed) in 16 bits each. The JS arrays are dropped afterwards. */
 function addChunk(g,k){g.computeBoundingSphere();const ty=((k%16)+16)%16,zc=(k-ty)/16,me=new THREE.Mesh(g,cityV[0][ty>>1]);
   me.userData.k=k;me.userData.detail=ty&1;me.userData.D=SG===1&&(zc*CHUNK>=1040||zc*CHUNK<-90)?300:DETAIL_D;me.userData.m=[cityV[0][ty>>1],cityV[1][ty>>1]];chunks.push(me);root.add(me);return me}
+/* ---------- the owner's landmark models ---------- (lm/*.lm, cut out of Roma-Cornice.glb by tools/roma/lm-split.py; only needed when baking) */
+const LMD={};let LMON=false;
+async function lmLoad(){await Promise.all('colosseum arch saturn castor severus curia faustina maxentius titus palvenezia generali vittoriano trevi pantheon agnese fiumi castle peter colonnade angel0 angel1 angel2 angel3'.split(' ').map(async n=>{const q=await fetch('lm/'+n+'.lm');if(!q.ok)throw Error(n);const b=await q.arrayBuffer(),h=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));let o=4+h;const f=(C,k)=>{const a=new C(b,o,k);o+=k*4;return a};LMD[n]=H.map(e=>({mat:e.mat,tex:e.tex,p:f(Float32Array,e.nv*3),n:f(Float32Array,e.nv*3),u:f(Float32Array,e.nv*5),i:f(Uint32Array,e.ni)}))}));LMON=true}
+function addLM(g,k,tex){g.computeBoundingSphere();const me=new THREE.Mesh(g,lmMat(tex,0));me.userData={k,detail:0,D:400,tex,lm:1,m:[lmMat(tex,0),lmMat(tex,1)]};chunks.push(me);root.add(me);return me}
+/* stand a model at (ox,oz), its front turned to ry; recs = the floodlights of the place (from the bake() calls of the hand-built version) */
+function lmPut(name,ox,oz,ry,recs=[],o={}){if(LIGHT||!LMD[name])return;const c=Math.cos(ry),q=Math.sin(ry),S=o.s||1,Y=o.y||0;
+ for(const e of LMD[name]){if(o.skip&&o.skip(e))continue;const nv=e.p.length/3,pos=new Float32Array(nv*3),nr=new Float32Array(nv*3),w=new Float32Array(nv);
+  for(let v=0;v<nv;v++){const x=e.p[v*3]*S,y=e.p[v*3+1]*S+Y,z=e.p[v*3+2]*S,a=e.n[v*3],b=e.n[v*3+1],d=e.n[v*3+2],X=ox+x*c+z*q,Z=oz-x*q+z*c,A=a*c+d*q,D=-a*q+d*c;pos.set([X,y,Z],v*3);if(A*A+b*b+D*D<.2)nr.set([0,1,0],v*3);else nr.set([A,b,D],v*3);let sum=0,best=0,am=false;
+   for(const R of recs){if(R.sel&&!R.sel(X,y,Z))continue;let f=0;for(const l of R.L){const dx=l[0]-X,dy=l[1]-y,dz=l[2]-Z,d2=dx*dx+dy*dy+dz*dz+.01;if(d2>(l[5]||16000))continue;const nl=(dx*A+dy*b+dz*D)/Math.sqrt(d2);if(nl>0)f+=Math.min(l[3]/(1+d2*(l[4]||.02)),1.6)*nl}f=f*R.gain+R.amb;sum+=f;if(f>best){best=f;am=R.amber}}
+   sum*=o.gain||1;sum=sum/(1+.4*sum);w[v]=(am?-1:1)*Math.min(1.45,sum*.75)}
+  const kd=/Acqua/.test(e.mat)?17:16,cells=new Map(),cs=o.cell||55;for(let t=0;t<e.i.length;t+=3){const a=e.i[t]*3,b=e.i[t+1]*3,d=e.i[t+2]*3,k=Math.floor((pos[a]+pos[b]+pos[d])/3/cs)+','+Math.floor((pos[a+2]+pos[b+2]+pos[d+2])/3/cs);let l=cells.get(k);if(!l)cells.set(k,l=[]);l.push(t)}
+  for(const l of cells.values()){const mp=new Map(),ix=[];const vs=[];for(const t of l)for(let k=0;k<3;k++){const v=e.i[t+k];let j=mp.get(v);if(j===undefined){mp.set(v,j=vs.length);vs.push(v)}ix.push(j)}
+   const n=vs.length,P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Uint16Array(n*4),I=new Float32Array(n*2),J=new Float32Array(n*4);vs.forEach((v,j)=>{for(let k=0;k<3;k++){P[j*3+k]=pos[v*3+k];Nn[j*3+k]=nr[v*3+k];let col=e.u[v*5+2+k];if(e.mat==='Vetro')col=.62;C[j*4+k]=Math.round(Math.min(1,col)*63)*1040}C[j*4+3]=kd*1024;I[j*2+1]=Math.round(w[v]*96)/96;J[j*4]=Math.round(e.u[v*5]*1024)/1024;J[j*4+1]=Math.round(e.u[v*5+1]*1024)/1024});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));g.setAttribute('ck',new THREE.BufferAttribute(C,4,true));g.setAttribute('iw',new THREE.BufferAttribute(I,2));g.setAttribute('inf2',new THREE.BufferAttribute(J,4));g.setIndex(new THREE.BufferAttribute(n<65536?new Uint16Array(ix):new Uint32Array(ix),1));CITY.tris+=ix.length/3;CITY.verts+=n;addLM(g,0,e.tex||'')}}}
+/* run the hand-built version for its lamps, lights and ground shadows only, and put the owner's model in its place */
+function lmSwap(old,put){const use=LMON||WLM;if(!use){old();return}const c0=root.children.length,l=LIGHT;LIGHT=true;old();LIGHT=l;while(root.children.length>c0){const m=root.children[root.children.length-1];root.remove(m)}put()}
+let WLM=false;   // true when the geometry comes ready-made: then the models are already in it
 function buildChunks(){if(LIGHT)return;const m=new Map(),p=CITY.pos,F=CITY.inf;CITY.tris=(CITY.tris||0)+p.length/9;let prev=-1;if(SG===1){let q=0;for(let i=0;i<F.length;i+=12)if(F[i]<.5&&F[i+2]<.5)q++;if(q)console.warn('walls that would need the painted grid:',q)}
  for(let t=0;t<p.length;t+=9){const ax=p[t+3]-p[t],ay=p[t+4]-p[t+1],az=p[t+5]-p[t+2],bx=p[t+6]-p[t],by=p[t+7]-p[t+1],bz=p[t+8]-p[t+2];
   const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx),z=(p[t+2]+p[t+5]+p[t+8])/3,zc=SG===1?Math.floor(z/CHUNK):(Math.floor((p[t]+p[t+3]+p[t+6])/3/CHUNK)+200)*1000+Math.floor(z/CHUNK)+200,rail=Math.round(F[t/9*12])===10;
@@ -598,7 +628,7 @@ function buildChunks(){if(LIGHT)return;const m=new Map(),p=CITY.pos,F=CITY.inf;C
  CITY.verts=(CITY.verts||0)+vs;for(const q of['pos','nrm','col','inf','inf2'])CITY[q]=[]}
 /* mouldings and other small pieces are drawn only as far as a 35 cm thing still covers about a pixel, so a low resolution draws fewer */
 function cullDetail(mirror){const px=.35*(mirror?.5:1)/Math.max(1e-6,U.uPxA.value);
- for(const c of chunks){c.material=c.userData.m[mirror?1:0];if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=(SG===1?Math.abs(b.center.z-camera.position.z):Math.hypot(b.center.x-camera.position.x,b.center.z-camera.position.z)-12)<Math.min(px,mirror?70:c.userData.D)+CHUNK/2}
+ for(const c of chunks){c.material=c.userData.m[mirror?1:0];if(c.userData.lm){const b=c.geometry.boundingSphere;c.visible=Math.hypot(b.center.x-camera.position.x,b.center.z-camera.position.z)-b.radius<(mirror?450:900)}else if(c.userData.detail){const b=c.geometry.boundingSphere;c.visible=(SG===1?Math.abs(b.center.z-camera.position.z):Math.hypot(b.center.x-camera.position.x,b.center.z-camera.position.z)-12)<Math.min(px,mirror?70:c.userData.D)+CHUNK/2}
   else if(SG>1&&mirror)c.visible=Math.hypot(c.geometry.boundingSphere.center.x-camera.position.x,c.geometry.boundingSphere.center.z-camera.position.z)<520;else if(SG>1)c.visible=true}}
 
 /* ---------- the street kit: Roman palazzi ---------- */
@@ -847,10 +877,12 @@ function buildStreet(){
    SQ: inside a square there is no kerb, no pavement and no separate road surface, only the paving. */
 let SQR,SQ;const inSq=(x,z)=>SQR.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),squares=()=>{SQR=SG===1?[[-92,-296,92,-113],[-36,413,23,482.5],[-42,1071,72,1206]]:(CFG.sq||[]);SQ=P.map(p=>inSq(p.x,p.z))};
 const EN1=(()=>{const c=new THREE.CatmullRomCurve3(CP1.map(p=>V3(p[0],0,p[1])),false,'centripetal');return Math.floor(c.getLength()/STEP)+1})();   // length of the approved Corso, so that its houses fall as before
-function frontage(ax,az,bx,bz,ix,iz,ok,done){let dx=bx-ax,dz=bz-az;const len=Math.hypot(dx,dz);dx/=len;dz/=len;if((ix-ax)*dz-(iz-az)*dx>0){dx=-dx;dz=-dz;[ax,bx]=[bx,ax];[az,bz]=[bz,az]}
+function frontage(ax,az,bx,bz,ix,iz,ok,done){if(!done&&SG===1)done=(q,t)=>ENDS1.push([q,t]);let dx=bx-ax,dz=bz-az;const len=Math.hypot(dx,dz);dx/=len;dz/=len;if((ix-ax)*dz-(iz-az)*dx>0){dx=-dx;dz=-dz;[ax,bx]=[bx,ax];[az,bz]=[bz,az]}
  const t=V3(dx,0,dz),n=V3(dz,0,-dx);let s=0;while(s<len-9.9){let made=0;const want=Math.round(rr(7,13));for(let h=Math.min(want,Math.floor((len-s)/2/STEP*1.0001));h>=5;h--){const L=2*h*STEP/2,c=s+L/2;if(s+L>len+.01)continue;
    const x=ax+dx*c,z=az+dz*c,q=[x+n.x*8.2,z+n.z*8.2,dx,dz,L/2-.05,8];if(!ok(q))continue;const k=P.length+4,hh=h/2;for(let i=0;i<=h;i++){P[k+i]=V3(x+dx*(i-hh)*STEP,0,z+dz*(i-hh)*STEP);T[k+i]=t.clone();NM[k+i]=n.clone();HW[k+i]=-SW}
    palazzo2(k,k+h,1);if(done)done(q,t);s+=L;made=1;break}if(!made)s+=1}}
+const VTL=()=>{const L=[];for(let k=-6;k<=6;k++){L.push([14+k*10,.8,1207,3.3,.005,3600]);if(Math.abs(k)<6)L.push([14+k*10.5,16,1231,2.4,.010,1500],[14+k*10,37,1258+Math.abs(k)*-.6,2.6,.012,1100])}for(const e of[-52,52])L.push([14+e,38,1250,3.2,.008,1800],[14+e,58,1246,2.2,.02,900]);return [{L,amber:false,gain:.20,amb:.02}]};
+let ENDS1=[];const SQL=(x,s)=>[{L:Array.from({length:9},(_,k)=>[x+s*4,.6,1086+k*10,2.1,.018,700]),amber:true,gain:.8,amb:.03}];
 function closeSquares1(){const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=0;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
  for(const l of[[-36,413,-36,482.5],[-36,413,8,413],[-36,482.5,8,482.5]])frontage(...l,0,446,ok);frontage(-42,1071,72,1071,14,1120,ok)}
 /* ---------- sidewalks, kerbs ---------- */
@@ -1268,14 +1300,14 @@ const finalPass=pass(COMMON+`uniform sampler2D tScene,tFog,tBloom;uniform vec2 u
   gl_FragColor=vec4(c,1.);}`,{tScene:{value:mainRT.texture},tFog:{value:fogRT.texture},tBloom:{value:bA.texture},uPx:{value:new THREE.Vector2()},uBloomOn:{value:1},uGradeOn:{value:1},uRV:{value:new THREE.Vector3(0,-10,0)},uFoc:{value:new THREE.Vector2(1,1)},uRainOn:{value:1},uSlant:{value:0}});
 
 /* ============================ build the world ============================ */
-let roadMesh,slabMesh,rain,splash;
-const WKEYS=['SG','CFG','N','P','T','NM','HW','START','FIN','OBS','TA','TB','I0','I1','AO','AOW','AOH','aoC','ao','aoS','CHUNK','chunks','LAMPS','FACADES','lastLamp','EV1','SQR','SQ','FLOODS','VIT_F','cityV','root','roadMesh','slabMesh'];
-const getW=()=>({SG,CFG,N,P,T,NM,HW,START,FIN,OBS,TA,TB,I0,I1,AO,AOW,AOH,aoC,ao,aoS,CHUNK,chunks,LAMPS,FACADES,lastLamp,EV1,SQR,SQ,FLOODS,VIT_F,cityV,root,roadMesh,slabMesh});
-function setW(w){({SG,CFG,N,P,T,NM,HW,START,FIN,OBS,TA,TB,I0,I1,AO,AOW,AOH,aoC,ao,aoS,CHUNK,chunks,LAMPS,FACADES,lastLamp,EV1,SQR,SQ,FLOODS,VIT_F,cityV,root,roadMesh,slabMesh}=w)}
+let roadMesh,slabMesh,rain,splash,GRID=[];
+const WKEYS=['SG','CFG','N','P','T','NM','HW','START','FIN','OBS','TA','TB','I0','I1','AO','AOW','AOH','aoC','ao','aoS','CHUNK','chunks','LAMPS','FACADES','lastLamp','EV1','SQR','SQ','FLOODS','VIT_F','cityV','root','roadMesh','slabMesh','GRID'];
+const getW=()=>({SG,CFG,N,P,T,NM,HW,START,FIN,OBS,TA,TB,I0,I1,AO,AOW,AOH,aoC,ao,aoS,CHUNK,chunks,LAMPS,FACADES,lastLamp,EV1,SQR,SQ,FLOODS,VIT_F,cityV,root,roadMesh,slabMesh,GRID});
+function setW(w){({SG,CFG,N,P,T,NM,HW,START,FIN,OBS,TA,TB,I0,I1,AO,AOW,AOH,aoC,ao,aoS,CHUNK,chunks,LAMPS,FACADES,lastLamp,EV1,SQR,SQ,FLOODS,VIT_F,cityV,root,roadMesh,slabMesh,GRID}=w)}
 /* lay out one stage. light: without the big meshes */
 function world(sg,light){const old=getW(),W={sg};SG=sg;CFG=window.ROMA_CFG[sg];path(sg);OBS=sg===1?[{x:6,z:445,r:4.3},{x:0,z:-205,r:12.5}]:[];aoNew();CHUNK=sg===1?60:100;chunks=[];LAMPS=[];FACADES=[];lastLamp={1:-999,'-1':-999};EV1=[];FLOODS=[];VIT_F=[];
- for(const e of PLAN1)e.used=0;squares();cityV=cityVs[sg===1?1:2]||(cityVs[sg===1?1:2]=cityMats(sg===1?1:2));root=new THREE.Group();root.visible=false;scene.add(root);seed=SEED0;LIGHT=!!light;CITY.tris=CITY.verts=0;
- build(W);W.v=getW();W.tris=CITY.tris;W.verts=CITY.verts;W.g=root;W.full=!light;LIGHT=false;if(old.P)setW(old);else root=scene;return W}
+ for(const e of PLAN1)e.used=0;squares();cityV=cityVs[sg===1?1:2]||(cityVs[sg===1?1:2]=cityMats(sg===1?1:2));root=new THREE.Group();root.visible=false;scene.add(root);seed=SEED0;LIGHT=WLM=!!light;GRID=[];CITY.tris=CITY.verts=0;
+ build(W);if(!light)gridBuild();W.v=getW();W.tris=CITY.tris;W.verts=CITY.verts;W.g=root;W.full=!light;LIGHT=false;if(old.P)setW(old);else root=scene;return W}
 let CUR=null;
 function use(W){if(CUR)CUR.g.visible=false;CUR=W;setW(W.v);root=scene;W.g.visible=true;U.uAO.value=W.aoT;U.uAOr.value.set(AO.x0,AO.z0,AO.x1-AO.x0,AO.z1-AO.z0);U.uFlood.value.forEach((q,i)=>W.flood[i]?q.copy(W.flood[i]):q.set(0,-100,0,0));U.uHazeF.value.forEach((q,i)=>W.haze[i]?q.copy(W.haze[i]):q.set(0,-1000,0,0));
  U.uHz.value=SG===1?930:1e9;if(SG===3)U.uWarm.value.set(1.12,.84,.55);else U.uWarm.value.set(1,.88,.70);$('stats').dataset.tris=W.tris;$('sub').textContent='第 '+SG+' 段 '+CFG.name}
@@ -1285,25 +1317,53 @@ const canData=typeof DecompressionStream!=='undefined'&&!QS.has('full');
 async function fetchData(sg){const q=await fetch('data/s'+sg+'.bin?v='+(window.ROMA_V||0));if(!q.ok)throw Error('data '+q.status);const b=await new Response(q.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),h=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));return {b:new Uint8Array(b),o:4+h,H,i:0}}
 function planes(D,bytes,w){const n=bytes/w,out=new Uint8Array(bytes),src=D.b,o=D.o;for(let p=0;p<w;p++)for(let i=0,j=o+p*n;i<n;i++)out[i*w+p]=src[j+i];D.o+=bytes;return out.buffer}
 /* the next mesh of a world out of its file; false when all are in */
-function feed(W){const D=W.D;if(D.i>=D.H.m.length){W.D=null;W.full=true;W.tris=D.H.tris;W.verts=D.H.verts;return false}const [k,n,ni,w32]=D.H.m[D.i++],g=new THREE.BufferGeometry(),f=(w)=>new Float32Array(planes(D,n*w*4,4));
+function feed(W){const D=W.D;if(D.i>=D.H.m.length){W.D=null;W.full=true;W.tris=D.H.tris;W.verts=D.H.verts;return false}if(D.H.grid&&!W.v.GRID.length)W.v.GRID=D.H.grid.map(gridOpen);const [k,n,ni,w32,tex]=D.H.m[D.i++],g=new THREE.BufferGeometry(),none=0;
  const undo=(a,w)=>{for(let i=w;i<a.length;i++)a[i]+=a[i-w];return a};
  const pq=undo(new Int32Array(planes(D,n*12,4)),3),ps=new Float32Array(n*3);for(let i=0;i<ps.length;i++)ps[i]=pq[i]/2048;g.setAttribute('position',new THREE.BufferAttribute(ps,3));
- g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(planes(D,n*4,1)),4,true));g.setAttribute('ck',new THREE.BufferAttribute(new Uint16Array(planes(D,n*8,2)),4,true));g.setAttribute('iw',new THREE.BufferAttribute(f(2),2));g.setAttribute('inf2',new THREE.BufferAttribute(f(4),4));
+ g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(planes(D,n*4,1)),4,true));g.setAttribute('ck',new THREE.BufferAttribute(new Uint16Array(planes(D,n*8,2)),4,true));const fx=w=>{const q=undo(new Int32Array(planes(D,n*w*4,4)),w),o=new Float32Array(q.length);for(let i=0;i<o.length;i++)o[i]=q[i]/4096;return o};g.setAttribute('iw',new THREE.BufferAttribute(fx(2),2));g.setAttribute('inf2',new THREE.BufferAttribute(fx(4),4));
  const ix=undo(new Int32Array(planes(D,ni*4,4)),1);g.setIndex(new THREE.BufferAttribute(w32?new Uint32Array(ix):new Uint16Array(ix),1));
- const sv=getW();setW(W.v);root=W.g;const me=addChunk(g,k);W.v.chunks=chunks;setW(sv);root=scene;warm(me);return true}
+ const sv=getW();setW(W.v);root=W.g;const me=tex!=null?addLM(g,k,tex):addChunk(g,k);W.v.chunks=chunks;setW(sv);root=scene;warm(me);return true}
+/* ---------- what can be hit in a square ----------
+   (2026-12-23, owner: "invisible walls in the squares") In a square the car may go anywhere; it stops only at things that are really there. When the stage is
+   baked, everything standing between knee and bonnet height is drawn into a half-metre grid; gaps at the edge of the square that lead nowhere get a row of
+   iron posts. GRID: {x,z,w,h (cells), b: 1 = blocked for the middle of a car wheelbase end (posts and walls widened by a metre)} */
+const CELL=.5;
+function gridMark(q,near){ /* near: optional map of road cells -> index, to report anything standing on the road */
+ const a=V3(),b=V3(),c=V3(),bad=new Map();for(const m of chunks){const ty=m.userData.lm?5:(((m.userData.k%16)+16)%16)>>1;if(ty===4)continue;const p=m.geometry.attributes.position.array,ix=m.geometry.index.array,bs=m.geometry.boundingSphere;
+  if(!near&&!q.some(g=>bs.center.x+bs.radius>g.x&&bs.center.x-bs.radius<g.x+g.w*CELL&&bs.center.z+bs.radius>g.z&&bs.center.z-bs.radius<g.z+g.h*CELL))continue;
+  for(let i=0;i<ix.length;i+=3){a.fromArray(p,ix[i]*3);b.fromArray(p,ix[i+1]*3);c.fromArray(p,ix[i+2]*3);const lo=Math.min(a.y,b.y,c.y),hi=Math.max(a.y,b.y,c.y);if(hi<.30||lo>1.45)continue;
+   const L=Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a)),n=Math.max(1,Math.min(400,Math.ceil(L/.3)));for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const f=u/n,g_=v/n,h=1-f-g_,y=a.y*f+b.y*g_+c.y*h;if(y<.30||y>1.45)continue;const x=a.x*f+b.x*g_+c.x*h,z=a.z*f+b.z*g_+c.z*h;
+    if(near){const k=Math.floor(x)*65536+Math.floor(z),e=near.get(k);if(e!==undefined&&Math.abs((x-P[e].x)*NM[e].x+(z-P[e].z)*NM[e].z)<HW[e]-1.2)bad.set(e,[(bad.get(e)||[0])[0]+1,Math.round(x),Math.round(z),+y.toFixed(1)]);continue}
+    for(const g of q){const X=Math.floor((x-g.x)/CELL),Z=Math.floor((z-g.z)/CELL);if(X>=0&&Z>=0&&X<g.w&&Z<g.h)g.r[Z*g.w+X]=1}}}}return bad}
+const gridGrow=(g,R)=>{const k=[],n=Math.ceil(R/CELL);for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)if(Math.hypot(a,b)*CELL<=R)k.push([a,b]);const o=new Uint8Array(g.w*g.h);for(let z=0;z<g.h;z++)for(let x=0;x<g.w;x++)if(g.r[z*g.w+x])for(const [a,b] of k){const X=x+a,Z=z+b;if(X>=0&&Z>=0&&X<g.w&&Z<g.h)o[Z*g.w+X]=1}return o};
+const roadOff=(x,z)=>{let bd=1e9,b=0;for(let i=0;i<N;i++){const d=(P[i].x-x)**2+(P[i].z-z)**2;if(d<bd){bd=d;b=i}}return [b,Math.sqrt(bd)]};
+function gridBuild(){const Q=SQR.map(q=>[q[0]-3,q[1]-3,q[2]+3,q[3]+3]).map(q=>({x:q[0],z:q[1],w:Math.round((q[2]-q[0])/CELL),h:Math.round((q[3]-q[1])/CELL)}));for(const g of Q)g.r=new Uint8Array(g.w*g.h);
+ {const near=new Map();for(let i=0;i<N;i++){if(inTun(i))continue;const w=Math.ceil(HW[i])+2;for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++){const x=Math.floor(P[i].x+a),z=Math.floor(P[i].z+b),k=x*65536+z;const e=near.get(k),d=(x+.5-P[i].x)**2+(z+.5-P[i].z)**2;if(e===undefined||d<(x+.5-P[e].x)**2+(z+.5-P[e].z)**2)near.set(k,i)}}const bad=gridMark([],near);window.__onroad=[...bad].sort((a,b)=>a[0]-b[0])}
+ if(!Q.length)return;gridMark(Q);let posts=0;for(const g of Q){const d=gridGrow(g,1.3),seen=new Uint8Array(g.w*g.h),st=[];for(let i=0;i<N;i++){const X=Math.floor((P[i].x-g.x)/CELL),Z=Math.floor((P[i].z-g.z)/CELL);if(X>=0&&Z>=0&&X<g.w&&Z<g.h&&!d[Z*g.w+X]&&!seen[Z*g.w+X]){seen[Z*g.w+X]=1;st.push(Z*g.w+X)}}
+  while(st.length){const c=st.pop(),x=c%g.w,z=(c/g.w)|0;for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Z=z+b;if(X<0||Z<0||X>=g.w||Z>=g.h)continue;const k=Z*g.w+X;if(!seen[k]&&!d[k]){seen[k]=1;st.push(k)}}}
+  let last=null;const ed=[];for(let x=1;x<g.w-1;x++)ed.push([x,1]);for(let z=1;z<g.h-1;z++)ed.push([g.w-2,z]);for(let x=g.w-2;x>0;x--)ed.push([x,g.h-2]);for(let z=g.h-2;z>0;z--)ed.push([1,z]);
+  for(const [x,z] of ed){if(!seen[z*g.w+x])continue;const X=g.x+(x+.5)*CELL,Z=g.z+(z+.5)*CELL,[i,o]=roadOff(X,Z);if(o<HW[i]-.1)continue;if(last&&Math.hypot(last[0]-X,last[1]-Z)<2)continue;last=[X,Z];bollard(X,Z);posts++;(window.__pl=window.__pl||[]).push([Math.round(X),Math.round(Z)]);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(z+b)*g.w+x+a;if(k>=0&&k<g.r.length)g.r[k]=1}}
+  g.b=gridGrow(g,1.3);/* on the marked road itself only what really stands there counts, with a narrower margin */
+  {const n=gridGrow(g,.8);for(let i=0;i<N;i++){const w=HW[i]-.9;for(let a=-w;a<=w;a+=.35)for(let b=-1;b<=1;b+=.4){const X=Math.floor((P[i].x+NM[i].x*a+T[i].x*b-g.x)/CELL),Z=Math.floor((P[i].z+NM[i].z*a+T[i].z*b-g.z)/CELL);if(X>=0&&Z>=0&&X<g.w&&Z<g.h&&!n[Z*g.w+X])g.b[Z*g.w+X]=0}}}}
+ buildChunks();GRID=Q.map(({x,z,w,h,b})=>({x,z,w,h,b}));window.__posts=posts}
+/* packed as run lengths for the file */
+const gridPack=g=>{const o=[];let v=0,n=0;for(const c of g.b){if(c===v)n++;else{o.push(n);v=c;n=1}}o.push(n);return {x:g.x,z:g.z,w:g.w,h:g.h,o}};
+const gridOpen=g=>{const b=new Uint8Array(g.w*g.h);let i=0,v=0;for(const n of g.o){if(v)b.fill(1,i,i+n);i+=n;v^=1}return {x:g.x,z:g.z,w:g.w,h:g.h,b}};
+const gridAt=(x,z)=>GRID.find(g=>x>g.x+.1&&z>g.z+.1&&x<g.x+g.w*CELL-.1&&z<g.z+g.h*CELL-.1);
+const gridHit=(g,x,z)=>{const X=Math.floor((x-g.x)/CELL),Z=Math.floor((z-g.z)/CELL);return X>=0&&Z>=0&&X<g.w&&Z<g.h&&g.b[Z*g.w+X]===1};
 /* send a mesh to the graphics chip ahead of time by drawing it once into a one-pixel picture */
 const warmRT=new THREE.WebGLRenderTarget(1,1),warmS=new THREE.Scene(),warmC=new THREE.PerspectiveCamera(1,1,.1,.2);
 function warm(me){const pa=me.parent,v=me.visible;me.visible=true;warmS.add(me);const fc=me.frustumCulled;me.frustumCulled=false;renderer.setRenderTarget(warmRT);renderer.render(warmS,warmC);renderer.setRenderTarget(null);me.frustumCulled=fc;me.visible=v;pa.add(me)}
-function dispose(W){const l=[];W.g.traverse(o=>{if(o.isMesh)l.push(o)});scene.remove(W.g);const go=()=>{for(let k=0;k<6&&l.length;k++){const o=l.pop();o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()}if(l.length)requestAnimationFrame(go);else W.aoT.dispose()};go();WORLDS[W.sg]=null}
+function dispose(W){const l=[];W.g.traverse(o=>{if(o.isMesh)l.push(o)});scene.remove(W.g);const go=()=>{for(let k=0;k<6&&l.length;k++){const o=l.pop();o.geometry.dispose();if(o.material&&o.material.map&&!o.userData.lm)o.material.map.dispose()}if(l.length)requestAnimationFrame(go);else W.aoT.dispose()};go();WORLDS[W.sg]=null}
 const WORLDS={};
 /* stage 1's two new ends: Piazza del Popolo, and the street from Piazza Venezia past the Vittoriano to the tunnel under the Fori */
-function ends1(){const S=window.ROMA_BUILD(KIT()),E=S.E;E.popolo();buildChunks();
+function ends1(){const S=window.ROMA_BUILD(KIT()),E=S.E;E.popolo();S.posts([[-46.5,-251],[-46.5,-280]]);S.posts([[46.5,-251],[46.5,-280]]);S.posts([[-46.5,-160],[-48,-119]]);S.posts([[46.5,-160],[48,-119]]);buildChunks();
  const ok=q=>{for(const a of[-1,-.5,0,.5,1])for(const b of[-1,0,1]){const x=q[0]+q[2]*a*q[4]-q[3]*b*q[5],z=q[1]+q[3]*a*q[4]+q[2]*b*q[5];for(let i=I1-30;i<N;i++)if(Math.hypot(P[i].x-x,P[i].z-z)<HW[i]+SW-.35)return false}return true};
- frontage(100,1193.5,178,1193.5,120,1206,ok);frontage(178,1193.5,178,1262,150,1230,ok);frontage(100,1218,144,1218,120,1206,ok);frontage(-62,1188,-62,1216,0,1203,ok);lampPost(100,1196);lampPost(132,1200);lampPost(148,1206);
- S.E.portal(TB[0],1,{name:'TRAFORO DEI FORI'});S.E.tunnel(TB[0],TB[1])}
-const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
+ frontage(100,1193.5,178,1193.5,120,1206,ok);frontage(178,1193.5,178,1262,150,1230,ok);frontage(100,1218,144,1218,120,1206,ok);if(LMON||WLM){frontage(-50,1170,-50,1216,0,1195,ok);frontage(80,1170,80,1191,40,1180,ok)}else frontage(-62,1188,-62,1216,0,1203,ok);lampPost(100,1196);lampPost(132,1200);lampPost(148,1206);
+ S.ENDS.push(...ENDS1);ENDS1=[];S.gables();S.E.portal(TB[0],1,{name:'TRAFORO DEI FORI'});S.E.tunnel(TB[0],TB[1])}
+const KIT=()=>({HDR,SG,C:CFG,V3,CITY,quad,tri,box,addGeo,putGeo,loft,sculpt,palazzo2,figure,LAMPS,P,T,NM,HW,N,I0,I1,TA,TB,inTun,STEP,SW,rnd,rr,aoLine,aoBlob,flush:buildChunks,M4,SPH,CYL,CONE,BOXG,clamp,THREE,slabMat,scene:root,lmSwap,lmPut,bollard,lmOn:()=>LMON||WLM,lampPost,lantern,limb,card:leafCard,crown,treePine,treeCypress,treePlane,scroll,ff,halo,frontage,FLOODS:{push:(...a)=>a.forEach(f=>FLOODS.push(new THREE.Vector4(...f)))}});
 function build(W_){
- if(SG===1){buildStreet();column();vittoriano();palazzoVenezia();closeSquares1();squareLamps();events1();ends1()}
+ if(SG===1){buildStreet();column();lmSwap(vittoriano,()=>lmPut('vittoriano',14,1216,Math.PI,VTL()));lmSwap(()=>squarePalace(-42,1,33,[.60,.42,.26],false),()=>lmPut('palvenezia',-42,1126,Math.PI/2,SQL(-42,1)));lmSwap(()=>squarePalace(72,-1,57,[.72,.55,.36],true),()=>lmPut('generali',72,1126,-Math.PI/2,SQL(72,-1)));squareGarden();closeSquares1();squareLamps();events1();ends1()}
  else window.ROMA_BUILD(KIT());
  /* kerbs: travertine faces, and the iron bollards along the Corso */
  for(const side of[1,-1])for(let i=0;i<N-1;i+=1){const p=P[i],n=NM[i],t=T[i],w=HW[i];const c=V3(p.x+n.x*side*w,0,p.z+n.z*side*w);if(SQ[i])continue;
@@ -1396,7 +1456,7 @@ const input=()=>({gas:(key.ArrowUp||key.KeyW||tch.G)?1:0,brake:(key.ArrowDown||k
 window.__auto=false;
 function autoInput(){const sp=Math.hypot(car.vx,car.vz),la=Math.min(N-1,car.idx+Math.round((7+sp*.45)/STEP));let tx=P[la].x,tz=P[la].z;
  for(const o of OBS){if(Math.hypot(tx-o.x,tz-o.z)<o.r+4){tx+=NM[la].x*(o.r+4.5);tz+=NM[la].z*(o.r+4.5)}}
- let d=Math.atan2(tx-car.x,tz-car.z)-car.h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return{gas:sp<(window.__autoV||42)?1:0,brake:0,steer:clamp(d*3,-1,1),hb:false}}
+ let d=Math.atan2(tx-car.x,tz-car.z)-car.h;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;let vm=window.__autoV||42;for(let k=0;k<26;k+=2){const i=Math.min(N-6,car.idx+k),j=i+5,c=Math.abs(T[i].x*T[j].z-T[i].z*T[j].x)/(5*STEP);vm=Math.min(vm,Math.sqrt(11/Math.max(c,.004)+2*9*k*STEP*.8))}aStuck=sp<1.2&&state==='run'?aStuck+1:aStuck<0?aStuck+1:0;if(aStuck>40)aStuck=-90;if(aStuck<0)return{gas:0,brake:1,steer:-clamp(d*3,-1,1),hb:false};return{gas:sp<vm?1:0,brake:sp>vm+2?1:0,steer:clamp(d*3,-1,1),hb:false}}let aStuck=0;
 let shake=0;
 function step(dt,inp){const f={x:Math.sin(car.h),z:Math.cos(car.h)};let vf=car.vx*f.x+car.vz*f.z,vl=car.vx*f.z-car.vz*f.x;const sp=Math.abs(vf);
  if(inp.hb&&sp>11)car.drift=Math.min(1,car.drift+dt*(inp.steer?6:3));else if(car.drift>0)car.drift=Math.max(0,car.drift-dt*(inp.steer&&Math.abs(vl)>2.5?1.2:2.8));
@@ -1406,11 +1466,13 @@ function step(dt,inp){const f={x:Math.sin(car.h),z:Math.cos(car.h)};let vf=car.v
  const lock=.6/(1+sp/30),amax=17+10*car.drift;let yaw=vf*Math.tan(car.steer*lock)/2.65;const cap=amax/Math.max(6,sp);yaw=clamp(yaw,-cap,cap)*(1+.8*car.drift);
  vl*=Math.exp(-(9-7.8*car.drift)*dt);vf*=Math.exp(-(.05*car.drift+(inp.hb?.08:0))*dt);
  car.vx=f.x*vf+f.z*vl;car.vz=f.z*vf-f.x*vl;car.h+=yaw*dt;car.x+=car.vx*dt;car.z+=car.vz*dt;
- let bi=car.idx,bd=1e9;for(let j=-12;j<=12;j++){const i=clamp(car.idx+j,0,N-1);const d=(car.x-P[i].x)**2+(car.z-P[i].z)**2;if(d<bd){bd=d;bi=i}}car.idx=bi;
+ let bi=car.idx,bd=1e9;const GQ=gridAt(car.x,car.z),wd=GQ?60:12;for(let j=-wd;j<=wd;j++){const i=clamp(car.idx+j,0,N-1);const d=(car.x-P[i].x)**2+(car.z-P[i].z)**2;if(d<bd){bd=d;bi=i}}car.idx=bi;
  const n=NM[bi],t=T[bi],off=(car.x-P[bi].x)*n.x+(car.z-P[bi].z)*n.z,lim=HW[bi]-1.05;
- const hit=(nx,nz,pen)=>{car.x+=nx*pen;car.z+=nz*pen;const vn=car.vx*nx+car.vz*nz;if(vn<0){car.vx-=nx*vn*1.25;car.vz-=nz*vn*1.25;const h=Math.abs(vn),k=1-Math.min(.35,h*.025);car.vx*=k;car.vz*=k;if(h>6)shake=.35}};
- if(Math.abs(off)>lim){const s=Math.sign(off);hit(-n.x*s,-n.z*s,Math.abs(off)-lim)}
- for(const o of OBS){const dx=car.x-o.x,dz=car.z-o.z,d=Math.hypot(dx,dz),r=o.r+1.2;if(d<r&&d>1e-3)hit(dx/d,dz/d,r-d)}
+ let hits=0;const hit=(nx,nz,pen)=>{car.x+=nx*pen;car.z+=nz*pen;const vn=car.vx*nx+car.vz*nz;if(vn<0){car.vx-=nx*vn*1.25;car.vz-=nz*vn*1.25;const h=Math.abs(vn),k=hits++?1:1-Math.min(.35,h*.025);car.vx*=k;car.vz*=k;if(h>6)shake=.35}};
+ if(GQ){ /* two circles, over the front and the rear axle, against the grid */
+  for(let q=0;q<4;q++){let any=false;for(const e of[1.45,-1.45]){const x=car.x+Math.sin(car.h)*e,z=car.z+Math.cos(car.h)*e;if(!gridHit(GQ,x,z))continue;let nx=0,nz=0;for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++)if((a||b)&&!gridHit(GQ,x+a*.5,z+b*.5)){const d=Math.hypot(a,b);nx+=a/d/d;nz+=b/d/d}const l=Math.hypot(nx,nz);if(l<1e-3){nx=P[bi].x-x;nz=P[bi].z-z}const m=Math.hypot(nx,nz)||1;hit(nx/m,nz/m,.16);any=true}if(!any)break}
+ }else if(Math.abs(off)>lim){const s=Math.sign(off);hit(-n.x*s,-n.z*s,Math.abs(off)-lim)}
+ if(!GQ)for(const o of OBS){const dx=car.x-o.x,dz=car.z-o.z,d=Math.hypot(dx,dz),r=o.r+1.2;if(d<r&&d>1e-3)hit(dx/d,dz/d,r-d)}
  const along=(car.x-P[bi].x)*t.x+(car.z-P[bi].z)*t.z;if((bi===0&&along<0)||(bi===N-1&&along>0)){car.x-=t.x*along;car.z-=t.z*along;const v=car.vx*t.x+car.vz*t.z;car.vx-=t.x*v;car.vz-=t.z*v}}
 let splits=[];let state='count',clock=0,raceT=0,camH=0,cardShown=[0,0];
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
@@ -1545,7 +1607,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__p
 const SEED0=seed;
 const script=u=>new Promise((k,x)=>{const e=document.createElement('script');e.src=u;e.onload=k;e.onerror=x;document.head.appendChild(e)});
 setTimeout(async()=>{let D=null;if(canData)try{D=await fetchData(S0)}catch(e){console.log('no data, building instead',String(e))}
- if(!D)await script('sculpt.js');$('load').textContent='正在生成罗马……';await new Promise(k=>setTimeout(k,30));
+ if(!D){await script('sculpt.js');if(QS.has('full')&&!QS.has('nolm'))await lmLoad()}$('load').textContent='正在生成罗马……';await new Promise(k=>setTimeout(k,30));
  const T0=performance.now();{const W=WORLDS[S0]=world(S0,!!D);if(D){W.D=D;while(feed(W));}use(W)}window.__tBuild=[performance.now()-T0];
  if(D)for(let n=S0+1;n<=4;n++){const t=performance.now();WORLDS[n]=world(n,true);window.__tBuild.push(performance.now()-t);renderer.initTexture(WORLDS[n].aoT);await new Promise(k=>setTimeout(k,0))}
  rain=makeRain();splash=makeSplash();scene.add(rain,splash);
@@ -1574,7 +1636,7 @@ $('bBench').onclick=bench;if(location.hash==='#bench'){const w=setInterval(()=>{
 window.__sim=s=>{const n=Math.round(s*120);for(let k=0;k<n;k++)update(1/120);return{state,t:+raceT.toFixed(2),idx:car.idx,N,kmh:Math.round(Math.hypot(car.vx,car.vz)*3.6),z:Math.round(car.z)}};
 window.__render=(dt=1/60)=>{U.uTime.value+=dt;renderFrame(dt);return renderer.info.render.calls};
 window.__tri=()=>{const I=renderer.info;I.autoReset=false;I.reset();renderFrame(1/60);const o=[I.render.calls,I.render.triangles];I.autoReset=true;return o};window.__fx=fxOn;window.__info=()=>({W,H,HALF,tris:$('stats').dataset.tris,verts:CUR.verts,lamps:LAMPS.length,floods:FLOODS.length,calls:renderer.info.render.calls});
-window.__car=car;window.__idx=nearestIdx;for(const [k,g] of Object.entries({__P:()=>P,__T:()=>T,__LAMPS:()=>LAMPS,__SE:()=>[START,FIN],__SG:()=>SG,__TN:()=>[TA,TB],__W:()=>WORLDS}))Object.defineProperty(window,k,{get:g});window.__chunks=()=>chunks;window.__feed=()=>{const W=WORLDS[SG+1];while(W&&W.D&&feed(W));return W&&W.full};window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
+window.__car=car;window.__idx=nearestIdx;for(const [k,g] of Object.entries({__P:()=>P,__T:()=>T,__LAMPS:()=>LAMPS,__SE:()=>[START,FIN],__SG:()=>SG,__TN:()=>[TA,TB],__W:()=>WORLDS}))Object.defineProperty(window,k,{get:g});window.__chunks=()=>chunks;window.__step=(n,dt,inp)=>{let far=0,out=0;for(let k=0;k<n;k++){const x0=car.x,z0=car.z;step(dt,inp);const G=gridAt(car.x,car.z);if(!G){const p=P[car.idx],o=Math.hypot(car.x-p.x,car.z-p.z);if(o>HW[car.idx]+3)out++}const m=Math.hypot(car.x-x0,car.z-z0);if(m>1.6)far=Math.max(far,m)}return {x:+car.x.toFixed(1),z:+car.z.toFixed(1),v:+Math.hypot(car.vx,car.vz).toFixed(1),in:!!gridAt(car.x,car.z),blk:(g=>!!g&&gridHit(g,car.x,car.z))(gridAt(car.x,car.z)),far,out,idx:car.idx}};window.__grid=()=>GRID.map(gridPack);window.__feed=()=>{const W=WORLDS[SG+1];while(W&&W.D&&feed(W));return W&&W.full};window.__U=U;window.__storm=storm;window.__bolt=bolt;window.__cam=camera;window.__scene=scene;window.__carG=carG;
 }
 </script>
 <!-- Car model: "2021 Lamborghini Countach LPI 800-4" by Lexyc16 (sketchfab.com/Lexyc16), CC BY-NC 4.0. -->
