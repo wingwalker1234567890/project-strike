@@ -358,7 +358,7 @@ function pantheon(){const X=-680,Z=800,v0=vN(),f=frame(X,Z,PI/2);   /* front fac
  f.bx(-3.9,3.9,0,12.7,35,35.5,MAR,4);f.bx(-2.95,2.95,.4,11.9,35.5,35.65,[.17,.12,.06],4);for(let k=0;k<9;k++)f.bx(-2.6+k*.65-.05,-2.6+k*.65+.05,8.3,11.6,35.65,35.74,[.30,.21,.10],4);for(const e of[-1,1])for(const y of[.9,3.5,6.4])f.bx(e*1.2-.85,e*1.2+.85,y*.84+.3,y*.84+2,35.65,35.72,[.24,.17,.085],4);f.bx(-.06,.06,.2,8.8,35.65,35.75,DARK,3);for(const y of[7.9])f.bx(-2.95,2.95,y,y+.2,35.65,35.75,[.30,.21,.10],4);
  for(const e of[-1,1]){arcade((s,d)=>f.w(e*10-2.6+s*5.2,0,35.05+d),1,1.2,12,{col:MAR,k:4,dep:1.6,open:.62,top:10.4,back:.8,nA:10});}
  size('万神殿',v0);/* the porch glows from within, so the columns stand dark against it; grazing light up their fronts and across the pediment; the drum only half seen */
- const lz=x=>x-X,inside=(x,y,z)=>lz(x)>34.3&&lz(x)<48.6&&y<14.7,L=[],K=[];for(const e of[-13.4,-6.7,0,6.7,13.4])K.push([...f.w(e,1,38.2).toArray(),3.8,.03,700],[...f.w(e,1,43).toArray(),2.2,.03,500]);
+ const lz=x=>x-X,inside=(x,y,z)=>lz(x)>34.3&&lz(x)<48.6&&y<14.7,L=[],K=[];for(const e of[-13.4,-6.7,0,6.7,13.4])K.push([...f.w(e,1,38.2).toArray(),2.1,.03,700],[...f.w(e,1,43).toArray(),1.0,.03,500]);
  for(let k=0;k<7;k++)L.push([...f.w(-13.4+k*4.471,.5,53.4).toArray(),2.7,.035,800]);for(let k=0;k<5;k++)L.push([...f.w(-13+k*6.5,18.4,54).toArray(),2.1,.03,500]);L.push([...f.w(0,1,72).toArray(),2.4,.004,4200]);
  for(let k=0;k<12;k++){const a=k/12*TAU;if(Math.cos(a)<.75)L.push([X+Math.cos(a)*36,1,Z+Math.sin(a)*36,2.6,.008,1500])}for(const e of[-14,14])L.push([...f.w(e,31.5,31).toArray(),2.6,.012,1500]);
  bake(v0,K,true,1.25,.03);bake(v0,L,false,.85,.015,(x,y,z)=>!inside(x,y,z));
