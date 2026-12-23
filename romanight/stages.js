@@ -98,7 +98,8 @@ function glowWater(x0,x1,z0,z1,y,k=1){const c=document.createElement('canvas');c
 const CROWD=window.__crowd||(window.__crowd=[]);
 function person(x,z,yaw=rnd()*6){const h=rr(.95,1.04),c=[[.05,.06,.09],[.10,.05,.05],[.12,.10,.07],[.04,.07,.07],[.16,.15,.14]][rnd()*5|0],u=[[.45,.05,.05],[.05,.06,.08],[.07,.13,.30],[.42,.30,.05],[.10,.10,.11]][rnd()*5|0],s=Math.sin(yaw),k=Math.cos(yaw);
  if(lmOn()){ /* (2026-12-23) owner: the made-up people look fake: take the ones of the other scenes. One of twelve poses of the shooting game's street people; one mesh a stage (crowdPut) */
-  CROWD.push([x,z,yaw,h,(x*7.31+z*3.17+1e4|0)%12]);if(rnd()<.8){const X=x+s*.10+k*.16,Z=z+k*.10-s*.16,r=.54,y0=1.98*h,pr=[];putGeo(CYL,X,y0-.42,Z,0,.011,.95,.011,IRON,3);for(let j=0;j<=5;j++){const a=j/5*1.12;pr.push([y0-.02+.30*(Math.cos(a)-Math.cos(1.12))/(1-Math.cos(1.12)),Math.max(.012,r*Math.sin(a)/Math.sin(1.12))])}loft(X,Z,pr.reverse(),8,u.map(v=>v*.8),3);putGeo(CYL,X,y0+.31,Z,0,.012,.09,.012,IRON,3)}aoBlob(x,z,.5,.6);return}
+/* (2026-12-23, night) owner: many people still do not move. Nobody is built into the scene any more: only the place is noted, a living figure stands or strolls there (walkStep in index.html) */
+  CROWD.push([x,z,yaw,rnd()<.8?1:0]);return}
  for(const e of[-1,1])putGeo(CYL,x+k*e*.09,.42*h,z-s*e*.09,yaw,.075,.84*h,.075,[.04,.04,.05],3);loft(x,z,[[.62*h,.24],[1.0*h,.19],[1.38*h,.23],[1.48*h,.10],[1.52*h,.06]],8,c,3);putGeo(SPH,x,1.62*h,z,yaw,.10,.13,.11,[.42,.27,.20],3);
  if(rnd()<.8){const X=x+s*.12,Z=z+k*.12;putGeo(CYL,X,1.6,Z,0,.012,1.1,.012,IRON,3);loft(X,Z,[[1.93,.62],[2.04,.50],[2.13,.28],[2.17,.02]],10,u,3)}aoBlob(x,z,.5,.6)}
 /* sheets of falling water [x, half width, z, top, spread] and the lit spray hanging over the pool */

@@ -233,8 +233,7 @@ function updAudio(){if(!au)return;const t=AC.currentTime,c=player,sp=Math.max(0,
  if(!au.rb){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;const o1=AC.createOscillator(),o2=AC.createOscillator();o1.type='square';o2.type='triangle';o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(au.master);o1.start();o2.start();au.rb={g,o1,o2}}
  {const f=Math.max(6,sp/1.5);au.rb.o1.frequency.setTargetAtTime(f,t,.03);au.rb.o2.frequency.setTargetAtTime(f*2,t,.03);au.rb.g.gain.setTargetAtTime(run&&onKerb?Math.min(.3,.12+sp*.004):0,t,.03);if(run&&onKerb&&t-(au.kv||0)>.13){au.kv=t;buzz(14)}}
  c.scrape=(c.scrape||0)-1/60;au.sc.g.gain.setTargetAtTime(run&&c.scrape>0&&sp>6?Math.min(.3,sp*.006):0,t,.03);au.sc.fl.frequency.setTargetAtTime(1800+Math.random()*1600,t,.02);
- let cd=1e9;if(mode==='cop')for(const o of cars)if(o.kind==='police'&&o.alive&&o.wreck<=0)cd=Math.min(cd,Math.hypot(o.pos.x-c.pos.x,o.pos.z-c.pos.z));
- au.sg.gain.setTargetAtTime(run&&cd<200?.07*(1-cd/200):0,t,.1);au.so.frequency.setTargetAtTime(Math.sin(t*5)>0?720:960,t,.02)}
+ siren(t,run&&mode==='cop')}
 
 const flameU={value:0};
 function merge(gs){const P=[],U=[],I=[];let n=0;for(const g of gs){P.push(...g.attributes.position.array);U.push(...g.attributes.uv.array);for(const i of g.index.array)I.push(i+n);n+=g.attributes.position.count}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g}
@@ -305,12 +304,12 @@ function show(dt,cam,H){sparkStep(dt);blinkT=(blinkT+dt*2.2)%1;let nl=0,np=0,ns=
  const flatAt=(m,k,c,f,s,w,l,col)=>{const fx=Math.sin(c.h),fz=Math.cos(c.h);ev.set(0,c.h+(l<0?Math.PI:0),0);mt.compose(new THREE.Vector3(c.pos.x+fx*f+fz*s,.035,c.pos.z+fz*f-fx*s),qt.setFromEuler(ev),new THREE.Vector3(w,1,Math.abs(l)));m.setMatrixAt(k,mt);if(col)m.setColorAt(k,col)};
  const me=player?player.prog:0;
  for(const c of cars){if(c===player)continue;const m=c.m,vis=Math.abs(c.prog-me)<150&&c.alive;m.g.visible=vis;if(!vis)continue;m.g.position.set(c.pos.x,0,c.pos.z);m.g.rotation.y=c.h;
-  {const d=Math.min(dt,1/30),tp=clamp(-(c.acc||0)*.0058,-.1,.085),tr=clamp(-c.vl*.016,-.075,.075);c.pitch+=(tp-c.pitch)*Math.min(1,d*5);c.roll+=(tr-c.roll)*Math.min(1,d*5);m.body.rotation.set(c.pitch*.5,0,c.roll*.5+(c.wreck>0?Math.sin(c.wreck*7)*.05:0))}
+  {const d=Math.min(dt,1/30),tp=clamp(-(c.acc||0)*.002,-.02,.016),tr=clamp(-c.vl*.005,-.02,.02);c.pitch+=(tp-c.pitch)*Math.min(1,d*5);c.roll+=(tr-c.roll)*Math.min(1,d*5);m.body.rotation.set(c.pitch,0,c.roll+(c.wreck>0?Math.sin(c.wreck*7)*.05:0))}
   const dx=cam.position.x-c.pos.x,dz=cam.position.z-c.pos.z,D=Math.hypot(dx,dz)||1,fx=Math.sin(c.h),fz=Math.cos(c.h),fr=(dx*fx+dz*fz)/D;if(m.hi)near.push([D,m]);
   const lh=m.len/2,w=m.wid*.36,y=m.key==='ferrari'?.5:.7,br=(c.acc||0)<-6?1:0,hf=clamp(fr*1.6+.1,0,1),tf=clamp(-fr*1.6+.1,0,1);
-  for(const s of m.key==='ferrari'?[0]:[-1,1]){const sx=fz*w*s,sz=-fx*w*s;if(hf>0&&c.wreck<=0)L(c.pos.x+fx*lh+sx,y-.05,c.pos.z+fz*lh+sz,1.5*hf,1.45*hf,1.3*hf,1.5+D*.012);if(tf>0)L(c.pos.x-fx*lh+sx,y+.06,c.pos.z-fz*lh+sz,(.8+1.5*br)*tf,.05*tf,.03*tf,.75+.3*br+D*.008)}
-  if(c.boosting)L(c.pos.x-fx*(lh+.3),.4,c.pos.z-fz*(lh+.3),.5*tf,.9*tf,2.4*tf,1.3);
-  if(c.kind==='police'){const a=blinkT<.5,f=(blinkT*8%1)<.6?1:.25;L(c.pos.x-fz*.32,1.5,c.pos.z+fx*.32,a?3.2*f:.08,.05,.05,2.2+D*.02);L(c.pos.x+fz*.32,1.5,c.pos.z-fx*.32,.05,.12,a?.1:3.4*f,2.2+D*.02);if(np<43&&D<90)flatAt(pool,np++,c,-5,0,9,12,cq.setRGB(a?.16*f*hdr:0,0,a?0:.22*f*hdr))}
+  for(const s of m.key==='ferrari'?[0]:[-1,1]){const sx=fz*w*s,sz=-fx*w*s;if(hf>0&&c.wreck<=0)L(c.pos.x+fx*lh+sx,y-.05,c.pos.z+fz*lh+sz,1.0*hf,.96*hf,.86*hf,.62+D*.007);if(tf>0)L(c.pos.x-fx*lh+sx,y+.06,c.pos.z-fz*lh+sz,(.55+.75*br)*tf,.03*tf,.02*tf,.34+.12*br+D*.005)}
+  if(c.boosting)L(c.pos.x-fx*(lh+.3),.4,c.pos.z-fz*(lh+.3),.35*tf,.6*tf,1.5*tf,.7);
+  if(c.kind==='police'){const a=blinkT<.5,f=(blinkT*8%1)<.6?1:.25;L(c.pos.x-fz*.32,1.5,c.pos.z+fx*.32,a?2*f:.05,.03,.03,1.1+D*.012);L(c.pos.x+fz*.32,1.5,c.pos.z-fx*.32,.03,.08,a?.06:2.2*f,1.1+D*.012);if(np<43&&D<90)flatAt(pool,np++,c,-5,0,9,12,cq.setRGB(a?.16*f*hdr:0,0,a?0:.22*f*hdr))}
   if(np<43&&D<150&&c.wreck<=0)flatAt(pool,np++,c,lh+6.5,0,5.2,13,cq.setRGB(.11*hdr,.10*hdr,.08*hdr));if(ns<44&&D<120)flatAt(shad,ns++,c,0,0,m.wid+.7,m.len+.8)}
  near.sort((a,b)=>a[0]-b[0]);near.forEach(([D,m],k)=>{const v=k<2&&D<26;m.hi.visible=v;if(m.lo)m.lo.visible=!v});
  Lg.setDrawRange(0,nl);Lg.attributes.position.needsUpdate=Lg.attributes.c.needsUpdate=true;Lpts.visible=nl>0;pool.count=np;shad.count=ns;pool.visible=np>0;shad.visible=ns>0;pool.instanceMatrix.needsUpdate=shad.instanceMatrix.needsUpdate=true;if(pool.instanceColor)pool.instanceColor.needsUpdate=true}
@@ -354,6 +353,10 @@ let boardT=0,lastPos=0;
 function raceHud(dt){const c=player;if(mode==='race'){const r=racers(),pos=r.indexOf(c)+1;$('hPos').textContent=pos;$('hPosN').textContent='/'+r.length;boardT-=dt;if(boardT<=0||pos!==lastPos){boardT=.25;lastPos=pos;const v=Math.max(30,Math.hypot(c.vx,c.vz)),sh=pos<=4?r.slice(0,4):[...r.slice(0,3),c];
    $('board').innerHTML=sh.map(o=>{let gap='';if(o!==c){const t=(c.prog-o.prog)*step/v;gap=(t<0?'-':'+')+Math.abs(t).toFixed(2)+' s'}return `<div class="r${o===c?' me':''}"><i class="num">${r.indexOf(o)+1}</i><span>${o.name}</span><em class="num">${gap}</em></div>`}).join('')}}
  else if(mode==='cop'){const lv=heat();$('hHeat').textContent='★'.repeat(lv)+'☆'.repeat(5-lv)+'　剩 '+Math.max(0,Math.ceil(180-raceT))+' 秒';$('hBust').style.width=(bust*100).toFixed(1)+'%';$('bustBox').classList.toggle('warn',bust>.5)}}
+/* (2026-12-23, night) owner: "the police cars have no siren". RUSH's was a soft triangle tone, lost under rain and engine. A two-tone horn now, one for the nearest car, louder the nearer it is, from its side, pitch rising as it comes */
+let sirN=null;function siren(t,run){if(!sirN){const g=AC.createGain(),f=AC.createBiquadFilter(),p=AC.createStereoPanner?AC.createStereoPanner():null,o=['sawtooth','square'].map((y,k)=>{const q=AC.createOscillator(),h=AC.createGain();q.type=y;h.gain.value=k?.35:.6;q.detune.value=k?6:0;q.connect(h);h.connect(f);q.start();return q});f.type='bandpass';f.frequency.value=950;f.Q.value=.5;f.connect(g);g.gain.value=0;if(p){g.connect(p);p.connect(au.master)}else g.connect(au.master);sirN={g,o,p}}
+ let c=null,d=1e9;for(const o of cars)if(o.kind==='police'&&o.alive&&o.wreck<=0){const q=Math.hypot(o.pos.x-player.pos.x,o.pos.z-player.pos.z);if(q<d){d=q;c=o}}const on=run&&c&&d<190;sirN.g.gain.setTargetAtTime(on?1.5*(1-d/190)**1.6+.08:0,t,.08);if(!on)return;
+ const dx=c.pos.x-player.pos.x,dz=c.pos.z-player.pos.z,cl=((player.vx-c.vx)*dx+(player.vz-c.vz)*dz)/Math.max(1,d),k=clamp(1+cl/340,.85,1.18),hi=(t%1.16)<.58;for(const o of sirN.o)o.frequency.setTargetAtTime((hi?585:438)*k,t,.012);if(sirN.p){const s=dx*Math.cos(player.h)-dz*Math.sin(player.h);sirN.p.pan.setTargetAtTime(clamp(-s/Math.max(8,d),-.8,.8),t,.1)}window.__siren={d,g:sirN.g.gain.value}}
 
 function follow(c,lane,tsMax){
  const sp=Math.hypot(c.vx,c.vz);const la=Math.floor(6+sp*.45/step),ti=cl(c.idx+la);
@@ -545,9 +548,10 @@ function loadCar(done){M.body.clear();for(const w of M.wheels)M.root.remove(w.pv
   for(const s of st.model==='ferrari'?[0]:[-1,1]){const fl=new THREE.Mesh(flameG,flameMat);fl.position.set(s*(M.solid?M.wid*.2:.075),st.model==='ferrari'?.35:.42,-M.len/2+.04);fl.frustumCulled=false;fl.visible=false;M.body.add(fl);M.flames.push(fl)}
   done(M)},undefined,e=>console.error('car',e))}
 /* the body leans and dips as in RUSH's sync(); called once a frame */
-function pose(c,dt){dt=Math.min(dt,1/30);const tp=clamp(-c.ax*.0058+(c.boosting?-.025:0),-.1,.085),tr=clamp(-c.ay*.0062,-.075,.075);
- c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll))c.pitch=c.roll=c.sPv=c.sRv=0;c.pitch=clamp(c.pitch,-.1,.1);c.roll=clamp(c.roll,-.095,.095);
- const sol=M.solid?.5:1;M.body.rotation.set(c.pitch*sol,0,c.roll*sol);M.body.position.y=M.solid?0:Math.abs(Math.sin(c.roll))*M.wid*.42+Math.abs(Math.sin(c.pitch))*M.len*.3;
+function pose(c,dt){dt=Math.min(dt,1/30);
+ /* (2026-12-23, night) owner: "the car is not going fast, its body should not sway so much". RUSH's springy lean is tuned for 300 km/h; here the body leans at most 1 degree, more with speed, and settles without swinging */
+ const v=clamp(Math.abs(c.vfp||0)/45,0,1),tp=clamp(-c.ax*.0016,-.016,.014),tr=clamp(-c.ay*.0016,-.018,.018)*v,k=1-Math.exp(-6*dt);c.pitch+=(tp-c.pitch)*k;c.roll+=(tr-c.roll)*k;if(!isFinite(c.pitch+c.roll))c.pitch=c.roll=0;
+ M.body.rotation.set(c.pitch,0,c.roll);M.body.position.y=0;
  M.wheels.forEach((w,i)=>{w.w.rotation.x+=(c.vfp||0)*dt/.36;if(i<2)w.pv.rotation.y=c.steer*.42});flameU.value=performance.now()/1000;
  for(const f of M.flames){f.visible=!!c.boosting;if(c.boosting)f.scale.set(.9+Math.random()*.2,1,.75+Math.random()*.45)}}
 /* (2026-12-23, evening) owner: "since the car got the public game's physics it is hard to drive, nothing of the earlier smoothness". RUSH's two-axle tyre model is made for a 16 m wide
