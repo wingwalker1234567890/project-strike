@@ -275,7 +275,7 @@ function makeCar(kind,key,color,pick){const g=new THREE.Group(),body=new THREE.G
  high(key).then(t=>{if(!t||m.dead)return;const w=t.clone(true);if(key==='gt3r'){const pm=new THREE.MeshPhysicalMaterial({color:new THREE.Color(color).convertSRGBToLinear(),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.06,envMap,envMapIntensity:1.2});w.traverse(q=>{if(q.isMesh&&q.material.name==='EXT_Carpaint_Inst')q.material=pm})}w.visible=false;m.hi=w;body.add(w)});return m}
 function newCar(kind,st,color,key,pick){return {kind,st,m:makeCar(kind,key,color,pick||0),pos:new THREE.Vector3(),y:0,h:0,vx:0,vz:0,vl:0,vfp:0,idx:0,prog:0,off:0,steer:0,drifting:false,nitro:.35,boosting:false,wreck:0,spin:0,roll:0,pitch:0,rr:0,air:0,sPv:0,sRv:0,ax:0,ay:0,acc:0,
  lane:0,laneT:0,laneHome:0,laneTimer:0,finished:false,finishT:0,nm:0,stuck:0,alive:true,isPlayer:false,name:'',col:'#ccc'}}
-function place(c,i,lane,v){i=cl(i);lane=clamp(lane,LO[i],HI[i]);c.idx=i;c.prog=i;c.pos.set(P[i].x+Nm[i].x*lane,0,P[i].z+Nm[i].z*lane);c.h=Math.atan2(T[i].x,T[i].z);c.vx=Math.sin(c.h)*(v||0);c.vz=Math.cos(c.h)*(v||0);c.vl=0;c.off=c.lane=c.laneT=c.laneHome=lane}
+function place(c,i,lane,v){i=cl(Math.round(i));lane=clamp(lane,LO[i],HI[i]);c.idx=i;c.prog=i;c.pos.set(P[i].x+Nm[i].x*lane,0,P[i].z+Nm[i].z*lane);c.h=Math.atan2(T[i].x,T[i].z);c.vx=Math.sin(c.h)*(v||0);c.vz=Math.cos(c.h)*(v||0);c.vl=0;c.off=c.lane=c.laneT=c.laneHome=lane}
 const drop=c=>{c.alive=false;c.m&&(c.m.dead=true,scene.remove(c.m.g))};
 function clearCars(){for(const c of cars)if(c!==player)drop(c);cars.length=0}
 /* where a car is on the line, and the edge of the road (police in a square may leave the line: there the square's own grid counts) */
