@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <script>window.__HOLD="santorini,venice,desert"</script>
   <script>(function(){var d=document,L=null;try{L=window.localStorage}catch(e){}var touch=(navigator.maxTouchPoints||0)>1||/iPhone|iPad|Android/.test(navigator.userAgent),q=location.search,map=location.hash.replace("#","");try{map=map||L.getItem("ps_map")||"desert"}catch(e){}
 /* 2026-12-24: on the owner's iPad Valletta ran out of memory and the page closed. A mark is set when Valletta starts on a phone or tablet and taken away once it has run for a while or was left in the usual way; if it is still there next time, the lighter look is used for a day */
 var lite=/[?&]lite=1/.test(q),K="ps_vload",Q="ps_vlite";try{if(touch&&map==="valletta"&&L){var t=+L.getItem(K)||0,now=Date.now();if(t&&now-t<9e5)L.setItem(Q,String(now));if(now-(+L.getItem(Q)||0)<864e5)lite=true;if(/[?&]lite=0/.test(q)){lite=false;L.removeItem(Q)}L.setItem(K,String(now));var off=function(){try{L.removeItem(K)}catch(e){}};setTimeout(off,15e4);addEventListener("pagehide",off)}}catch(e){}
