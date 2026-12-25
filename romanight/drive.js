@@ -27,10 +27,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','Arro
  if(e.code==='KeyM')setMute(!muted)});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='run'||state==='count')togglePause()});
-document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;
- const on=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}tch[k]=1;b.classList.add('on')};
- const off=()=>{tch[k]=0;b.classList.remove('on')};
- b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
+PAD.bind(tch);/* pad.js: fingers, free layout */
 /* owner 2026-12-11: tilt steering (gyroscope) for phones and iPads, and vibration feedback on Android.
    The tilt is worked out from the gravity direction in the plane of the screen, whichever way the device is turned, so it is
    the same on iOS and Android and works whether the device is held upright or tipped back. Steering = how far the screen is
