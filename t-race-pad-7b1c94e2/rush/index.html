@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>PROJECT RUSH 测试</title></head><body style="background:#05070a;color:#fff;font:16px sans-serif">载入中…<script>
+/* test page: the published page with the new touch buttons put in */
+fetch("../../rush/index.html",{cache:"no-cache"}).then(r=>r.text()).then(s=>{const r=(a,b)=>{if(!s.includes(a))throw "patch: "+a.slice(0,40);s=s.replace(a,()=>b)};
+r("<meta charset=\"utf-8\">","<meta charset=\"utf-8\"><base href=\"../../rush/\">");r("<\x73cript src=\"lib/three.min.js\"><\/script>","<\x73cript src=\"lib/three.min.js\"><\/script><\x73cript src=\"pad.js?t=1\"><\/script>");
+if(s.includes("setPointerCapture")){const i=s.indexOf("document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;"),e="b.addEventListener('contextmenu',e=>e.preventDefault())});",j=s.indexOf(e,i)+e.length;if(i>0)s=s.slice(0,i)+"PAD.bind(tch);"+s.slice(j)}
+document.open();document.write(s);document.close()}).catch(e=>document.body.textContent="载入失败："+e)</script></body></html>
