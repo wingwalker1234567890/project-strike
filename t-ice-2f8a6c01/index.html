@@ -2028,7 +2028,7 @@ function togglePause(){if(NET.inRace){const pz=$('pause');pz.hidden=!pz.hidden;$
 document.addEventListener('visibilitychange',()=>{if(!NET.inRace&&document.hidden&&(state==='run'||state==='count'))togglePause()});
 function toMenu(){if(NET.on)mpLeave();drawSL(0,false);loadLB();$('pause').hidden=true;$('result').hidden=true;$('hud').hidden=true;$('tc').hidden=true;$('lines').style.opacity=0;showroom();$('menu').hidden=false;state='menu';if(AC)AC.resume()}
 /* owner 2026-12-27: turn the car by hand in the menu — drag to go round it and look from above or below, pinch or wheel to come closer; left alone it turns by itself again */
-{const pad=$('orbPad'),pt=new Map();let pd=0;const near=d=>{OR.dist=clamp(d,3.4,11);OR.idle=0};
+{const pad=$('orbPad'),pt=new Map();let pd=0;const near=d=>{OR.dist=clamp(d,3.4,8);OR.idle=0};
  pad.addEventListener('pointerdown',e=>{try{pad.setPointerCapture(e.pointerId)}catch(_){}pt.set(e.pointerId,[e.clientX,e.clientY]);pd=0;OR.idle=0;orbit=OR.y});
  pad.addEventListener('pointermove',e=>{const a=pt.get(e.pointerId);if(!a)return;const b=[e.clientX,e.clientY];OR.idle=0;if(pt.size===1){orbit-=(b[0]-a[0])*.0075;OR.pit=clamp(OR.pit+(b[1]-a[1])*.005,.0,1.3)}pt.set(e.pointerId,b);if(pt.size===2){const [m,n]=[...pt.values()],d=Math.hypot(m[0]-n[0],m[1]-n[1]);if(pd>0&&d>0)near(OR.dist*pd/d);pd=d}});
  for(const k of['pointerup','pointercancel'])pad.addEventListener(k,e=>{pt.delete(e.pointerId);pd=0});
@@ -2186,8 +2186,8 @@ window.__net=NET;
 let lookW=0,camH=0,orbit=.6,camKick=0,styleCR=0,camD=6.6;
 const OR={y:0,p:.17,d:7.6,pit:.17,dist:7.6,idle:99};window.__orb=OR;
 function updCam(dt){const c=player,sp=Math.hypot(c.vx,c.vz);
- if(state==='menu'){OR.idle+=dt;if(OR.idle>7)orbit+=dt*.2*Math.min(1,(OR.idle-7)/2);const look=$('menu').classList.contains('look'),wide=innerWidth>700&&!look,asp=innerWidth/innerHeight,k=1-Math.exp(-9*dt),z=asp<1?Math.min(1.9,1.15/asp):1;OR.y+=wrapA(orbit-OR.y)*k;OR.p+=(OR.pit-OR.p)*k;OR.d+=(OR.dist-OR.d)*k;const h=.62,q=Math.cos(OR.p)*OR.d*z;
-  camera.position.set(c.pos.x+Math.sin(OR.y)*q,c.y+h+Math.sin(OR.p)*OR.d*z,c.pos.z+Math.cos(OR.y)*q);camera.lookAt(c.pos.x,c.y+h,c.pos.z);if(wide)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight);else camera.clearViewOffset();camera.fov=45;camera.updateProjectionMatrix();return}
+ if(state==='menu'){OR.idle+=dt;if(OR.idle>7)orbit+=dt*.2*Math.min(1,(OR.idle-7)/2);const look=$('menu').classList.contains('look'),wide=innerWidth>700&&!look,asp=innerWidth/innerHeight,k=1-Math.exp(-9*dt),z=1,wd=asp<1.1?Math.min(2.1,1.1/asp):1;/* tall screens: a wider lens, not a step back — that would put the camera behind the balustrade */OR.y+=wrapA(orbit-OR.y)*k;OR.p+=(OR.pit-OR.p)*k;OR.d+=(OR.dist-OR.d)*k;const h=.62,q=Math.cos(OR.p)*OR.d*z;
+  camera.position.set(c.pos.x+Math.sin(OR.y)*q,c.y+h+Math.sin(OR.p)*OR.d*z,c.pos.z+Math.cos(OR.y)*q);camera.lookAt(c.pos.x,c.y+h,c.pos.z);if(wide)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight);else camera.clearViewOffset();camera.fov=2*Math.atan(Math.tan(Math.PI/8)*wd)*180/Math.PI;camera.updateProjectionMatrix();return}
  if(state==='over'&&mode==='cop'){orbit+=dt*.2;const r=12;
   camera.position.set(c.pos.x+Math.sin(orbit)*r,c.y+(state==='menu'?1.9:4),c.pos.z+Math.cos(orbit)*r);camera.lookAt(c.pos.x,c.y+.8,c.pos.z);
   if(state==='menu'&&innerWidth>700)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight);else camera.clearViewOffset();
