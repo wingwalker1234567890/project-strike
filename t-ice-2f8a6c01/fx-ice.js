@@ -59,7 +59,7 @@ window.__makeIce=function(THREE,scene,camera,low,gain){'use strict';/* gain: bri
  const api={on:true,power:()=>pw,force:null,tick(dt,c,run){
   T.value+=dt;if(!c||!c.m)return;const on=api.on;G.visible=on;if(on)fit(c);for(const b of bits)b.visible=on;if(!on){last=null;return}
   const spd=Math.hypot(c.vx,c.vz),slip=Math.abs(c.vl||0),air=c.air>0,dr=run&&(c.drifting&&slip>1.6||slip>3.8)&&spd>6;
-  const want=api.force!==null?api.force:!run?.32:c.boosting?1:dr?Math.min(1,.55+slip*.05):spd>45?.22:.1;pw+=(want-pw)*Math.min(1,dt*(want>pw?9:2.6));
+  const want=api.force!==null?api.force:!run?(c.m.glow<1?.1:.32):c.boosting?1:dr?Math.min(1,.55+slip*.05):spd>45?.22:.1;pw+=(want-pw)*Math.min(1,dt*(want>pw?9:2.6));
   uk.value=Math.max(0,pw*1.15-.08);gk.value=(pw*pw*.9+pw*.12)*(c.m.glow||1);
   const L=c.m.len||4.6,W=c.m.wid||2,H=c.m.hgt||1.3,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,y=c.y;
   /* mist: more of it the harder the car slides; left almost standing in the air behind the car */
