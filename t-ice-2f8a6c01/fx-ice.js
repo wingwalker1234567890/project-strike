@@ -1,7 +1,8 @@
 /* PROJECT RUSH — frost effects for the player's car (owner 2026-12-27): cold blue mist from the rear tyres, red light ribbons from the
    tail lamps, pale frost marks on the road, glowing wheel rings, an icy glow licking over the body, and drifting snowflakes.
    All drawn here in code: no pictures, nothing taken from another game. One object for any car; made(ctx) → {tick(dt,car,run),on} */
-window.__makeIce=function(THREE,scene,camera,low){'use strict';
+window.__makeIce=function(THREE,scene,camera,low,gain){'use strict';/* gain: brightness for a scene that is stored in its own scale (Rome by night) */
+ const HG=(gain||1).toFixed(3),SM=THREE.ShaderMaterial;THREE=Object.assign({},THREE,{ShaderMaterial:function(o){o.fragmentShader=o.fragmentShader.replace(/return;\}/g,'gl_FragColor.rgb*='+HG+';return;}').replace(/\}\s*$/,'gl_FragColor.rgb*='+HG+';}');return new SM(o)}});
  const R=(a,b)=>a+Math.random()*(b-a),G=new THREE.Group();G.name='ice-fx';scene.add(G);const T={value:0};
  const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}';
  /* premultiplied: colour adds light, alpha hides what is behind — bright mist that is still seen against a bright sky */
