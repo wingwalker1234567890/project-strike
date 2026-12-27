@@ -63,7 +63,7 @@ window.__makeIce=function(THREE,scene,camera,low,gain){'use strict';/* gain: bri
   uk.value=Math.max(0,pw*1.15-.08);gk.value=(pw*pw*.9+pw*.12)*(c.m.glow||1);
   const L=c.m.len||4.6,W=c.m.wid||2,H=c.m.hgt||1.3,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,y=c.y;
   /* mist: more of it the harder the car slides; left almost standing in the air behind the car */
-  if(run&&(dr||c.boosting)&&!air){acc+=dt*(low?46:92)*(dr?Math.min(1,.5+slip*.06):.55);while(acc>1){acc--;const s=Math.random()<.5?-1:1,b=L*.33,j=Math.random()*dt;
+  if(run&&(dr||c.boosting)&&!air){acc+=dt*(low?46:92)*((gain||1)<1?.55:1)*(dr?Math.min(1,.5+slip*.06):.55);while(acc>1){acc--;const s=Math.random()<.5?-1:1,b=L*.33,j=Math.random()*dt;
     spawn(c.pos.x-fx*b+rx*s*W*.42-c.vx*j+R(-.15,.15),y+R(.12,.4),c.pos.z-fz*b+rz*s*W*.42-c.vz*j+R(-.15,.15),c.vx*.16-fx*1.2+R(-1,1),R(.35,1.5),c.vz*.16-fz*1.2+R(-1,1),R(.8,1.5),R(.7,1.45),0)}}
   snow+=dt*(run?7+pw*26:12);while(snow>1){snow--;const a=Math.random()*6.283,q=R(.6,1);spawn(c.pos.x+(rx*Math.cos(a)*W*.75+fx*Math.sin(a)*L*.62)*q,y+R(.15,H*1.25),c.pos.z+(rz*Math.cos(a)*W*.75+fz*Math.sin(a)*L*.62)*q,c.vx*.82+R(-.6,.6),R(.1,.8),c.vz*.82+R(-.6,.6),R(.07,.17),R(.7,1.5),1)}
   const e0=Math.exp(-2.1*dt),e1=Math.exp(-1.2*dt);for(let i=0;i<PN;i++){const q=p[i],o=i*4;if(q.l<=0){pa[o+1]=0;continue}q.l-=dt;const e=q.k?e1:e0;q.vx*=e;q.vz*=e;q.vy=q.vy*e+(q.k?-.25:.2)*dt;pp[i*3]+=q.vx*dt;pp[i*3+1]+=q.vy*dt;pp[i*3+2]+=q.vz*dt;const k=1-Math.max(0,q.l)/q.m;pa[o]=k;pa[o+1]=q.l<=0?0:q.k?q.s:q.s*(1+2.7*Math.sqrt(k))}

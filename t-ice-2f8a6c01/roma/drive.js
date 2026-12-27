@@ -16,7 +16,7 @@ const CARS=[
  {name:'F175 方程式',desc:'方程式赛车 · 加速、刹车、过弯都最强，最难驾驭',brk:96,color:0xd40000,acc:30,max:86,grip:9.2,turn:2.4,model:'ferrari'}];
 /* owner 2026-12-27: the ice car; same line as in ../rush/index.html */
 if(window.__R8URL&&window.__makeIceBody)CARS.push({name:'冰封 R8',desc:'冰雪车身 · 自带冰霜特效，抓地好、出弯快',brk:92,color:0x2f8fe0,acc:28,max:80,grip:8.6,turn:2.2,model:'r8',ice:true});
-let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__R8URL,r=>{R8I=window.__makeIceBody(THREE,{steps:isTouch?12:20,bright:hdr*.8});R8M=R8I.mats8(null);R8M.HEAD.emissiveIntensity=1.2;R8M.TAIL.emissiveIntensity=.7;ok(r.scene)},undefined,no));
+let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__R8URL,r=>{R8I=window.__makeIceBody(THREE,{pano:window.__R8URL.replace(/[^/]*$/,isTouch?'arctic.webp':'arctic_h.webp'),bright:hdr*.8});R8M=R8I.mats8(null);R8M.HEAD.emissiveIntensity=1.2;R8M.TAIL.emissiveIntensity=.7;ok(r.scene)},undefined,no));
 const PAINTS=[0xd40000,0xff6a1a,0xffc400,0x2bb34a,0x1fb5c9,0x1f4fd6,0x7a2fd0,0xff4fa3,0xf2f2f2,0x8a9099,0x2a2d33,0x0a0a0c];
 const PAINTMAT={countach:/^Material\.012$/,mazda:/^carpaint$/,ferrari:/^CAR_CHASSIS$/};/* smart: one texture for the whole car — cannot be repainted */
 const carCol=i=>{const v=store['paint'+i];return v===undefined||v===null?null:v};
