@@ -13,7 +13,7 @@ window.__makeIce=function(THREE,scene,camera,low){'use strict';
  for(let i=0;i<PN;i++)p.push({l:0,m:1,vx:0,vy:0,vz:0,s:1,k:0});let pi=0;
  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3).setUsage(THREE.DynamicDrawUsage));pg.setAttribute('a',new THREE.BufferAttribute(pa,4).setUsage(THREE.DynamicDrawUsage));
  const ph={value:800};
- const pm=new THREE.ShaderMaterial(Object.assign({uniforms:{t:T,ph},vertexShader:'attribute vec4 a;uniform float ph;varying vec4 v;void main(){v=a;vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=a.y<=0.?0.:min(ph*a.y/max(.1,-q.z),ph*.75);}',
+ const pm=new THREE.ShaderMaterial(Object.assign({uniforms:{t:T,ph},vertexShader:'attribute vec4 a;uniform float ph;varying vec4 v;void main(){v=a;vec4 q=modelViewMatrix*vec4(position,1.);/* drawn a little nearer than it is, so the road does not cut a puff off in a straight line */vec4 g=projectionMatrix*q,g2=projectionMatrix*vec4(q.xyz*(1.-min(.6,a.y*.62/max(.5,length(q.xyz)))),1.);gl_Position=vec4(g.xy,g2.z/g2.w*g.w,g.w);gl_PointSize=a.y<=0.?0.:min(ph*a.y/max(.1,-q.z),ph*.75);}',
   fragmentShader:NOISE+`uniform float t;varying vec4 v;void main(){vec2 u=gl_PointCoord*2.-1.;float r=length(u);if(r>1.)discard;
    if(v.w>.5){float an=atan(u.y,u.x)+v.z*6.+t*(v.z-.5)*3.;float arm=abs(sin(an*3.));float f=smoothstep(.5,0.,arm*r*1.6)*smoothstep(1.,.2,r)+smoothstep(.35,0.,r)*.8;
     float al=f*sin(3.1416*min(1.,v.x))*.95;gl_FragColor=vec4(vec3(.85,.96,1.)*al,al*.35);return;}
@@ -49,7 +49,7 @@ window.__makeIce=function(THREE,scene,camera,low){'use strict';
   fragmentShader:NOISE+'uniform float t,k;varying vec2 u;void main(){float d=fb(vec2(u.x*3.2-t*4.2,u.y*7.+u.x*1.2));float e=smoothstep(0.,.14,u.x)*smoothstep(1.,.35,u.x)*smoothstep(0.,.25,u.y)*smoothstep(1.,.3,u.y);float s=smoothstep(.46,.8,d+e*.06)*e;gl_FragColor=vec4(mix(vec3(.12,.45,1.),vec3(.9,.98,1.),smoothstep(.45,1.,s))*s*k*.95,1.);}'});
  let own=null,bits=[];
  function fit(c){if(own===c.m)return;for(const b of bits)b.parent&&b.parent.remove(b);bits=[];own=c.m;const L=c.m.len||4.6,W=c.m.wid||2,H=c.m.hgt||1.3;const put=(o,to,r)=>{o.renderOrder=r;o.frustumCulled=false;to.add(o);bits.push(o)};
-  if(!c.m.solid)c.m.wheels.forEach(w=>{const r=new THREE.Mesh(ringG,ringM);r.position.x=Math.sign(w.pv.position.x)*.13;put(r,w.pv,5)});
+  if(!c.m.solid)c.m.wheels.forEach(w=>{const r=new THREE.Mesh(ringG,ringM);r.position.x=Math.sign(w.pv.position.x)*.13;if(c.m.rim)r.scale.set(.5,c.m.rim/.33,c.m.rim/.33);put(r,w.pv,5)});
   const ms=[];c.m.body.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.material.transparent&&o.material.blending===THREE.NormalBlending&&o.geometry.attributes.normal&&!c.m.flames.includes(o))ms.push(o)});
   for(const o of ms){const x=new THREE.Mesh(o.geometry,glowM);x.raycast=()=>{};put(x,o,4)}
   for(const s of[-1,1]){const g=new THREE.PlaneGeometry(L*1.12,H*.95,12,1);g.rotateY(Math.PI/2);const m=new THREE.Mesh(g,wispM);m.position.set(s*(W/2+.1),H*.52,-L*.12);m.rotation.y=-s*.05;put(m,c.m.g,6)}
@@ -59,7 +59,7 @@ window.__makeIce=function(THREE,scene,camera,low){'use strict';
   T.value+=dt;if(!c||!c.m)return;const on=api.on;G.visible=on;if(on)fit(c);for(const b of bits)b.visible=on;if(!on){last=null;return}
   const spd=Math.hypot(c.vx,c.vz),slip=Math.abs(c.vl||0),air=c.air>0,dr=run&&(c.drifting&&slip>1.6||slip>3.8)&&spd>6;
   const want=api.force!==null?api.force:!run?.32:c.boosting?1:dr?Math.min(1,.55+slip*.05):spd>45?.22:.1;pw+=(want-pw)*Math.min(1,dt*(want>pw?9:2.6));
-  uk.value=Math.max(0,pw*1.15-.08);gk.value=pw*pw*.9+pw*.12;
+  uk.value=Math.max(0,pw*1.15-.08);gk.value=(pw*pw*.9+pw*.12)*(c.m.glow||1);
   const L=c.m.len||4.6,W=c.m.wid||2,H=c.m.hgt||1.3,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=fz,rz=-fx,y=c.y;
   /* mist: more of it the harder the car slides; left almost standing in the air behind the car */
   if(run&&(dr||c.boosting)&&!air){acc+=dt*(low?46:92)*(dr?Math.min(1,.5+slip*.06):.55);while(acc>1){acc--;const s=Math.random()<.5?-1:1,b=L*.33,j=Math.random()*dt;
