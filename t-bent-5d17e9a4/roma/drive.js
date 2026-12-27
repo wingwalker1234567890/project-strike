@@ -18,6 +18,7 @@ const CARS=[
 if(window.__R8URL&&window.__makeIceBody)CARS.push({name:'冰封 R8',desc:'冰雪车身 · 自带冰霜特效，抓地好、出弯快',brk:92,color:0x2f8fe0,acc:28,max:80,grip:8.6,turn:2.2,model:'r8',ice:true});
 if(window.__GALURL&&window.__makeGalaxy)CARS.push({name:'银河宾利',desc:'星云车漆 · 行驶时紫光裹身、蓝色尾焰，稳重极速高',brk:90,color:0x7a4fd8,acc:27,max:84,grip:8.2,turn:2.1,model:'gal0',skin:0},
  {name:'冰雪宾利 敞篷',desc:'极地冰雪车漆 · 敞篷，自带冰霜特效，好开',brk:90,color:0x3f78c8,acc:27,max:81,grip:8.5,turn:2.2,model:'gal1',skin:1,ice:true});
+if(window.__LAMURL&&window.__makeGalaxy)CARS.push({name:'银河大牛',desc:'深空车漆 · 一眼看进星云里，细闪；行驶时紫光裹身、三道蓝焰',brk:92,color:0x5a35d8,acc:30,max:86,grip:8.4,turn:2.2,model:'gal2',skin:2});
 let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__R8URL,r=>{R8I=window.__makeIceBody(THREE,{pano:window.__R8URL.replace(/[^/]*$/,isTouch?'arctic.webp':'arctic_h.webp'),bright:hdr*.8});R8M=R8I.mats8(null);R8M.HEAD.emissiveIntensity=1.2;R8M.TAIL.emissiveIntensity=.7;ok(r.scene)},undefined,no));
 const PAINTS=[0xd40000,0xff6a1a,0xffc400,0x2bb34a,0x1fb5c9,0x1f4fd6,0x7a2fd0,0xff4fa3,0xf2f2f2,0x8a9099,0x2a2d33,0x0a0a0c];
 const PAINTMAT={countach:/^Material\.012$/,mazda:/^carpaint$/,ferrari:/^CAR_CHASSIS$/};/* smart: one texture for the whole car — cannot be repainted */
@@ -263,8 +264,8 @@ function route(r){({P,T,Nm,LO,HI,SQ:SQg,fin:GF,start:G0}=r);N=P.length;K=P.map((
  for(let i=0;i<N;i++)if(HI[i]<LO[i]+.4){const m=(HI[i]+LO[i])/2;LO[i]=m-.2;HI[i]=m+.2}}
 const AICOL=[0xe8b512,0xe9e9ec,0x18181b,0xd8571b,0x2f8a5a],AINAME=['Marco','Elise','Luca','Sofia','Matteo'];
 /* owner 2026-12-27: the Bentley in two finishes (../rush/fx-galaxy.js), loaded when somebody drives it */
-const GAL=[null,null];let GALS=null,GALC=null;
-const gal=k=>GAL[k]=GAL[k]||(GALS=GALS||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__GALURL,r=>ok(r.scene),undefined,no))).then(s=>{const lo=isTouch,IB=k?window.__makeIceBody(THREE,{pano:'../rush/car/'+(lo?'arctic.webp':'arctic_h.webp'),bright:hdr*.55,snow:.42}):null,X=window.__makeGalaxy(THREE,{tex:window.__GALURL.replace(/[^/]*$/,lo?'galaxy.webp':'galaxy_h.webp'),ice:IB,bright:hdr*.8,ani:lo?4:8,low:lo});X.src=s;X.IB=IB;return X});
+const GAL=[null,null,null],GALS={};let GALC=null;
+const gal=k=>GAL[k]=GAL[k]||(GALS[k===2]=GALS[k===2]||new Promise((ok,no)=>new THREE.GLTFLoader().load(k===2?window.__LAMURL:window.__GALURL,r=>ok(r.scene),undefined,no))).then(s=>{const lo=isTouch,IB=k===1?window.__makeIceBody(THREE,{pano:'../rush/car/'+(lo?'arctic.webp':'arctic_h.webp'),bright:hdr*.55,snow:.42}):null,X=window.__makeGalaxy(THREE,{spec:k===2?'lambo':'bentley',tex:(k===2?window.__LAMURL:window.__GALURL).replace(/[^/]*$/,lo?'galaxy.webp':'galaxy_h.webp'),ice:IB,bright:hdr*.8,ani:lo?4:8,low:lo});X.src=s;X.IB=IB;return X});
 function galTick(dt,camera,car,state,sc){if(!GALC)return;const {X,c}=GALC;if(CARS[sel].skin!==c.k){X.trails.visible=false;GALC=null;return}if(X.trails.parent!==sc)sc.add(X.trails);const v=Math.hypot(car.vx,car.vz),on=state==='run'||state==='done';
  const p=on&&camMode!==2?Math.min(1,.55*clamp((v-5)/32,0,1)+(car.boosting?.55:0)+(car.drifting?.2:0)):0;X.tick(dt,c,p,camera);if(X.IB)X.IB.tick(dt,window.__ice&&window.__ice.on?window.__ice.power():0)}
 /* --- models --- */
@@ -279,7 +280,7 @@ function makeCar(kind,key,color,pick){const g=new THREE.Group(),body=new THREE.G
  if(kind==='traffic'){traffic().then(l=>{if(m.dead||!l.length)return;const q=l[pick%l.length];m.lo=q.w.clone(true);m.len=q.len;m.wid=q.wid;body.add(m.lo)});return m}
  lows().then(()=>{if(m.dead)return;const w=new THREE.Group();for(const n of[key,key+'_paint'])if(LOW[n]){const q=LOW[n].clone();if(/_paint/.test(n)){q.material=q.material.clone();q.material.color.setHex(color).convertSRGBToLinear();q.material.metalness=.45;q.material.roughness=.3}w.add(q)}m.lo=w;body.add(w)});
  if(key==='r8'){m.len=4.43;m.wid=1.94;r8().then(s=>{if(m.dead)return;for(const k of['hi','lo']){const c=R8I.car8(s,R8M);if(envMap)for(const q in R8M)R8M[q].envMap=envMap;c.g.visible=false;m[k]=c.g;body.add(c.g)}}).catch(e=>console.error('r8',e));return m}
- if(/^gal\d$/.test(key)){const k=+key[3];m.len=4.87;m.wid=1.95;gal(k).then(X=>{if(m.dead)return;for(const h of['hi','lo']){const c=X.game(X.src,k,k===1,false);if(envMap)c.g.traverse(o=>{if(o.isMesh)o.material.envMap=envMap});c.g.visible=false;m[h]=c.g;body.add(c.g)}}).catch(e=>console.error('gal',e));return m}
+ if(/^gal\d$/.test(key)){const k=+key[3];m.len=k===2?4.95:4.87;m.wid=k===2?2.03:1.95;gal(k).then(X=>{if(m.dead)return;for(const h of['hi','lo']){const c=X.game(X.src,k,k===1,false);if(envMap)c.g.traverse(o=>{if(o.isMesh)o.material.envMap=envMap});c.g.visible=false;m[h]=c.g;body.add(c.g)}}).catch(e=>console.error('gal',e));return m}
  high(key).then(t=>{if(!t||m.dead)return;const w=t.clone(true);if(key==='gt3r'){const pm=new THREE.MeshPhysicalMaterial({color:new THREE.Color(color).convertSRGBToLinear(),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.06,envMap,envMapIntensity:1.2});w.traverse(q=>{if(q.isMesh&&q.material.name==='EXT_Carpaint_Inst')q.material=pm})}w.visible=false;m.hi=w;body.add(w)});return m}
 function newCar(kind,st,color,key,pick){return {kind,st,m:makeCar(kind,key,color,pick||0),pos:new THREE.Vector3(),y:0,h:0,vx:0,vz:0,vl:0,vfp:0,idx:0,prog:0,off:0,steer:0,drifting:false,nitro:.35,boosting:false,wreck:0,spin:0,roll:0,pitch:0,rr:0,air:0,sPv:0,sRv:0,ax:0,ay:0,acc:0,
  lane:0,laneT:0,laneHome:0,laneTimer:0,finished:false,finishT:0,nm:0,stuck:0,alive:true,isPlayer:false,name:'',col:'#ccc'}}
