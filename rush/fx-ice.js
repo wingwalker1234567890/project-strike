@@ -42,9 +42,9 @@ window.__makeIce=function(THREE,scene,camera,low,gain){'use strict';/* gain: bri
  /* 4 wheel rings and 5 the glow over the body belong to one car model */
  const ringG=new THREE.TorusGeometry(.33,.028,8,40);ringG.rotateY(Math.PI/2);
  const uk={value:0},ringM=new THREE.ShaderMaterial({uniforms:{k:uk},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float k;void main(){gl_FragColor=vec4(vec3(.55,.9,1.)*k*1.5,1.);}'});
- const gk={value:0},glowM=new THREE.ShaderMaterial({uniforms:{t:T,k:gk},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-  vertexShader:'varying vec3 N,V,W;void main(){vec4 w=modelMatrix*vec4(position,1.);vec4 q=viewMatrix*w;N=normalize(normalMatrix*normal);q.xyz+=N*.022;V=normalize(-q.xyz);W=w.xyz;gl_Position=projectionMatrix*q;}',
-  fragmentShader:NOISE+'uniform float t,k;varying vec3 N,V,W;void main(){float f=pow(1.-clamp(dot(normalize(N),normalize(V)),0.,1.),2.2);float d=fb(vec2(W.x+W.z,W.y*1.6)*1.7+vec2(t*1.9,-t*1.3));float s=smoothstep(.5,.78,d);gl_FragColor=vec4(mix(vec3(.10,.42,1.),vec3(.75,.95,1.),s)*(f*.75+s*.32+f*s)*k,1.);}'});
+ const gk={value:0},ck={value:0},glowM=new THREE.ShaderMaterial({uniforms:{t:T,k:gk,cut:ck},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:'varying vec3 N,V,W,L;void main(){L=position;vec4 w=modelMatrix*vec4(position,1.);vec4 q=viewMatrix*w;N=normalize(normalMatrix*normal);q.xyz+=N*.022;V=normalize(-q.xyz);W=w.xyz;gl_Position=projectionMatrix*q;}',
+  fragmentShader:NOISE+'uniform float t,k,cut;varying vec3 N,V,W,L;void main(){if(cut>.5&&L.z<.15&&L.z>-1.9&&L.y>1.-min(0.,L.z+.8)*.13)discard;/* a car whose roof is cut away */float f=pow(1.-clamp(dot(normalize(N),normalize(V)),0.,1.),2.2);float d=fb(vec2(W.x+W.z,W.y*1.6)*1.7+vec2(t*1.9,-t*1.3));float s=smoothstep(.5,.78,d);gl_FragColor=vec4(mix(vec3(.10,.42,1.),vec3(.75,.95,1.),s)*(f*.75+s*.32+f*s)*k,1.);}'});
  /* wisps: streaming flames along the flanks and over the bonnet */
  const wispM=new THREE.ShaderMaterial({uniforms:{t:T,k:gk},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexShader:'varying vec2 u;uniform float t;void main(){u=uv;vec3 q=position;q.x+=sin(uv.x*7.-t*13.)*.07*uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}',
   fragmentShader:NOISE+'uniform float t,k;varying vec2 u;void main(){float d=fb(vec2(u.x*3.2-t*4.2,u.y*7.+u.x*1.2));float e=smoothstep(0.,.14,u.x)*smoothstep(1.,.35,u.x)*smoothstep(0.,.25,u.y)*smoothstep(1.,.3,u.y);float s=smoothstep(.46,.8,d+e*.06)*e;gl_FragColor=vec4(mix(vec3(.12,.45,1.),vec3(.9,.98,1.),smoothstep(.45,1.,s))*s*k*.95,1.);}'});
@@ -57,7 +57,7 @@ window.__makeIce=function(THREE,scene,camera,low,gain){'use strict';/* gain: bri
  }
  let pw=0,snow=0,acc=0;const v=new THREE.Vector3(),cam=new THREE.Vector3(),d=new THREE.Vector3(),sd=new THREE.Vector3();
  const api={on:true,power:()=>pw,force:null,tick(dt,c,run){
-  T.value+=dt;if(!c||!c.m)return;const on=api.on;G.visible=on;if(on)fit(c);for(const b of bits)b.visible=on;if(!on){last=null;return}
+  T.value+=dt;if(!c||!c.m)return;const on=api.on;G.visible=on;if(on)fit(c);for(const b of bits)b.visible=on;ck.value=c.m.cut||0;if(!on){last=null;return}
   const spd=Math.hypot(c.vx,c.vz),slip=Math.abs(c.vl||0),air=c.air>0,dr=run&&(c.drifting&&slip>1.6||slip>3.8)&&spd>6;
   const want=api.force!==null?api.force:!run?(c.m.glow<1?.1:.32):c.boosting?1:dr?Math.min(1,.55+slip*.05):spd>45?.22:.1;pw+=(want-pw)*Math.min(1,dt*(want>pw?9:2.6));
   uk.value=Math.max(0,pw*1.15-.08);gk.value=(pw*pw*.9+pw*.12)*(c.m.glow||1);

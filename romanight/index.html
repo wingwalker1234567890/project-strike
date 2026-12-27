@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh">
-<head><script>window.__R8URL="../rush/car/r8.glb?v=00bfd3a6"</script>
+<head><script>window.__R8URL="../rush/car/r8.glb?v=00bfd3a6";window.__GALURL="../rush/car/bentley.glb?v=8191aaa8";window.__LAMURL="../rush/car/lambo.glb?v=7ea93da8"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
@@ -138,11 +138,11 @@ body.touch #card{top:max(23%,128px)}
 <div id="result" class="box" hidden><div class="in"><h2 id="rTitle">到达</h2><div id="rBody"></div><button class="go" id="next">再跑一次</button><button class="alt" id="rMenu">返回菜单</button></div></div>
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
-<script src="../rush/pad.js?v=227c74db"></script><script src="../rush/fx-ice.js?v=3cd3eb51"></script><script src="../rush/fx-icebody.js?v=6d43ed6d"></script>
+<script src="../rush/pad.js?v=227c74db"></script><script src="../rush/fx-ice.js?v=af9e2697"></script><script src="../rush/fx-icebody.js?v=926535a7"></script><script src="../rush/fx-galaxy.js?v=2dd8dfa0"></script>
 <script src="../rush/lib/GLTFLoader.js"></script><script src="../rush/lib/peerjs.min.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:1">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
 <script>window.ROMA_V=26</script>
-<script src="drive.js?v=37fea82c"></script>
+<script src="drive.js?v=7a35af5f"></script>
 <script src="pics.js?v=26"></script>
 <script src="events.js?v=26"></script>
 <script src="stages.js?v=26"></script>
@@ -1880,7 +1880,7 @@ function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Mat
  camera.fov+=((57+Math.min(sp,75)*.33+(car.boosting?14:0))*(RU.camMode===2?1:lensK)-camera.fov)*Math.min(1,dt*(car.boosting?7:3));camera.updateProjectionMatrix();RU.M.body.visible=RU.camMode!==2;RU.M.wheels.forEach(w=>w.pv.visible=RU.camMode!==2);if(!window.__still)RU.pose(car,dt);
  if(window.__camOverride)window.__camOverride(camera);
  carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
- iceStep(dt);
+ iceStep(dt);RU.galTick(dt,camera,car,state,scene);
  U.uCarPos.value.set(car.x,0,car.z);U.uCarDir.value.set(Math.sin(car.h),0,Math.cos(car.h));
  const side=V3(Math.cos(car.h),0,-Math.sin(car.h));
  {const q=input(),w=q.brake||q.hb?2.2:.8;U.uTail.value+=(w-U.uTail.value)*.25;for(const t of tail)t.material.opacity=Math.min(.75,.30+.20*U.uTail.value)*HDR}
@@ -1904,11 +1904,12 @@ function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Mat
   const w=rainMat.uniforms.uWind.value;finalPass.uniforms.uRV.value.set(w.x-car.vx,-10.5,w.z-car.vz).applyMatrix4(camera.matrixWorldInverse.clone().setPosition(0,0,0));
   finalPass.uniforms.uFoc.value.set(camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5])}finalPass.uniforms.uFogOn.value=fxOn.fog?1:0;finalPass.uniforms.uFocF.value.set(camera.near,camera.far,0);finalPass.uniforms.uBloomOn.value=fxOn.bloom;finalPass.uniforms.uGradeOn.value=fxOn.grade;finalPass.uniforms.uPx.value.set(W,H);draw(finalPass,null);
  frameN++}
-function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__pause){RU.mpTick(dt);requestAnimationFrame(tick);return}U.uTime.value=now/1000;
+let reSz=false;
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(window.__pause){RU.mpTick(dt);requestAnimationFrame(tick);return}if(reSz){reSz=false;resize()}U.uTime.value=now/1000;
  for(let k=0;k<2;k++)update(dt/2);feedStep();renderFrame(dt);
  $('time').textContent=fmt(car.finished?car.finishT:raceT);RU.hud();RU.raceHud(dt);RU.mpTick(dt);RU.updAudio();
  fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;
-  if(qualityMode==='auto'){if(fps<48&&viewScale>.55){viewScale=Math.max(.55,viewScale-.1);resize()}else if(fps>54&&viewScale<1){viewScale=Math.min(1,viewScale+.05);resize()}}
+  if(qualityMode==='auto'){if(fps<48&&viewScale>.55){viewScale=Math.max(.55,viewScale-.1);reSz=true}else if(fps>54&&viewScale<1){viewScale=Math.min(1,viewScale+.05);reSz=true}}/* the canvas is emptied when its size changes: done before the next picture is drawn, not after this one (black flashes, 2026-12-27) */
   $('stats').textContent=Math.round(fps)+' fps · 分辨率 '+Math.round(viewScale*100)+'% · '+W+'×'+H}
  requestAnimationFrame(tick)}
 

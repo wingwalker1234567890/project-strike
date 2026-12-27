@@ -4,9 +4,9 @@ window.__makeIceBody=function(THREE,o){'use strict';o=o||{};
     panel looks up, snow peaks where it looks at the horizon, bright ice where it looks down. So the ice wanders over the body, comes and goes
     as the car or the camera turns. The world is our own picture, computed by tools/rush/r8/pano.c. */
  const px=new THREE.DataTexture(new Uint8Array([2,8,24,255]),1,1,THREE.RGBAFormat);px.needsUpdate=true;
- const u={uPan:{value:px},uT:{value:0},uP:{value:0},uR:{value:0},uB:{value:o.bright||1}};
+ const u={uPan:{value:px},uT:{value:0},uP:{value:0},uR:{value:0},uB:{value:o.bright||1},uS:{value:o.snow===undefined?1:o.snow}};
  if(o.pano)new THREE.TextureLoader().load(o.pano,t=>{t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=o.ani||4;u.uPan.value=t},undefined,e=>console.warn('pano',e));
- const GL=`uniform sampler2D uPan;uniform float uT,uP,uR,uB;varying vec3 vIP,vIN,vIW,vIM;flat varying vec3 vM0,vM1,vM2;
+ const GL=`uniform sampler2D uPan;uniform float uT,uP,uR,uB,uS;varying vec3 vIP,vIN,vIW,vIM;flat varying vec3 vM0,vM1,vM2;
  float ih(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
  vec3 world(vec3 d,vec3 dx,vec3 dy){float a=atan(d.x,d.z)*.15915494+.5+uR,b=asin(clamp(d.y,-1.,1.))*.31830989+.5;float q=max(1e-4,dot(d.xz,d.xz));
   vec2 gx=vec2((d.z*dx.x-d.x*dx.z)/q*.15915494,dx.y/sqrt(q)*.31830989),gy=vec2((d.z*dy.x-d.x*dy.z)/q*.15915494,dy.y/sqrt(q)*.31830989);
@@ -31,7 +31,7 @@ window.__makeIceBody=function(THREE,o){'use strict';o=o||{};
       place on the car — so whole peaks stay readable instead of being pulled into chrome streaks */
      vec3 iE=normalize(vIP*vec3(1.05,.95,.20)-vec3(0.,-.25,0.)-vec3(0.,.75,0.));iE=normalize(mat3(vM0,vM1,vM2)*iE);vec3 iS=normalize(mix(iN,iE,.58));vec3 iP=mat3(vM0,vM1,vM2)*(vIP-vec3(0.,.55,0.));
      vec3 iR=normalize(reflect(-iV,iS)+iP*vec3(.80,.60,.80)+vec3(0.,.20,0.));float iF=pow(1.-clamp(dot(iN,iV),0.,1.),4.);
-     totalEmissiveRadiance+=(world(iR,dFdx(iR),dFdy(iR))*(.95+iF*.5+uP*.9)+snow(vIP,normalize(vIM),refract(-normalize(transpose(mat3(vM0,vM1,vM2))*iV),normalize(vIM),.72),length(cameraPosition-vIW))*(.75+uP)+uP*uP*vec3(.02,.10,.22))*uB;`)};
+     totalEmissiveRadiance+=(world(iR,dFdx(iR),dFdy(iR))*(.95+iF*.5+uP*.9)+snow(vIP,normalize(vIM),refract(-normalize(transpose(mat3(vM0,vM1,vM2))*iV),normalize(vIM),.72),length(cameraPosition-vIW))*(.75+uP)*uS+uP*uP*vec3(.02,.10,.22))*uB;`)};
   m.customProgramCacheKey=()=>'icemirror';return m}
  /* all materials of the owner's R8 (part names from tools/rush/r8_build.py) */
  function mats8(env){const M=(c,ro,me,e)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:ro,metalness:me},e||{}));
