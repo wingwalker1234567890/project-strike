@@ -14,6 +14,9 @@ const CARS=[
  {name:'Countach',desc:'超跑 · 极速最高、加速最猛，弯道要早刹车',brk:84,color:0xe8eaee,acc:28,max:85,grip:7.2,turn:2.0,model:'countach'},
  {name:'LM Vision',desc:'耐力赛原型车 · 抓地力强，高速过弯稳',brk:90,color:0xf0f0f0,acc:26,max:82,grip:8.6,turn:2.2,model:'mazda'},
  {name:'F175 方程式',desc:'方程式赛车 · 加速、刹车、过弯都最强，最难驾驭',brk:96,color:0xd40000,acc:30,max:86,grip:9.2,turn:2.4,model:'ferrari'}];
+/* owner 2026-12-27: the ice car; same line as in ../rush/index.html */
+if(window.__R8URL&&window.__makeIceBody)CARS.push({name:'冰封 R8',desc:'冰雪车身 · 自带冰霜特效，抓地好、出弯快',brk:92,color:0x2f8fe0,acc:28,max:80,grip:8.6,turn:2.2,model:'r8',ice:true});
+let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__R8URL,r=>{R8I=window.__makeIceBody(THREE,{pano:window.__R8URL.replace(/[^/]*$/,isTouch?'arctic.webp':'arctic_h.webp'),bright:hdr*.8});R8M=R8I.mats8(null);R8M.HEAD.emissiveIntensity=1.2;R8M.TAIL.emissiveIntensity=.7;ok(r.scene)},undefined,no));
 const PAINTS=[0xd40000,0xff6a1a,0xffc400,0x2bb34a,0x1fb5c9,0x1f4fd6,0x7a2fd0,0xff4fa3,0xf2f2f2,0x8a9099,0x2a2d33,0x0a0a0c];
 const PAINTMAT={countach:/^Material\.012$/,mazda:/^carpaint$/,ferrari:/^CAR_CHASSIS$/};/* smart: one texture for the whole car — cannot be repainted */
 const carCol=i=>{const v=store['paint'+i];return v===undefined||v===null?null:v};
@@ -58,9 +61,9 @@ const canVib=isTouch&&typeof navigator.vibrate==='function';let vibOn=store.vib!
 function buzz(p){if(!canVib||!vibOn)return;const n=performance.now();if(n-vibT<70)return;vibT=n;try{navigator.vibrate(p)}catch(e){}}
 function pInput(){
  const L=keys.ArrowLeft||keys.KeyA||tch.left,R=keys.ArrowRight||keys.KeyD||tch.right,br=keys.ArrowDown||keys.KeyS||tch.brake;
- const gas=keys.ArrowUp||keys.KeyW||tch.gas||(isTouch&&autoGas&&!br);
+ const own=keys.ArrowUp||keys.KeyW||tch.gas,gas=own||(isTouch&&autoGas&&!br&&!PAD.S.on);
  const gs=(L||R)?null:gyroSteer();
- return {gas:gas?1:0,brake:br?1:0,steer:gs!==null?gs:(L?1:0)-(R?1:0),analog:gs!==null,hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
+ return {auto:isTouch&&autoGas&&!own,gas:gas?1:0,brake:br?1:0,steer:gs!==null?gs:(L?1:0)-(R?1:0),analog:gs!==null,hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
 function resetPlayer(){if(!player||!(state==='run'||state==='count'))return;env.reset();shake=0}
 /* physics() of RUSH for the player, on the flat */
 function dyn(c,inp,dt){
@@ -268,6 +271,7 @@ let TRAF=null;const traffic=()=>TRAF=TRAF||high('traffic16').then(s=>s?s.childre
 function makeCar(kind,key,color,pick){const g=new THREE.Group(),body=new THREE.Group(),m={g,body,hi:null,lo:null,len:HF[key]?HF[key][1]||4.7:4.4,wid:2,key,dead:false};g.rotation.order='YXZ';g.add(body);scene.add(g);
  if(kind==='traffic'){traffic().then(l=>{if(m.dead||!l.length)return;const q=l[pick%l.length];m.lo=q.w.clone(true);m.len=q.len;m.wid=q.wid;body.add(m.lo)});return m}
  lows().then(()=>{if(m.dead)return;const w=new THREE.Group();for(const n of[key,key+'_paint'])if(LOW[n]){const q=LOW[n].clone();if(/_paint/.test(n)){q.material=q.material.clone();q.material.color.setHex(color).convertSRGBToLinear();q.material.metalness=.45;q.material.roughness=.3}w.add(q)}m.lo=w;body.add(w)});
+ if(key==='r8'){m.len=4.43;m.wid=1.94;r8().then(s=>{if(m.dead)return;for(const k of['hi','lo']){const c=R8I.car8(s,R8M);if(envMap)for(const q in R8M)R8M[q].envMap=envMap;c.g.visible=false;m[k]=c.g;body.add(c.g)}}).catch(e=>console.error('r8',e));return m}
  high(key).then(t=>{if(!t||m.dead)return;const w=t.clone(true);if(key==='gt3r'){const pm=new THREE.MeshPhysicalMaterial({color:new THREE.Color(color).convertSRGBToLinear(),metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.06,envMap,envMapIntensity:1.2});w.traverse(q=>{if(q.isMesh&&q.material.name==='EXT_Carpaint_Inst')q.material=pm})}w.visible=false;m.hi=w;body.add(w)});return m}
 function newCar(kind,st,color,key,pick){return {kind,st,m:makeCar(kind,key,color,pick||0),pos:new THREE.Vector3(),y:0,h:0,vx:0,vz:0,vl:0,vfp:0,idx:0,prog:0,off:0,steer:0,drifting:false,nitro:.35,boosting:false,wreck:0,spin:0,roll:0,pitch:0,rr:0,air:0,sPv:0,sRv:0,ax:0,ay:0,acc:0,
  lane:0,laneT:0,laneHome:0,laneTimer:0,finished:false,finishT:0,nm:0,stuck:0,alive:true,isPlayer:false,name:'',col:'#ccc'}}
@@ -533,6 +537,7 @@ function mpBackToRoom(){if(NET.host){NET.inRace=false;mpSendAll({t:'room'});lobb
 const FILES={smart:['smart',3.49,0],countach:['countach',4.87,Math.PI],mazda:['mazda',4.75,0],ferrari:['ferrari',5.6,0]};
 const M={root:new THREE.Group(),body:new THREE.Group(),wheels:[],flames:[],len:4.87,wid:2,solid:true};M.root.add(M.body);
 function loadCar(done){M.body.clear();for(const w of M.wheels)M.root.remove(w.pv);M.wheels=[];M.flames=[];M.solid=true;const want=sel,st=CARS[sel],f=st.model?FILES[st.model]:['gt3r',0,0];
+ M.rim=0;M.glow=1;if(st.model==='r8'){r8().then(s=>{if(want!==sel)return;const c=R8I.car8(s,R8M);M.solid=false;M.len=c.len;M.wid=c.wid;M.hgt=c.hgt;M.rim=c.rim;M.glow=c.glow;M.body.add(c.body);for(const w of c.wheels){M.root.add(w.pv);M.wheels.push(w)}for(const s2 of[-1,1]){const fl=new THREE.Mesh(flameG,flameMat);fl.position.set(s2*.62,.33,-M.len/2+.04);fl.frustumCulled=false;fl.visible=false;M.body.add(fl);M.flames.push(fl)}done(M)}).catch(e=>console.error('car',e));return}
  new THREE.GLTFLoader().load('../rush/car/'+f[0]+'.glb',r=>{if(want!==sel)return;const o=r.scene,w=new THREE.Group(),col=carCol(sel);
   if(f[1]){o.rotation.y=f[2];w.add(o);w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);o.scale.setScalar(f[1]/(bb.max.z-bb.min.z));w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
    const sz=bb.getSize(new THREE.Vector3());M.len=sz.z;M.wid=sz.x;const re=PAINTMAT[st.model];
@@ -608,7 +613,7 @@ function gateUI(){$('gMode').querySelectorAll('button').forEach(b=>b.classList.t
  $('goBtn').textContent=mode==='race'?'开始比赛':mode==='cop'?'开始追捕':'出发';const b=mode==='race'?store['romaR'+sel]:mode==='solo'?store['roma'+sel]:0;$('bestLine').textContent=mode==='cop'?(store.romaC?'追捕最高分 '+store.romaC:''):b?CARS[sel].name+' 最佳 '+fmt3(b):''}
 if(new URLSearchParams(location.search).get('host')){const t=setInterval(()=>{if(state!=='gate')return;clearInterval(t);history.replaceState(null,'',location.pathname+'?car='+sel);mpHost()},400)}
 
-return {CARS,get sel(){return sel},get st(){return CARS[sel]},store,save,M,loadCar,pose,dyn:dynRoma,wall,fresh,hud,raceHud,pInput,pop,setState,begin,updAudio,initAudio,flameMat,isTouch,togglePause,route,init,setEnv,show,mirror,tick,setup,finish,gateUI,backToRoom:mpBackToRoom,mpTick,NET,cars,lows,
+return {CARS,get ice(){return R8I},get sel(){return sel},get st(){return CARS[sel]},store,save,M,loadCar,pose,dyn:dynRoma,wall,fresh,hud,raceHud,pInput,pop,setState,begin,updAudio,initAudio,flameMat,isTouch,togglePause,route,init,setEnv,show,mirror,tick,setup,finish,gateUI,backToRoom:mpBackToRoom,mpTick,NET,cars,lows,
  get mode(){return mode},set mode(v){mode=v},get over(){return over},
  get state(){return state},get camMode(){return camMode},get shake(){return shake},set shake(v){shake=v},get driftTotal(){return driftTotal},set driftTotal(v){driftTotal=v},get ac(){return AC}}
 });

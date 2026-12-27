@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh">
-<head>
+<head><script>window.__R8URL="../rush/car/r8.glb?v=00bfd3a6"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
@@ -129,7 +129,7 @@ body.touch #card{top:max(23%,128px)}
 <h3>赛车</h3><div class="seg" id="gCars"></div>
 <button class="go" id="goBtn">出发</button><p class="help" id="bestLine"></p>
 <h3>联机比赛（和朋友同场，最多 6 人）</h3><div class="mpbox"><button id="mpHost" class="mpb">创建房间</button><input id="mpCode" maxlength="4" placeholder="房间号" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin" class="mpb">加入</button></div><p class="help" id="mpMsg"></p>
-<p class="help keys">W / ↑ 油门 · S / ↓ 刹车倒车 · A D / ← → 转向 · 空格 漂移 · Shift 氮气 · C 视角 · R 复位 · P 暂停 · M 静音</p><p class="help touchonly">左手 ◀ ▶ 转向，右手 漂移 / 氮气 / 刹车。横屏玩体验更好。</p><p class="help">漂移和擦肩超车都能攒氮气。画面里有闪电，介意闪光可以在暂停菜单关掉。</p><button class="alt" id="toMenu2">返回赛车菜单</button></div></div>
+<p class="help keys">W / ↑ 油门 · S / ↓ 刹车（停稳后再按一次倒车） · A D / ← → 转向 · 空格 漂移 · Shift 氮气 · C 视角 · R 复位 · P 暂停 · M 静音</p><p class="help touchonly">左手 ◀ ▶ 转向，右手 漂移 / 氮气 / 刹车。横屏玩体验更好。</p><p class="help">漂移和擦肩超车都能攒氮气。画面里有闪电，介意闪光可以在暂停菜单关掉。</p><button class="alt" id="toMenu2">返回赛车菜单</button></div></div>
 <div id="lobby" class="box" hidden><div class="in"><h2>联机房间 <span id="lbCode" class="num" style="color:#ffd54a"></span></h2><p class="help">把房间号或邀请链接发给朋友，最多 6 人。<button id="lbCopy" class="mpb sm">复制邀请链接</button></p>
 <h3>我的赛车</h3><div class="seg" id="lbCar"></div><h3>玩家 <span id="lbN" class="num"></span></h3><ol id="lbPlayers" class="lbl"></ol><div id="lbHostOpts"><label class="tg"><input type="checkbox" id="lbAI" checked>电脑车补满 6 辆</label><label class="tg"><input type="checkbox" id="lbTraffic" checked>路上有车流</label></div>
 <button id="lbStart" class="go">开始比赛</button><p class="help" id="lbWait" hidden>等房主开始比赛…</p><p class="help" id="lbMsg"></p><button id="lbLeave" class="alt">离开房间</button>
@@ -138,11 +138,11 @@ body.touch #card{top:max(23%,128px)}
 <div id="result" class="box" hidden><div class="in"><h2 id="rTitle">到达</h2><div id="rBody"></div><button class="go" id="next">再跑一次</button><button class="alt" id="rMenu">返回菜单</button></div></div>
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
-<script src="../rush/pad.js?v=1"></script>
+<script src="../rush/pad.js?v=227c74db"></script><script src="../rush/fx-ice.js?v=3cd3eb51"></script><script src="../rush/fx-icebody.js?v=6d43ed6d"></script>
 <script src="../rush/lib/GLTFLoader.js"></script><script src="../rush/lib/peerjs.min.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:1">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
 <script>window.ROMA_V=26</script>
-<script src="drive.js?v=26"></script>
+<script src="drive.js?v=37fea82c"></script>
 <script src="pics.js?v=26"></script>
 <script src="events.js?v=26"></script>
 <script src="stages.js?v=26"></script>
@@ -1711,13 +1711,13 @@ async function rewind(){rewinding=true;window.__pause=true;$('result').hidden=tr
  let D=null;for(let t=0;t<6&&!D;t++)try{D=await fetchData(S0)}catch(e){await new Promise(k=>setTimeout(k,1500))}if(!D){location.reload();return}
  {const W=WORLDS[S0]=world(S0,true);W.D=D;let k=0;while(feed(W))if(++k%12===0)await new Promise(q=>setTimeout(q,0));use(W);renderer.initTexture(W.aoT)}for(let n=S0+1;n<=4;n++)if(!WORLDS[n]){WORLDS[n]=world(n,true);renderer.initTexture(WORLDS[n].aoT);await new Promise(q=>setTimeout(q,0))}
  lampW.fill(0);lampJump=true;$('msg').innerHTML='';rewinding=false;window.__pause=false;setTimeout(()=>prepare(S0+1),1500)}
-function restart(gate,online){if(rewinding)return;if(CUR&&CUR.sg!==S0){state='gate';RU.setState('gate');$('pause').hidden=true;rewind().then(()=>restart(gate,online));return}window.__pause=false;$('result').hidden=true;RU.driftTotal=0;$('time').textContent=fmt(0);splits=[];const i0=START-8;Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0});RU.fresh(car);camH=car.h;state=gate===true?'gate':'count';RU.setState(state);$('gate').hidden=state!=='gate';if(state==='gate')RU.gateUI();if(typeof online==='function')online();else RU.setup();where();$('msg').innerHTML='';clock=0;raceT=0;cardShown=[0,0];$('card').classList.remove('on')}
+function restart(gate,online){PAD.unlook();if(rewinding)return;if(CUR&&CUR.sg!==S0){state='gate';RU.setState('gate');$('pause').hidden=true;rewind().then(()=>restart(gate,online));return}window.__pause=false;$('result').hidden=true;RU.driftTotal=0;$('time').textContent=fmt(0);splits=[];const i0=START-8;Object.assign(car,{x:P[i0].x,z:P[i0].z,h:Math.atan2(T[i0].x,T[i0].z),vx:0,vz:0,idx:i0});RU.fresh(car);camH=car.h;state=gate===true?'gate':'count';RU.setState(state);$('gate').hidden=state!=='gate';if(state==='gate')RU.gateUI();if(typeof online==='function')online();else RU.setup();where();$('msg').innerHTML='';clock=0;raceT=0;cardShown=[0,0];$('card').classList.remove('on')}
 $('bRestart').onclick=()=>{if(RU.ac)RU.ac.resume();restart()};$('goBtn').onclick=()=>{RU.begin();restart()};$('rMenu').onclick=()=>{$('result').hidden=true;$('toMenu').click()};$('bFps').onclick=()=>{$('stats').hidden=!$('stats').hidden};
 {const go=n=>location.href=location.pathname+'?s='+n+'&car='+RU.sel;$('stage').value=S0;$('stage').onchange=e=>go(e.target.value);$('next').onclick=()=>{$('result').hidden=true;if(RU.NET.inRace)RU.backToRoom();else if(S0===1||RU.mode!=='solo')restart();else go(1)};$('load').textContent='正在准备罗马……'}
 function card(zh,it){$('cardZh').textContent=zh;$('cardIt').textContent=it;$('card').classList.add('on');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('on'),5000)}let cardT=0;
 function update(dt){if(state==='gate')return;const inp=window.__auto?autoInput():input();
  if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+`<small>${CFG.name} · 雨夜</small>`:'出发！';if(clock>=3){state='run';RU.setState('run');setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}car.vx=car.vz=0;where();RU.tick(dt,0,false);return}   /* (2026-12-23) owner: the car rolled backwards during the countdown: the 'brake' held here is also the reverse gear */
- step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false,nitro:false}:inp);
+ step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false,nitro:false}:window.__auto?inp:PAD.park(inp,car,dt));
  where();const solo=RU.mode==='solo';if(state==='run'||state==='done'&&!solo)raceT+=dt;if(state==='run'){if(!splits[SG]&&car.idx>=FIN){splits[SG]=raceT;if(SG===4&&!solo){state='done';RU.setState('done');RU.finish(true)}else if(SG===4){state='done';RU.setState('done');const k='roma'+RU.sel,b=RU.store[k],nb=S0===1&&!window.__auto&&(!b||raceT<b);if(nb){RU.store[k]=raceT;RU.save()}$('msg').innerHTML=fmt(raceT)+`<small>${S0===1?'罗马全程':'到达'} · ${CFG.end}</small>`;
   $('rTitle').textContent='到达';$('next').textContent='再跑一次';$('rBody').innerHTML=`<p style="font-size:34px" class="num">${fmt(raceT)}</p><p class="m">${nb?'新纪录！':b&&S0===1?'全程最佳 '+fmt(b)+' · ':''}漂移得分 ${RU.driftTotal} · ${RU.st.name}</p>`;setTimeout(()=>{if(state==='done'){$('msg').innerHTML='';$('result').hidden=false;$('tc').hidden=true}},4500)}}}
  RU.tick(dt,raceT,true);
@@ -1858,6 +1858,11 @@ function walkStep(dt){if(!WK.on)return;if(WK.sg!==SG){WK.skin();for(const w of W
   walkPut(w,x,z,clip,flee?4.2:Math.abs(go),dt)}
  for(const b of WK.B){b.g.instanceCount=Math.min(WCAP,b.n);b.a.needsUpdate=b.c.needsUpdate=true;b.m.visible=b.n>0}WK.U.g.instanceCount=nu;WK.U.a.needsUpdate=WK.U.b.needsUpdate=true;WK.nu=nu}
 window.__wk=WK;window.__wkStep=walkStep;
+/* owner 2026-12-27: the frost effects and the ice car of PROJECT RUSH here too (../rush/fx-ice.js, fx-icebody.js) */
+let ICE=null,iceM=null;const iceC={m:null,pos:{x:0,z:0},y:0,slp:0,air:0};
+function iceStep(dt){if(!window.__makeIce||!RU.M.len||!RU.M.body.children.length)return;const on=!!RU.store.ice||!!RU.st.ice;if(!ICE){if(!on)return;ICE=window.__makeIce(THREE,scene,camera,RU.isTouch,HDR*.5);window.__ice=ICE}
+ ICE.on=on&&RU.camMode!==2;if(!iceM||iceM.k!==RU.M.body.children[0])iceM={...RU.M,g:RU.M.root,k:RU.M.body.children[0]};
+ iceC.m=iceM;iceC.pos.x=car.x;iceC.pos.z=car.z;for(const k of['h','vx','vz','vl','drifting','boosting'])iceC[k]=car[k]||0;ICE.size(H,camera.fov);const go=state==='run'||state==='done';ICE.tick(dt,iceC,go);if(RU.ice)RU.ice.tick(dt,ICE.on?ICE.power():0)}
 function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
@@ -1868,13 +1873,14 @@ function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Mat
  /* facing a landmark: a longer lens from further back and lower down keeps the car its size and lets the building grow */
  {let h=0,lens=1;for(const [x,z,from,l] of CFG.hero||[]){const dx=x-car.x,dz=z-car.z,d=Math.hypot(dx,dz),c=(dx*fx_+dz*fz)/d,q=clamp((from-d)/(from*.35),0,1)*clamp((c-.80)/.14,0,1);if(q>h){h=q;lens=l}}if(h>0)heroL=lens;heroK+=(h-heroK)*Math.min(1,dt*1.5)}
  const hK=heroK*heroK*(3-2*heroK),lensK=1+(heroL-1)*hK;dist*=1+(1/lensK-1)*hK*1.02;hg+=(1.25-hg)*hK*.75;
- camera.position.set(car.x-fx_*dist,hg,car.z-fz*dist);const sk=RU.shake*.4+Math.pow(clamp((sp-30)/35,0,1),2)*.03;if(sk>.005){camera.position.x+=(Math.random()-.5)*sk;camera.position.y+=(Math.random()-.5)*sk*.6}RU.shake*=Math.exp(-6*dt);
+ camera.position.set(car.x-fx_*dist,hg,car.z-fz*dist);const lw=RU.camMode===2?0:PAD.look(camera,car.x,.75,car.z,dt,sp,(x,z)=>{const g=gridAt(x,z);return !g||!gridHit(g,x,z)}),lu=1-lw;const sk=RU.shake*.4+Math.pow(clamp((sp-30)/35,0,1),2)*.03;if(sk>.005){camera.position.x+=(Math.random()-.5)*sk;camera.position.y+=(Math.random()-.5)*sk*.6}RU.shake*=Math.exp(-6*dt);
  /* (2026-12-23) owner: the camera often goes through walls. In the streets it is kept between the house fronts */
  if(!gridAt(car.x,car.z)||!gridAt(camera.position.x,camera.position.z)){let b=car.idx,bd=1e9;for(let i=Math.max(0,car.idx-9);i<=Math.min(N-1,car.idx+4);i++){const e=(P[i].x-camera.position.x)**2+(P[i].z-camera.position.z)**2;if(e<bd){bd=e;b=i}}if(!SQ[b]){const n=NM[b],o=(camera.position.x-P[b].x)*n.x+(camera.position.z-P[b].z)*n.z,m=HW[b]+(inTun(b)?.6:SW-.35),x=Math.abs(o)-m;if(x>0){camera.position.x-=n.x*Math.sign(o)*x;camera.position.z-=n.z*Math.sign(o)*x}}}
- camera.lookAt(car.x+fx_*7,1.05+1.35*hK,car.z+fz*7);if(RU.camMode===2){const a=Math.sin(car.h),b=Math.cos(car.h);camera.position.set(car.x+a*.4,1.1,car.z+b*.4);camera.lookAt(car.x+a*20,1,car.z+b*20)}
+ if(lw)camera.position.y=Math.max(.32,camera.position.y);camera.lookAt(car.x+fx_*7*lu,.75+(.30+1.35*hK)*lu,car.z+fz*7*lu);if(RU.camMode===2){const a=Math.sin(car.h),b=Math.cos(car.h);camera.position.set(car.x+a*.4,1.1,car.z+b*.4);camera.lookAt(car.x+a*20,1,car.z+b*20)}
  camera.fov+=((57+Math.min(sp,75)*.33+(car.boosting?14:0))*(RU.camMode===2?1:lensK)-camera.fov)*Math.min(1,dt*(car.boosting?7:3));camera.updateProjectionMatrix();RU.M.body.visible=RU.camMode!==2;RU.M.wheels.forEach(w=>w.pv.visible=RU.camMode!==2);if(!window.__still)RU.pose(car,dt);
  if(window.__camOverride)window.__camOverride(camera);
  carG.position.set(car.x,0,car.z);carG.rotation.y=car.h;
+ iceStep(dt);
  U.uCarPos.value.set(car.x,0,car.z);U.uCarDir.value.set(Math.sin(car.h),0,Math.cos(car.h));
  const side=V3(Math.cos(car.h),0,-Math.sin(car.h));
  {const q=input(),w=q.brake||q.hb?2.2:.8;U.uTail.value+=(w-U.uTail.value)*.25;for(const t of tail)t.material.opacity=Math.min(.75,.30+.20*U.uTail.value)*HDR}
