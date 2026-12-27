@@ -43,7 +43,20 @@ function look(cam,x,y,z,dt,sp,free){let held=false;for(const f of E.values())hel
  const c=cam.position,vx=c.x-x,vy=c.y-y,vz=c.z-z,r=Math.hypot(vx,vy,vz)||1,h=Math.atan2(vx,vz)+K.y,e=Math.max(-.02,Math.min(1.42,Math.asin(vy/r)+K.p));let R=Math.max(3,r*K.z);const q=Math.cos(e);
  if(free)for(let t=1.6;t<=R+.3;t+=.2)if(!free(x+Math.sin(h)*q*t,z+Math.cos(h)*q*t)){R=Math.max(2.2,t-.5);break}
  c.set(x+Math.sin(h)*q*R,y+Math.sin(e)*R,z+Math.cos(h)*q*R);return Math.min(1,a*2.2)}
-const unlook=()=>{K.y=K.p=0;K.z=1;K.idle=99;E.clear()};
+const unlook=()=>{K.y=K.p=0;K.z=1;K.idle=99;E.clear();S.on=S.was=S.rev=S.act=false;S.t=0;say('')};
+/* ---- stopping (2026-12-27, owner: "有这么办法可以停车？我发现刹车会倒退") ----
+   The brake now only brakes: held down, the car stops and stands still. Reverse needs a new press while the car stands. With automatic throttle the car also stays
+   parked after letting go (once it stood for .4 s), until ◀ ▶, drift, nitro or the throttle is pressed. Changes c's speed and returns the input for the physics. */
+const S={on:false,was:false,rev:false,act:false,t:0};let sayE=null,sayT='';
+function say(t){if(t===sayT)return;sayT=t;if(!sayE){const h=document.getElementById('hud');if(!h)return;sayE=document.createElement('div');sayE.id='parkMsg';sayE.style.cssText='position:absolute;left:50%;top:25%;transform:translateX(-50%);padding:8px 16px;border-radius:18px;background:rgba(10,16,26,.72);color:#fff;font-size:15px;line-height:1.5;text-align:center;width:max-content;max-width:min(76vw,440px);pointer-events:none';h.appendChild(sayE)}sayE.textContent=t;sayE.hidden=!t}
+function park(q,c,dt){const b=q.brake>0,vf=c.vx*Math.sin(c.h)+c.vz*Math.cos(c.h),v=Math.hypot(c.vx,c.vz),act=!!(q.hb||q.nitro||(!q.analog&&q.steer));
+ if(b&&!S.was){S.rev=vf<1.5;S.on=false}S.was=b;const go=act&&!S.act;S.act=act;
+ if(S.on&&!b&&(go||!q.auto))S.on=false;
+ const stop=b&&!S.rev&&vf<1.2;S.t=stop?S.t+dt:0;if(stop&&S.t>.4&&q.auto)S.on=true;
+ if(!stop&&!S.on){say('');return q}
+ say(S.t>.4||S.on?(q.auto?'已停车 · 按 ◀ ▶ 或氮气出发 · 再按刹车倒车':'已停车 · 松开后再按一次刹车可倒车'):'');
+ const k=v<1.5?0:Math.exp(-6*dt);c.vx*=k;c.vz*=k;if(!k)c.rr=0;
+ return {...q,gas:0,brake:0,nitro:false,hb:false}}
 function live(){const t=document.getElementById('tc');return t&&!t.hidden&&!ed}
 function onT(e){if(!live()){for(const k of [...E.keys()])if(k!=='m')E.delete(k);if(F.size){F.clear();show()}return}
  if(e.type==='touchstart'){measure();for(const t of e.changedTouches){const el=t.target;if(el&&el.closest&&el.closest('button:not(.tb),a,input,select,label,.box:not([hidden])'))continue;
@@ -96,4 +109,4 @@ function bind(t){tch=t;const s=document.createElement('style');s.textContent=CSS
  for(const n of ['gesturestart','gesturechange','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
  const mk=()=>{const b=document.createElement('button');b.className='padBtn';b.type='button';b.textContent='自由摆放按钮';b.onclick=e=>{e.preventDefault();edit()};return b};
  const g=document.getElementById('gsSeg');g&&g.after(mk());const p=document.querySelector('#pause .in');p&&!p.contains(g)&&p.appendChild(mk());apply()}
-return {bind,edit,apply,clear,look,unlook,K}})();
+return {bind,edit,apply,clear,look,unlook,K,park,S}})();

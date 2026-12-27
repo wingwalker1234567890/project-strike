@@ -61,9 +61,9 @@ const canVib=isTouch&&typeof navigator.vibrate==='function';let vibOn=store.vib!
 function buzz(p){if(!canVib||!vibOn)return;const n=performance.now();if(n-vibT<70)return;vibT=n;try{navigator.vibrate(p)}catch(e){}}
 function pInput(){
  const L=keys.ArrowLeft||keys.KeyA||tch.left,R=keys.ArrowRight||keys.KeyD||tch.right,br=keys.ArrowDown||keys.KeyS||tch.brake;
- const gas=keys.ArrowUp||keys.KeyW||tch.gas||(isTouch&&autoGas&&!br);
+ const own=keys.ArrowUp||keys.KeyW||tch.gas,gas=own||(isTouch&&autoGas&&!br&&!PAD.S.on);
  const gs=(L||R)?null:gyroSteer();
- return {gas:gas?1:0,brake:br?1:0,steer:gs!==null?gs:(L?1:0)-(R?1:0),analog:gs!==null,hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
+ return {auto:isTouch&&autoGas&&!own,gas:gas?1:0,brake:br?1:0,steer:gs!==null?gs:(L?1:0)-(R?1:0),analog:gs!==null,hb:!!(keys.Space||tch.drift),nitro:!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyN||tch.nitro)}}
 function resetPlayer(){if(!player||!(state==='run'||state==='count'))return;env.reset();shake=0}
 /* physics() of RUSH for the player, on the flat */
 function dyn(c,inp,dt){

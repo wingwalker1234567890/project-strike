@@ -129,7 +129,7 @@ body.touch #card{top:max(23%,128px)}
 <h3>赛车</h3><div class="seg" id="gCars"></div>
 <button class="go" id="goBtn">出发</button><p class="help" id="bestLine"></p>
 <h3>联机比赛（和朋友同场，最多 6 人）</h3><div class="mpbox"><button id="mpHost" class="mpb">创建房间</button><input id="mpCode" maxlength="4" placeholder="房间号" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="mpJoin" class="mpb">加入</button></div><p class="help" id="mpMsg"></p>
-<p class="help keys">W / ↑ 油门 · S / ↓ 刹车倒车 · A D / ← → 转向 · 空格 漂移 · Shift 氮气 · C 视角 · R 复位 · P 暂停 · M 静音</p><p class="help touchonly">左手 ◀ ▶ 转向，右手 漂移 / 氮气 / 刹车。横屏玩体验更好。</p><p class="help">漂移和擦肩超车都能攒氮气。画面里有闪电，介意闪光可以在暂停菜单关掉。</p><button class="alt" id="toMenu2">返回赛车菜单</button></div></div>
+<p class="help keys">W / ↑ 油门 · S / ↓ 刹车（停稳后再按一次倒车） · A D / ← → 转向 · 空格 漂移 · Shift 氮气 · C 视角 · R 复位 · P 暂停 · M 静音</p><p class="help touchonly">左手 ◀ ▶ 转向，右手 漂移 / 氮气 / 刹车。横屏玩体验更好。</p><p class="help">漂移和擦肩超车都能攒氮气。画面里有闪电，介意闪光可以在暂停菜单关掉。</p><button class="alt" id="toMenu2">返回赛车菜单</button></div></div>
 <div id="lobby" class="box" hidden><div class="in"><h2>联机房间 <span id="lbCode" class="num" style="color:#ffd54a"></span></h2><p class="help">把房间号或邀请链接发给朋友，最多 6 人。<button id="lbCopy" class="mpb sm">复制邀请链接</button></p>
 <h3>我的赛车</h3><div class="seg" id="lbCar"></div><h3>玩家 <span id="lbN" class="num"></span></h3><ol id="lbPlayers" class="lbl"></ol><div id="lbHostOpts"><label class="tg"><input type="checkbox" id="lbAI" checked>电脑车补满 6 辆</label><label class="tg"><input type="checkbox" id="lbTraffic" checked>路上有车流</label></div>
 <button id="lbStart" class="go">开始比赛</button><p class="help" id="lbWait" hidden>等房主开始比赛…</p><p class="help" id="lbMsg"></p><button id="lbLeave" class="alt">离开房间</button>
@@ -138,11 +138,11 @@ body.touch #card{top:max(23%,128px)}
 <div id="result" class="box" hidden><div class="in"><h2 id="rTitle">到达</h2><div id="rBody"></div><button class="go" id="next">再跑一次</button><button class="alt" id="rMenu">返回菜单</button></div></div>
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
-<script src="../t-ice-2f8a6c01/pad.js?v=6fbe17"></script><script src="../t-ice-2f8a6c01/fx-ice.js?v=6fbe17"></script><script src="../t-ice-2f8a6c01/fx-icebody.js?v=6fbe17"></script>
+<script src="../t-ice-2f8a6c01/pad.js?v=c8bb2f"></script><script src="../t-ice-2f8a6c01/fx-ice.js?v=c8bb2f"></script><script src="../t-ice-2f8a6c01/fx-icebody.js?v=c8bb2f"></script>
 <script src="../rush/lib/GLTFLoader.js"></script><script src="../rush/lib/peerjs.min.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:1">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
 <script>window.ROMA_V=26</script>
-<script src="../t-ice-2f8a6c01/roma/drive.js?v=6fbe17"></script>
+<script src="../t-ice-2f8a6c01/roma/drive.js?v=c8bb2f"></script>
 <script src="pics.js?v=26"></script>
 <script src="events.js?v=26"></script>
 <script src="stages.js?v=26"></script>
@@ -1717,7 +1717,7 @@ $('bRestart').onclick=()=>{if(RU.ac)RU.ac.resume();restart()};$('goBtn').onclick
 function card(zh,it){$('cardZh').textContent=zh;$('cardIt').textContent=it;$('card').classList.add('on');clearTimeout(cardT);cardT=setTimeout(()=>$('card').classList.remove('on'),5000)}let cardT=0;
 function update(dt){if(state==='gate')return;const inp=window.__auto?autoInput():input();
  if(state==='count'){clock+=dt;const c=3-Math.floor(clock);$('msg').innerHTML=c>0?c+`<small>${CFG.name} · 雨夜</small>`:'出发！';if(clock>=3){state='run';RU.setState('run');setTimeout(()=>{if(state==='run')$('msg').textContent=''},700)}car.vx=car.vz=0;where();RU.tick(dt,0,false);return}   /* (2026-12-23) owner: the car rolled backwards during the countdown: the 'brake' held here is also the reverse gear */
- step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false,nitro:false}:inp);
+ step(dt,state==='done'?{gas:0,brake:Math.hypot(car.vx,car.vz)>1?1:0,steer:0,hb:false,nitro:false}:window.__auto?inp:PAD.park(inp,car,dt));
  where();const solo=RU.mode==='solo';if(state==='run'||state==='done'&&!solo)raceT+=dt;if(state==='run'){if(!splits[SG]&&car.idx>=FIN){splits[SG]=raceT;if(SG===4&&!solo){state='done';RU.setState('done');RU.finish(true)}else if(SG===4){state='done';RU.setState('done');const k='roma'+RU.sel,b=RU.store[k],nb=S0===1&&!window.__auto&&(!b||raceT<b);if(nb){RU.store[k]=raceT;RU.save()}$('msg').innerHTML=fmt(raceT)+`<small>${S0===1?'罗马全程':'到达'} · ${CFG.end}</small>`;
   $('rTitle').textContent='到达';$('next').textContent='再跑一次';$('rBody').innerHTML=`<p style="font-size:34px" class="num">${fmt(raceT)}</p><p class="m">${nb?'新纪录！':b&&S0===1?'全程最佳 '+fmt(b)+' · ':''}漂移得分 ${RU.driftTotal} · ${RU.st.name}</p>`;setTimeout(()=>{if(state==='done'){$('msg').innerHTML='';$('result').hidden=false;$('tc').hidden=true}},4500)}}}
  RU.tick(dt,raceT,true);
