@@ -153,8 +153,8 @@ body:not(.touch) .touchonly{display:none}body.gyro .tb[data-k=left],body.gyro .t
 <style>#orbPad{position:fixed;top:0;bottom:0;right:0;left:44%;z-index:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#orbPad:active{cursor:grabbing}
 #orbBar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:12px;font-size:14px;color:#fff;text-shadow:0 1px 4px #000}#orbBar button{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid rgba(255,255,255,.55);background:rgba(14,20,30,.72);color:#fff;font:600 15px inherit;font-family:inherit}
 #menu>.panel{position:relative;z-index:2}#menu.look{background:none;overflow:hidden}#menu.look>.panel{visibility:hidden}#menu.look #orbPad{left:0}#menu.look #orbBar{right:0;left:0;justify-content:center}
-@media(max-width:600px){#menu:not(.look) #orbPad,#menu:not(.look) #orbHint{display:none}#menu:not(.look) #orbBar{top:max(54px,calc(env(safe-area-inset-top) + 44px));bottom:auto;position:absolute;right:14px}#orbBar button{min-height:44px}}</style>
-<div id="menu" class="ov" hidden><div id="orbPad" aria-label="拖动看车"></div><div id="orbBar"><span id="orbHint">拖动转车 · 双指缩放</span><button id="stDoor" hidden>开门</button><button id="stRun" hidden>启动</button><button id="orbBtn">上展台</button></div><a id="psBack" href="../">← 返回 PROJECT STRIKE</a>
+@media(max-width:600px){#menu:not(.look) #orbPad,#menu:not(.look) #orbHint{display:none}#menu:not(.look) #orbBar{top:max(94px,calc(env(safe-area-inset-top) + 84px));bottom:auto;position:absolute;right:14px}#orbBar button{min-height:44px}}</style>
+<div id="menu" class="ov" hidden><div id="orbPad" aria-label="拖动看车"></div><div id="orbBar"><span id="orbHint">拖动转车 · 双指缩放</span><button id="stDoor" hidden>开门</button><button id="stRun" hidden>启动</button><button id="orbBtn">上展台</button><button id="menuMus" aria-label="背景音乐开关" aria-pressed="true">♪</button></div><a id="psBack" href="../">← 返回 PROJECT STRIKE</a>
   <div class="panel">
     <h1 class="num" style="font-style:italic;white-space:nowrap;font-size:clamp(38px,6.4vw,64px)">PROJECT RUSH</h1>
     <p class="sub num">MEDITERRANEAN RACING · 地中海海岸公路赛</p>
@@ -1846,11 +1846,12 @@ function sync(c){const g=c.m.g;g.position.set(c.pos.x,c.y,c.pos.z);g.rotation.y=
   c.sPv+=((tp-c.pitch)*70-c.sPv*7)*dt;c.pitch+=c.sPv*dt;c.sRv+=((tr-c.roll)*55-c.sRv*5.5)*dt;c.roll+=c.sRv*dt;if(!isFinite(c.pitch+c.roll)){c.pitch=c.roll=c.sPv=c.sRv=0}c.pitch=clamp(c.pitch,-.1,.1);c.roll=clamp(c.roll,-.095,.095)}
  /* owner 2026-12-14 "警车为啥轮子没落地": the lift below is for cars whose wheels hang separately; on the model cars the wheels are
     part of the body, so lifting the body lifted the wheels off the road. Those cars lean half as much and are not lifted. */
- const sol=c.m.solid?.5:1;
+ /* 2026-12-28, owner's picture from the side: under power the nose stood almost 30 cm above its wheel. Seen from all round, the body may only move as far as real springs let it (2-4 cm at the wheel arch) */
+ const sol=c.m.solid?.5:.26;
  c.m.body.rotation.set(c.pitch*sol,0,c.roll*sol+(c.wreck>0?Math.sin(c.wreck*7)*.08:0));
  /* owner 2026-12-10: the leaning side of the body went into the road in corners — the body is raised by as much as the roll and
     pitch would lower its edges, so it leans over the wheels instead of sinking */
- {const b=c.m.body;if(b.userData.y0===undefined)b.userData.y0=b.position.y;b.position.y=c.m.solid?b.userData.y0:b.userData.y0+Math.abs(Math.sin(c.roll))*(c.m.wid||2)*.42+Math.abs(Math.sin(c.pitch))*(c.m.len||4.6)*.3}
+ {const b=c.m.body;if(b.userData.y0===undefined)b.userData.y0=b.position.y;b.position.y=c.m.solid?b.userData.y0:b.userData.y0+Math.abs(Math.sin(c.roll*sol))*(c.m.wid||2)*.2+Math.abs(Math.sin(c.pitch*sol))*(c.m.len||4.6)*.12}
  const vf=c.vfp||0;for(let i=0;i<4;i++){const w=c.m.wheels[i];w.w.rotation.x+=vf*.016/.36;if(i<2)w.pv.rotation.y=c.steer*.42}
  for(const f of c.m.flames){f.visible=c.boosting||!!window.__fb;if(c.boosting){const k=.75+Math.random()*.45;f.scale.set(.9+Math.random()*.2,1,k)}}}
 
@@ -1888,13 +1889,19 @@ function setMute(m){muted=m;if(au)au.master.gain.setTargetAtTime(m?0:.5,AC.curre
 const MUS={el:{},g:null,cur:null,on:true};try{MUS.on=localStorage.getItem('rush_music')!=='off'}catch(_){}
 function musicInit(){if(MUS.g||!AC||!au)return;try{MUS.g=AC.createGain();MUS.g.gain.value=0;MUS.g.connect(au.master);
   for(const [k,f] of [['race','music/asphalt_kings.mp3'],['cop','music/redline_pursuit.mp3']]){const a=new Audio(f);a.loop=true;a.preload='auto';a.crossOrigin='anonymous';a.setAttribute('playsinline','');AC.createMediaElementSource(a).connect(MUS.g);MUS.el[k]=a}}catch(e){MUS.g=null}}
-function musicTick(){if(!AC||!au)return;musicInit();if(!MUS.g)return;
+function musicTick(){if(!AC||!au||document.hidden)return;musicInit();if(!MUS.g)return;
   const want=(state==='run'||state==='count'||state==='pause'||state==='done'||state==='over')&&mode==='cop'?'cop':'race';
   if(MUS.cur!==want){const old=MUS.el[MUS.cur];if(old)old.pause();MUS.cur=want;const a=MUS.el[want];if(a){try{a.currentTime=0}catch(_){}const p=a.play();p&&p.catch&&p.catch(()=>{MUS.cur=null})}}
   else{const a=MUS.el[want];if(a&&a.paused&&MUS.on){const p=a.play();p&&p.catch&&p.catch(()=>{})}}
   const v=!MUS.on?0:state==='run'||state==='count'?.5:state==='pause'?.18:.3;MUS.g.gain.setTargetAtTime(v,AC.currentTime,.35)}
 setInterval(musicTick,250);window.__mus=MUS;
-document.getElementById('musBtn').addEventListener('click',e=>{e.preventDefault();MUS.on=!MUS.on;try{localStorage.setItem('rush_music',MUS.on?'on':'off')}catch(_){}e.currentTarget.style.opacity=MUS.on?1:.45;initAudio();musicTick()});
+/* 2026-12-28, owner: "这个界面和展台，都没有背景音乐？" — the sound was only started by the start button. Now the first tap or key anywhere starts it (browsers allow no sound before that);
+   the same tap unlocks both pieces, and a later tap brings the music back if the system stopped it. ♪ is also in the car menu and on the stage. */
+const musShow=()=>{$('musBtn').style.opacity=$('menuMus').style.opacity=MUS.on?1:.45;$('menuMus').setAttribute('aria-pressed',MUS.on)};
+const musWake=()=>{const cur=MUS.el[MUS.cur];if(AC&&AC.state==='running'&&(!MUS.on||cur&&!cur.paused))return;const first=!MUS.g;initAudio();musicTick();if(first)for(const k in MUS.el)if(k!==MUS.cur){const a=MUS.el[k],p=a.play();p&&p.then&&p.then(()=>{if(MUS.cur!==k)a.pause()}).catch(()=>{})}};
+for(const n of['touchend','click','keydown'])addEventListener(n,musWake,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in MUS.el)MUS.el[k].pause()});
+for(const id of['musBtn','menuMus'])$(id).addEventListener('click',e=>{e.preventDefault();MUS.on=!MUS.on;try{localStorage.setItem('rush_music',MUS.on?'on':'off')}catch(_){}musShow();initAudio();musicTick()});musShow();
 document.getElementById('musBtn').style.opacity=MUS.on?1:.45;
 function burst(t,dur,type,f,q,vol){const s=AC.createBufferSource();s.buffer=au.buf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(au.master);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
