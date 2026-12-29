@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh">
-<head><script>window.__R8URL="../rush/car/r8.glb?v=00bfd3a6";window.__GALURL="../rush/car/bentley.glb?v=8191aaa8";window.__LAMURL="../rush/car/lambo.glb?v=7ea93da8"</script>
+<head><script>window.__R8URL="../rush/car/r8.glb?v=00bfd3a6";window.__GALURL="../rush/car/bentley.glb?v=8191aaa8";window.__LAMURL="../rush/car/lambo.glb?v=7ea93da8";window.__APOURL="../rush/car/apollo.glb?v=901809b2"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
@@ -138,11 +138,11 @@ body.touch #card{top:max(23%,128px)}
 <div id="result" class="box" hidden><div class="in"><h2 id="rTitle">到达</h2><div id="rBody"></div><button class="go" id="next">再跑一次</button><button class="alt" id="rMenu">返回菜单</button></div></div>
 <div id="load">正在生成罗马……</div>
 <script src="../rush/lib/three.min.js"></script>
-<script src="../rush/pad.js?v=227c74db"></script><script src="../rush/fx-ice.js?v=af9e2697"></script><script src="../rush/fx-icebody.js?v=926535a7"></script><script src="../rush/fx-galaxy.js?v=2dd8dfa0"></script>
+<script src="../rush/pad.js?v=227c74db"></script><script src="../rush/fx-ice.js?v=312adba5"></script><script src="../rush/fx-icebody.js?v=926535a7"></script><script src="../rush/fx-galaxy.js?v=c93d40f2"></script><script src="../rush/fx-dragon.js?v=4465048e"></script>
 <script src="../rush/lib/GLTFLoader.js"></script><script src="../rush/lib/peerjs.min.js"></script>
 <div style="position:fixed;left:8px;bottom:4px;font:9px sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:1">景点模型 Roma Cornice · 地图数据 © OpenStreetMap contributors (ODbL)</div>
 <script>window.ROMA_V=26</script>
-<script src="drive.js?v=72272a6f"></script>
+<script src="drive.js?v=dea95aa7"></script>
 <script src="pics.js?v=26"></script>
 <script src="events.js?v=26"></script>
 <script src="stages.js?v=26"></script>
@@ -1859,10 +1859,10 @@ function walkStep(dt){if(!WK.on)return;if(WK.sg!==SG){WK.skin();for(const w of W
  for(const b of WK.B){b.g.instanceCount=Math.min(WCAP,b.n);b.a.needsUpdate=b.c.needsUpdate=true;b.m.visible=b.n>0}WK.U.g.instanceCount=nu;WK.U.a.needsUpdate=WK.U.b.needsUpdate=true;WK.nu=nu}
 window.__wk=WK;window.__wkStep=walkStep;
 /* owner 2026-12-27: the frost effects and the ice car of PROJECT RUSH here too (../rush/fx-ice.js, fx-icebody.js) */
-let ICE=null,iceM=null;const iceC={m:null,pos:{x:0,z:0},y:0,slp:0,air:0};
-function iceStep(dt){if(!window.__makeIce||!RU.M.len||!RU.M.body.children.length)return;const on=!!RU.store.ice||!!RU.st.ice;if(!ICE){if(!on)return;ICE=window.__makeIce(THREE,scene,camera,RU.isTouch,HDR*.5);window.__ice=ICE}
- ICE.on=on&&RU.camMode!==2;if(!iceM||iceM.k!==RU.M.body.children[0])iceM={...RU.M,g:RU.M.root,k:RU.M.body.children[0]};
- iceC.m=iceM;iceC.pos.x=car.x;iceC.pos.z=car.z;for(const k of['h','vx','vz','vl','drifting','boosting'])iceC[k]=car[k]||0;ICE.size(H,camera.fov);const go=state==='run'||state==='done';ICE.tick(dt,iceC,go);if(RU.ice)RU.ice.tick(dt,ICE.on?ICE.power():0)}
+let ICE=null,iceM=null,FIRE=null;const iceC={m:null,pos:{x:0,z:0},y:0,slp:0,air:0};
+function iceStep(dt){if(!window.__makeIce||!RU.M.len||!RU.M.body.children.length)return;const fire=!!RU.st.fire,on=!fire&&(!!RU.store.ice||!!RU.st.ice);if(fire&&!FIRE){FIRE=window.__makeIce(THREE,scene,camera,RU.isTouch,HDR*.5,true);window.__fire=FIRE}if(!ICE&&!fire){if(!on)return;ICE=window.__makeIce(THREE,scene,camera,RU.isTouch,HDR*.5);window.__ice=ICE}
+ if(ICE)ICE.on=on&&RU.camMode!==2;if(!iceM||iceM.k!==RU.M.body.children[0])iceM={...RU.M,g:RU.M.root,k:RU.M.body.children[0]};
+ iceC.m=iceM;iceC.pos.x=car.x;iceC.pos.z=car.z;for(const k of['h','vx','vz','vl','drifting','boosting'])iceC[k]=car[k]||0;const go=state==='run'||state==='done';if(FIRE&&(fire||FIRE.on)){FIRE.on=fire&&RU.camMode!==2;FIRE.size(H,camera.fov);FIRE.tick(dt,iceC,go)}if(!ICE)return;ICE.size(H,camera.fov);ICE.tick(dt,iceC,go);if(RU.ice)RU.ice.tick(dt,ICE.on?ICE.power():0)}
 function renderFrame(dt){lampDt=dt;walkStep(dt);stormStep(dt);U.uPxA.value=2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,H);cullDetail();
  const sp=Math.hypot(car.vx,car.vz);
  /* chase camera */
