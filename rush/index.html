@@ -1503,7 +1503,7 @@ function makeCar(col,kind){
 
 const CARS=[
  {name:'疾风 GT',desc:'均衡 · 新手首选',brk:86,color:0x2a62c9,acc:24,max:74,grip:7.6,turn:2.1},
- {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart',secret:true},
+ {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart',secret:'smart'},
  {name:'Countach',desc:'超跑 · 极速最高、加速最猛，弯道要早刹车',brk:84,color:0xe8eaee,acc:28,max:85,grip:7.2,turn:2.0,model:'countach'},
  {name:'LM Vision',desc:'耐力赛原型车 · 抓地力强，高速过弯稳',brk:90,color:0xf0f0f0,acc:26,max:82,grip:8.6,turn:2.2,model:'mazda'},
  {name:'F175 方程式',desc:'方程式赛车 · 加速、刹车、过弯都最强，最难驾驭',brk:96,color:0xd40000,acc:30,max:86,grip:9.2,turn:2.4,model:'ferrari'}];
@@ -1514,7 +1514,7 @@ if(window.__GALURL&&window.__makeGalaxy&&renderer.capabilities.isWebGL2)CARS.pus
  {name:'冰雪宾利 敞篷',desc:'极地冰雪车漆 · 敞篷，自带冰霜特效，好开',brk:90,color:0x3f78c8,acc:27,max:81,grip:8.5,turn:2.2,model:'gal1',skin:1,ice:true});
 if(window.__LAMURL&&window.__makeGalaxy&&renderer.capabilities.isWebGL2)CARS.push({name:'银河大牛',desc:'深空车漆 · 一眼看进星云里，细闪；行驶时紫光裹身、三道蓝焰',brk:92,color:0x5a35d8,acc:30,max:86,grip:8.4,turn:2.2,model:'gal2',skin:2});
 /* owner 2026-12-29: the dragon car (fx-dragon.js) */
-if(window.__APOURL&&window.__makeDragon&&renderer.capabilities.isWebGL2)CARS.push({name:'火龙 Apollo',desc:'一条火龙活在车身里 · 冲刺时昂首怒吼，身后烈焰，车轮烧红',brk:92,color:0xd8420c,acc:30,max:86,grip:8.5,turn:2.2,model:'gal3',skin:3,fire:true});
+if(window.__APOURL&&window.__makeDragon&&renderer.capabilities.isWebGL2)CARS.push({name:'火龙 Apollo',desc:'一条火龙活在车身里 · 冲刺时昂首怒吼，身后烈焰，车轮烧红',brk:92,color:0xd8420c,acc:30,max:86,grip:8.5,turn:2.2,model:'gal3',skin:3,fire:true,secret:'dragon'});
 const AICOL=[0xe8b512,0xe9e9ec,0x18181b,0xd8571b,0x2f8a5a],AINAME=['Marco','Elise','Luca','Sofia','Matteo'];
 const TRCOL=[0x8a8f99,0x3d4a66,0xc9c2b0,0x5a2f3a,0x2f5a4a,0xdedede,0x2a2a30,0x7a5a2a,0x9a2a22,0x4a6a8a];
 const LANES=[-5.3,0,5.3];
@@ -1538,7 +1538,8 @@ function repaint(m,i){const st=CARS[i],re=st.model&&PAINTMAT[st.model],col=carCo
 function makePlayer(){const st=CARS[sel],c=st.model?st.color:(carCol(sel)??st.color);player=newCar('player',st,c);player.name='你 (Player)';repaint(player.m,sel);cars.push(player)}
 /* 2026-12-29, owner: "把smart8888做成隐藏款": not in any list until the player finds it by tapping the title PROJECT RUSH eight times; then it stays on this device (store.smart).
    Its place in CARS is unchanged, so records, online rooms and links keep their numbers. */
-const shut=c=>!!c.secret&&!store.smart;
+/* 2026-12-29, owner: the dragon car is hidden too. Each eight taps open the next one: first the Smart, then the dragon (store.dragon) */
+const shut=c=>!!c.secret&&!store[c.secret];
 function paintUI(){const st=CARS[sel],can=!st.model||!!PAINTMAT[st.model],cur=carCol(sel);
  $('paintSw').innerHTML=can?`<button class="orig${cur===null?' on':''}" data-p="orig" style="--c:#${st.color.toString(16).padStart(6,'0')}" title="原厂"></button>`+PAINTS.map(p=>`<button data-p="${p}" class="${cur===p?'on':''}" style="--c:#${p.toString(16).padStart(6,'0')}"></button>`).join(''):'';
  $('paintNote').textContent=can?'第一个是原厂颜色':'这台车的车身是一整张贴图，不能改颜色'}
@@ -2089,8 +2090,8 @@ $('autoGas').addEventListener('change',e=>{autoGas=e.target.checked});
 /* owner 2026-12-23: the Rome night drive, a page of its own (../romanight/), with the car, paint and controls chosen here */
 let trk='coast';const setTrk=v=>{trk=v;$('soloBtn').hidden=v!=='roma';if(v!=='roma'&&mode==='solo')document.querySelector('#modeSeg [data-v=race]').click();document.querySelector('#modeSeg [data-v=race] small').textContent=v==='roma'?'6 车同场':'3 圈 · 6 车同场';$('startBtn').textContent=v==='roma'?'进入罗马雨夜':mode==='race'?'开始比赛':'开始追捕'};seg('trackSeg',setTrk);
 if(new URLSearchParams(location.search).get('track')==='roma')$('trackSeg').querySelector('[data-v=roma]').click();if(store.car>=0&&CARS[store.car]&&!shut(CARS[store.car]))$('carList').querySelector(`[data-i="${store.car}"]`).click();if(store.ag===false){$('autoGas').checked=false;autoGas=false}
-{let n=0,t0=0;$('title').addEventListener('click',e=>{const t=e.timeStamp;n=t-t0<2500?n+1:1;t0=t;if(n<8||store.smart)return;n=0;store.smart=1;try{save()}catch(_){}
- const i=CARS.findIndex(c=>c.secret),old=document.querySelector(`#carList [data-i="${i}"]`);old.insertAdjacentHTML('afterend',cardOf(CARS[i],i));old.remove();const b=document.querySelector(`#carList [data-i="${i}"]`);b.click();b.scrollIntoView({block:'center',behavior:'smooth'});
+{let n=0,t0=0;$('title').addEventListener('click',e=>{const t=e.timeStamp;n=t-t0<2500?n+1:1;t0=t;const i=CARS.findIndex(shut);if(n<8||i<0)return;n=0;store[CARS[i].secret]=1;try{save()}catch(_){}
+ const old=document.querySelector(`#carList [data-i="${i}"]`);old.insertAdjacentHTML('afterend',cardOf(CARS[i],i));old.remove();const b=document.querySelector(`#carList [data-i="${i}"]`);b.click();b.scrollIntoView({block:'center',behavior:'smooth'});
  const d=document.createElement('div');d.setAttribute('role','status');d.textContent='解锁隐藏款：'+CARS[i].name;d.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:70;padding:14px 26px;border-radius:26px;background:#f0b81a;color:#1a1405;font-weight:700;font-size:20px;pointer-events:none;white-space:nowrap';document.body.appendChild(d);setTimeout(()=>d.remove(),3200)})}
 $('startBtn').addEventListener('click',e=>{if(trk!=='roma')return;e.stopImmediatePropagation();store.car=sel;store.ag=autoGas;save();location.href='../romanight/?car='+sel+'&mode='+mode+'&diff='+diff});
 for(const [id,q] of [['mpHost','&host=1'],['mpJoin','']])$(id).addEventListener('click',e=>{if(trk!=='roma')return;e.stopImmediatePropagation();const c=$('mpCode').value.trim().toUpperCase();if(id==='mpJoin'&&c.length!==4){$('mpMsg').textContent='请输入 4 位房间号';return}store.car=sel;store.ag=autoGas;save();location.href='../romanight/?car='+sel+(q||'&room='+c)},true);

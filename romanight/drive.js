@@ -10,7 +10,7 @@ let state='load',prevState='',autoGas=store.ag!==false,muted=false,camMode=0,sha
 const onKerb=false,cars=[];let player=null,mode='race',diff=1;
 const CARS=[
  {name:'疾风 GT',desc:'均衡 · 新手首选',brk:86,color:0x2a62c9,acc:24,max:74,grip:7.6,turn:2.1},
- {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart',secret:true},
+ {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart',secret:'smart'},
  {name:'Countach',desc:'超跑 · 极速最高、加速最猛，弯道要早刹车',brk:84,color:0xe8eaee,acc:28,max:85,grip:7.2,turn:2.0,model:'countach'},
  {name:'LM Vision',desc:'耐力赛原型车 · 抓地力强，高速过弯稳',brk:90,color:0xf0f0f0,acc:26,max:82,grip:8.6,turn:2.2,model:'mazda'},
  {name:'F175 方程式',desc:'方程式赛车 · 加速、刹车、过弯都最强，最难驾驭',brk:96,color:0xd40000,acc:30,max:86,grip:9.2,turn:2.4,model:'ferrari'}];
@@ -19,12 +19,12 @@ if(window.__R8URL&&window.__makeIceBody)CARS.push({name:'冰封 R8',desc:'冰雪
 if(window.__GALURL&&window.__makeGalaxy)CARS.push({name:'银河宾利',desc:'星云车漆 · 行驶时紫光裹身、蓝色尾焰，稳重极速高',brk:90,color:0x7a4fd8,acc:27,max:84,grip:8.2,turn:2.1,model:'gal0',skin:0},
  {name:'冰雪宾利 敞篷',desc:'极地冰雪车漆 · 敞篷，自带冰霜特效，好开',brk:90,color:0x3f78c8,acc:27,max:81,grip:8.5,turn:2.2,model:'gal1',skin:1,ice:true});
 if(window.__LAMURL&&window.__makeGalaxy)CARS.push({name:'银河大牛',desc:'深空车漆 · 一眼看进星云里，细闪；行驶时紫光裹身、三道蓝焰',brk:92,color:0x5a35d8,acc:30,max:86,grip:8.4,turn:2.2,model:'gal2',skin:2});
-if(window.__APOURL&&window.__makeDragon)CARS.push({name:'火龙 Apollo',desc:'一条火龙活在车身里 · 冲刺时昂首怒吼，身后烈焰，车轮烧红',brk:92,color:0xd8420c,acc:30,max:86,grip:8.5,turn:2.2,model:'gal3',skin:3,fire:true});
+if(window.__APOURL&&window.__makeDragon)CARS.push({name:'火龙 Apollo',desc:'一条火龙活在车身里 · 冲刺时昂首怒吼，身后烈焰，车轮烧红',brk:92,color:0xd8420c,acc:30,max:86,grip:8.5,turn:2.2,model:'gal3',skin:3,fire:true,secret:'dragon'});
 let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new THREE.GLTFLoader().load(window.__R8URL,r=>{R8I=window.__makeIceBody(THREE,{pano:window.__R8URL.replace(/[^/]*$/,isTouch?'arctic.webp':'arctic_h.webp'),bright:hdr*.8});R8M=R8I.mats8(null);R8M.HEAD.emissiveIntensity=1.2;R8M.TAIL.emissiveIntensity=.7;ok(r.scene)},undefined,no));
 const PAINTS=[0xd40000,0xff6a1a,0xffc400,0x2bb34a,0x1fb5c9,0x1f4fd6,0x7a2fd0,0xff4fa3,0xf2f2f2,0x8a9099,0x2a2d33,0x0a0a0c];
 const PAINTMAT={countach:/^Material\.012$/,mazda:/^carpaint$/,ferrari:/^CAR_CHASSIS$/};/* smart: one texture for the whole car — cannot be repainted */
 const carCol=i=>{const v=store['paint'+i];return v===undefined||v===null?null:v};
-const q0=new URLSearchParams(location.search).get('car');/* the Smart is a hidden car (see rush/index.html) */const shut=c=>!!c.secret&&!store.smart;let sel=q0!==null&&CARS[+q0]?+q0:CARS[store.car|0]?store.car??2:2;if(shut(CARS[sel]))sel=2;
+const q0=new URLSearchParams(location.search).get('car');/* the Smart is a hidden car (see rush/index.html) */const shut=c=>!!c.secret&&!store[c.secret];let sel=q0!==null&&CARS[+q0]?+q0:CARS[store.car|0]?store.car??2:2;if(shut(CARS[sel]))sel=2;
 const keys={},tch={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.repeat)return;if(state==='gate'&&(e.code==='Enter'||e.code==='Space')){env.go();return}
