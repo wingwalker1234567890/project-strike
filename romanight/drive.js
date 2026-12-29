@@ -10,7 +10,7 @@ let state='load',prevState='',autoGas=store.ag!==false,muted=false,camMode=0,sha
 const onKerb=false,cars=[];let player=null,mode='race',diff=1;
 const CARS=[
  {name:'疾风 GT',desc:'均衡 · 新手首选',brk:86,color:0x2a62c9,acc:24,max:74,grip:7.6,turn:2.1},
- {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart'},
+ {name:'Smart 8888',desc:'小巧 · 起步快、转弯灵，极速较低',brk:90,color:0xf0b81a,acc:26,max:64,grip:9,turn:2.6,model:'smart',secret:true},
  {name:'Countach',desc:'超跑 · 极速最高、加速最猛，弯道要早刹车',brk:84,color:0xe8eaee,acc:28,max:85,grip:7.2,turn:2.0,model:'countach'},
  {name:'LM Vision',desc:'耐力赛原型车 · 抓地力强，高速过弯稳',brk:90,color:0xf0f0f0,acc:26,max:82,grip:8.6,turn:2.2,model:'mazda'},
  {name:'F175 方程式',desc:'方程式赛车 · 加速、刹车、过弯都最强，最难驾驭',brk:96,color:0xd40000,acc:30,max:86,grip:9.2,turn:2.4,model:'ferrari'}];
@@ -23,7 +23,7 @@ let R8I=null,R8M=null,R8P=null;const r8=()=>R8P=R8P||new Promise((ok,no)=>new TH
 const PAINTS=[0xd40000,0xff6a1a,0xffc400,0x2bb34a,0x1fb5c9,0x1f4fd6,0x7a2fd0,0xff4fa3,0xf2f2f2,0x8a9099,0x2a2d33,0x0a0a0c];
 const PAINTMAT={countach:/^Material\.012$/,mazda:/^carpaint$/,ferrari:/^CAR_CHASSIS$/};/* smart: one texture for the whole car — cannot be repainted */
 const carCol=i=>{const v=store['paint'+i];return v===undefined||v===null?null:v};
-const q0=new URLSearchParams(location.search).get('car');let sel=q0!==null&&CARS[+q0]?+q0:CARS[store.car|0]?store.car??2:2;
+const q0=new URLSearchParams(location.search).get('car');/* the Smart is a hidden car (see rush/index.html) */const shut=c=>!!c.secret&&!store.smart;let sel=q0!==null&&CARS[+q0]?+q0:CARS[store.car|0]?store.car??2:2;if(shut(CARS[sel]))sel=2;
 const keys={},tch={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.repeat)return;if(state==='gate'&&(e.code==='Enter'||e.code==='Space')){env.go();return}
@@ -508,7 +508,7 @@ function lobbyBroadcast(){mpSendAll({t:'lobby',players:NET.players,opts:NET.opts
 function lobbyShow(){over=false;$('result').hidden=true;env.toGate();$('gate').hidden=true;$('lobby').hidden=false;lobbyRender()}
 function lobbyRender(){if(!NET.on)return;$('lbCode').textContent=NET.code;$('lbN').textContent=NET.players.length+' / 6';
  $('lbPlayers').innerHTML=NET.players.map(q=>`<li class="${q.id===NET.myId?'me':''}"><span>玩家 ${q.id}${q.id===1?'（房主）':''}${q.id===NET.myId?' · 你':''}</span><b>${esc(CARS[q.car]?CARS[q.car].name:'')}${q.r?'':' · 载入中…'}</b></li>`).join('');
- $('lbCar').innerHTML=CARS.map((c,i)=>`<button data-v="${i}" class="${i===sel?'on':''}">${esc(c.name)}</button>`).join('');
+ $('lbCar').innerHTML=CARS.map((c,i)=>shut(c)?'':`<button data-v="${i}" class="${i===sel?'on':''}">${esc(c.name)}</button>`).join('');
  $('lbHostOpts').hidden=!NET.host;$('lbStart').hidden=!NET.host;$('lbWait').hidden=NET.host;$('lbAI').checked=NET.opts.ai;$('lbTraffic').checked=NET.opts.traffic}
 function mpOnHost(c,d){if(!d||!d.t)return;const id=c._id;
  if(d.t==='car'){const q=NET.players.find(q=>q.id===id);if(q){q.car=clamp(d.car|0,0,CARS.length-1);q.r=!!d.r;lobbyBroadcast()}}
@@ -619,7 +619,7 @@ $('lbCopy').onclick=()=>{const u=location.origin+location.pathname+'?room='+NET.
 function pickCar(i){if(!CARS[i]||i===sel)return;sel=i;store.car=i;save();env.car()}
 seg('gMode',v=>{mode=v;gateUI()});seg('gDiff',v=>{diff=+v;store.diff=diff;save()});seg('gCars',v=>{pickCar(+v);gateUI()});
 {const q=new URLSearchParams(location.search);if(/^(race|cop|solo)$/.test(q.get('mode')))mode=q.get('mode');diff=+(q.get('diff')||store.diff||1)||1;$('gDiff').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===diff))}
-function gateUI(){$('gMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===mode));$('gDiff').hidden=$('gDiffH').hidden=mode==='solo';$('gCars').innerHTML=CARS.map((c,i)=>`<button data-v="${i}" class="${i===sel?'on':''}">${c.name}</button>`).join('');
+function gateUI(){$('gMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===mode));$('gDiff').hidden=$('gDiffH').hidden=mode==='solo';$('gCars').innerHTML=CARS.map((c,i)=>shut(c)?'':`<button data-v="${i}" class="${i===sel?'on':''}">${c.name}</button>`).join('');
  $('goBtn').textContent=mode==='race'?'开始比赛':mode==='cop'?'开始追捕':'出发';const b=mode==='race'?store['romaR'+sel]:mode==='solo'?store['roma'+sel]:0;$('bestLine').textContent=mode==='cop'?(store.romaC?'追捕最高分 '+store.romaC:''):b?CARS[sel].name+' 最佳 '+fmt3(b):''}
 if(new URLSearchParams(location.search).get('host')){const t=setInterval(()=>{if(state!=='gate')return;clearInterval(t);history.replaceState(null,'',location.pathname+'?car='+sel);mpHost()},400)}
 
